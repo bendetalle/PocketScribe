@@ -4,6 +4,15 @@
 
 ---
 
+## `v0.5.3` — Binder Move File to Folder (`RD-005`)
+- **Date:** 2026-12-12
+- **Commit:** `HEAD` *(Phase 5 Binder move release)*
+- **Initiative:** `RD-005` (`OKR-01.2`)
+- **Stories:** `US-022`
+- **Highlights:**
+  - Added `BinderModel::list_folders()` and `BinderModel::move_selected_file()` (`M` key) in `binder_ui.cpp` and `pocketscribe_nav.cpp` with a 1-bit destination folder picker (`(Project Root)` + all subdirectories), atomic `.pocketscribe/index.json` key migration, and no-clobber protection.
+  - Expanded `phase5_test` to `71` checks (`PASS`) and rebuilt `web_client/dist/draftling.wasm`.
+
 ## `v0.5.2` — Binder In-Place File (`N`) & Folder (`F`) Creation (`RD-005`)
 - **Date:** 2026-12-12
 - **Commit:** `HEAD` *(Phase 5 Binder create release)*

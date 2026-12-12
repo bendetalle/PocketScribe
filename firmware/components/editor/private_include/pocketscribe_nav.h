@@ -79,6 +79,9 @@ public:
     bool    creating_scene() const { return creating_scene_; }
     bool    creating_binder_file() const { return creating_binder_file_; }
     bool    creating_binder_folder() const { return creating_binder_folder_; }
+    bool    moving_binder_file() const { return moving_binder_file_; }
+    const std::vector<std::string> &move_targets() const { return move_targets_; }
+    size_t  move_cursor() const { return move_cursor_; }
     bool    home_new_row_selected() const { return home_new_row_; }
     bool    outliner_new_row_selected() const { return outliner_new_row_; }
     bool    from_homescreen() const { return from_homescreen_; }
@@ -117,6 +120,7 @@ private:
     NavResult handle_outliner_key(const NavKey &key);
     NavResult handle_synopsis_edit_key(const NavKey &key);
     NavResult handle_name_create_key(const NavKey &key);
+    NavResult handle_move_file_key(const NavKey &key);
 
     void flip_binder_to_outliner();
     void flip_outliner_to_binder();
@@ -138,6 +142,9 @@ private:
     bool            creating_scene_         = false;
     bool            creating_binder_file_   = false;
     bool            creating_binder_folder_ = false;
+    bool            moving_binder_file_     = false;
+    std::vector<std::string> move_targets_;
+    size_t          move_cursor_            = 0;
     std::string     synopsis_draft_;
     std::string     name_draft_;
 };

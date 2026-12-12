@@ -67,6 +67,18 @@
       "commit": "HEAD",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
+      "notes": "Added BinderModel::list_folders() and move_selected_file() (M key) in binder_ui.cpp and pocketscribe_nav.cpp with 1-bit destination folder picker, atomic .pocketscribe/index.json key migration, and no-clobber protection. phase5_test PASS (71 checks), LVGL 9.6 WASM build passing.",
+      "storyIds": [
+        "US-022"
+      ],
+      "title": "Binder Move File to Folder (M)",
+      "version": "v0.5.3"
+    },
+    {
+      "backlogIds": [],
+      "commit": "a30d689",
+      "date": "2026-12-12",
+      "initiativeId": "RD-005",
       "notes": "Added BinderModel::create_file() (N) and create_folder() (F) in binder_ui.cpp and pocketscribe_nav.cpp with inline prompts, parent-folder scoping, strict --- YAML frontmatter, and path-traversal rejection. phase5_test PASS (59 checks), LVGL 9.6 WASM build passing.",
       "storyIds": [
         "US-021"
@@ -97,7 +109,8 @@
         "US-018",
         "US-019",
         "US-020",
-        "US-021"
+        "US-021",
+        "US-022"
       ],
       "title": "Phase 5: X4-Native E-Ink Homescreen, Card UI & Guided User Flows",
       "version": "v0.5.0"
@@ -330,7 +343,8 @@
         "US-018",
         "US-019",
         "US-020",
-        "US-021"
+        "US-021",
+        "US-022"
       ],
       "targetKR": "OKR-01.2",
       "themes": [],
@@ -799,6 +813,24 @@
       "targetOKR": "OKR-01.2",
       "title": "Binder In-Place File (N) & Folder (F) Creation",
       "want": "N (New file) and F (New folder) shortcuts right inside the Folder Binder"
+    },
+    {
+      "criteria": [
+        {
+          "given": "a .md file is selected in the Folder Binder",
+          "scenario": "Move Selected .md File to Chosen Destination Folder",
+          "then": "the file is moved via rename() without clobbering existing files, .pocketscribe/index.json updates its key atomically, and the Binder reloads with the moved file selected in its new folder",
+          "when": "the user presses M, picks a destination folder, and presses Enter"
+        }
+      ],
+      "id": "US-022",
+      "initiativeId": "RD-005",
+      "persona": "Xteink X4 writer",
+      "soThat": "I can reorganize my vault directly on the X4",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Binder Move File to Folder (M)",
+      "want": "an M (Move file) shortcut that lets me pick any destination folder and move the selected .md file atomically"
     }
   ],
   "strategy": [

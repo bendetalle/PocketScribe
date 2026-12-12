@@ -18,6 +18,7 @@
   - `US-019`: Distinct Folder Binder (1-Line Vault Tree) vs. Scene Outliner (2-Line Story Cards)
   - `US-020`: X4 Button Rail, Consistent Headers/Footers & Zero Keystroke-Path Overhead
   - `US-021`: Binder In-Place File (`N`) & Folder (`F`) Creation
+  - `US-022`: Binder Move File to Folder (`M`)
 - **Design Artifact:** `phase5_ui_design.md` (approved UI mockups & Mermaid flow)
 - **Grounded Backlog Items:** —
 
