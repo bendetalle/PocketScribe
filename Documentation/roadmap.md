@@ -6,23 +6,17 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-*Ready to promote `RD-003` (Phase 3) from ⚡ NEXT.*
-
----
-
-## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
-
 ### `RD-003` — Split-Pane Frontmatter Inspector & Pinned Research Reference *(Phase 3)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
 - **Domain:** Pocket Writing UX | **Priority:** High
 - **Problem:** Drafting long-form prose on a pocket deck requires glancing at a scene's synopsis or consulting book/character research notes without losing typing flow or clicking fragile hyperlinks.
 - **Outcome:** An optional secondary pane (`50/50` via `Ctrl+2` or `2/3:1/3` via `Ctrl+3`) that defaults to the active scene's YAML frontmatter and lets writers pin any research/character note via `Alt+P` quick picker with 0 ms typing-latency overhead.
 - **Hypothesis:** Driving Draftling's existing `s_panes[1]` and 2-doc pool (`EDITOR_MAX_DOCS=2`) through an isolated `inspector_ui.cpp` module delivers Scrivener-style reference drafting with zero keystroke-path overhead.
-- **Candidate Scope:**
-  - Linked Frontmatter Inspector mode auto-following the active scene's YAML properties
-  - Keyboard-only Pinned Reference mode (`Alt+P` fuzzy quick picker with recent files first, `Ctrl+Tab` pane switch)
-  - Reuse Draftling's `50/50` and `2/3:1/3` split ratios along the screen's long edge, remembered per project
-  - Verify 0 ms added typing latency when secondary pane is open
+- **Spec'd User Stories:** `US-009`, `US-010`, `US-011`, `US-012`
+
+---
+
+## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
 ### `RD-004` — Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen *(Phase 4)*
 - **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1`
