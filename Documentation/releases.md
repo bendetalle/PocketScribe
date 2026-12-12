@@ -4,6 +4,15 @@
 
 ---
 
+## `v0.5.4` — Editor `Esc` One-Level-Up Routing & Status Bar Visibility (`RD-005`)
+- **Date:** 2026-12-12
+- **Commit:** `HEAD` *(Phase 5 Esc hierarchy release)*
+- **Initiative:** `RD-005` (`OKR-01.2`)
+- **Stories:** `US-017`, `US-020`
+- **Highlights:**
+  - Updated `editor_ui_show_file_browser()` (`editor_ui.cpp`) and `NavController::open_binder()` (`pocketscribe_nav.cpp`) so pressing `Esc` from an open project file goes **one level up** to that project's Folder Binder (with the file selected), and `Esc` from Binder goes one level up to the Project Homescreen (`sd_root_` auto-resolved).
+  - Included `cd5f0c3` status bar fallback (`F1:Menu` on narrow screens) and split-pane Inspector initialization guard. Expanded `phase5_test` to `77` checks (`PASS`).
+
 ## `v0.5.3` — Binder Move File to Folder (`RD-005`)
 - **Date:** 2026-12-12
 - **Commit:** `HEAD` *(Phase 5 Binder move release)*

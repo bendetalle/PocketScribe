@@ -67,6 +67,19 @@
       "commit": "HEAD",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
+      "notes": "Esc from an open project file in Prose Editor now goes one level up to that project's Folder Binder (with the file selected), and Esc from Binder returns to Project Homescreen. Includes narrow-screen F1:Menu status bar fallback and split-pane Inspector init guard (cd5f0c3). phase5_test PASS (77 checks), LVGL 9.6 WASM build passing.",
+      "storyIds": [
+        "US-017",
+        "US-020"
+      ],
+      "title": "Editor Esc One-Level-Up Routing & Status Bar Visibility",
+      "version": "v0.5.4"
+    },
+    {
+      "backlogIds": [],
+      "commit": "a55628a",
+      "date": "2026-12-12",
+      "initiativeId": "RD-005",
       "notes": "Added BinderModel::list_folders() and move_selected_file() (M key) in binder_ui.cpp and pocketscribe_nav.cpp with 1-bit destination folder picker, atomic .pocketscribe/index.json key migration, and no-clobber protection. phase5_test PASS (71 checks), LVGL 9.6 WASM build passing.",
       "storyIds": [
         "US-022"

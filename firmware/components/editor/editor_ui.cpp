@@ -6072,7 +6072,15 @@ extern "C" void editor_ui_show_file_browser(void)
         }
     }
     if (s_pane_count > 1) {
-        bool has_doc = (s_panes[0].doc != NULL && editor_doc_get_path(s_panes[0].doc) != NULL);
+        const char *ap = s_panes[0].doc ? editor_doc_get_path(s_panes[0].doc) : NULL;
+        bool has_doc = (ap != NULL);
+        if (has_doc) {
+            project_name_t dp;
+            if (project_of_path(ap, dp, sizeof(dp))) {
+                snprintf(s_cur_project, sizeof(s_cur_project), "%s", dp);
+                snprintf(s_last_project, sizeof(s_last_project), "%s", dp);
+            }
+        }
         s_editor_screen_active = has_doc;
         if (lv_scr_act() != s_scr) {
             lv_scr_load(s_scr);
@@ -6081,7 +6089,12 @@ extern "C" void editor_ui_show_file_browser(void)
         check_project_setup();
         resume_book_once();
         if (sd_card_is_ready()) {
-            ps_open_modal('h');
+            if (has_doc && s_cur_project[0]) {
+                ps_open_modal('b');
+                pocketscribe_modal_set_has_active_editor(false);
+            } else {
+                ps_open_modal('h');
+            }
         }
         return;
     }
@@ -6094,6 +6107,7 @@ extern "C" void editor_ui_show_file_browser(void)
     /* Single-pane: opening a file replaces the current document, so
      * close it now (historical behavior; the buffer is reloaded
      * from disk when a file is picked). */
+    bool had_open_project_file = false;
     {
         /* Back in the project of the document being closed; a book in
          * the root folder is shown in the list of projects. A book in
@@ -6103,9 +6117,17 @@ extern "C" void editor_ui_show_file_browser(void)
         const char *mp = sd_card_get_mount_point();
         size_t ml = strlen(mp);
         if (ap && project_of_path(ap, dp, sizeof(dp))) {
+            had_open_project_file = true;
             snprintf(s_cur_project, sizeof(s_cur_project), "%s", dp);
             snprintf(s_last_project, sizeof(s_last_project), "%s", dp);
-            snprintf(select, sizeof(select), "%s", strrchr(ap, '/') + 1);
+            char pdir[256];
+            project_dir(dp, pdir, sizeof(pdir));
+            size_t pl = strlen(pdir);
+            if (strncmp(ap, pdir, pl) == 0 && ap[pl] == '/') {
+                snprintf(select, sizeof(select), "%s", ap + pl + 1);
+            } else {
+                snprintf(select, sizeof(select), "%s", strrchr(ap, '/') + 1);
+            }
             project_set_last_file(dp, select);
         } else if (ap && editor_path_is_book(ap) && !strncmp(ap, mp, ml) &&
                    ap[ml] == '/' && !strchr(ap + ml + 1, '/')) {
@@ -6149,10 +6171,33 @@ extern "C" void editor_ui_show_file_browser(void)
     check_project_setup();
     resume_book_once();
     /* Phase 5 (RD-005 / US-017): Cold boot (when not restoring a sleep
-     * session) and single-pane Esc land directly on PocketScribe's Project
-     * Homescreen rather than Draftling's legacy flat file browser. */
+     * session) lands on Project Homescreen; Esc from an open project file
+     * goes one level up to that project's Folder Binder. */
     if (!s_editor_screen_active && sd_card_is_ready()) {
-        ps_open_modal('h');
+        if (had_open_project_file && s_cur_project[0]) {
+            char pdir[256];
+            project_dir(s_cur_project, pdir, sizeof(pdir));
+            auto on_file = [](const char *abs_path, const char *pname, const char *rpath) {
+                if (pname && pname[0]) {
+                    snprintf(s_cur_project, sizeof(s_cur_project), "%s", pname);
+                    snprintf(s_last_project, sizeof(s_last_project), "%s", pname);
+                    projects_set_last(pname);
+                    if (rpath && rpath[0]) project_set_last_file(pname, rpath);
+                }
+                open_path_in_editor(abs_path);
+            };
+            auto on_proj = [](const char *pname, const char *last_rel) {
+                (void)last_rel;
+                if (!pname || !pname[0]) return;
+                snprintf(s_cur_project, sizeof(s_cur_project), "%s", pname);
+                snprintf(s_last_project, sizeof(s_last_project), "%s", pname);
+                projects_set_last(pname);
+            };
+            pocketscribe_modal_set_has_active_editor(false);
+            pocketscribe_modal_open_binder(pdir, s_cur_project, select, on_file, on_proj);
+        } else {
+            ps_open_modal('h');
+        }
     }
 }
 
