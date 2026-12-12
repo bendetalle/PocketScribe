@@ -4,6 +4,12 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
+*No active sprint stories — `RD-005` graduated to `DONE` (`v0.5.0`–`v0.5.9`).*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-005`)
+
 ### `US-017` — Default Cold-Boot Project Homescreen & `Esc` Routing
 - **Initiative:** `RD-005` | **Target KR:** `OKR-01.2` | **Status:** `Done`
 - **Narrative:** As a writer powering on my Xteink X4 from a cold boot, I want PocketScribe to land directly on the Project Homescreen (`pocketscribe_nav.cpp`) instead of Draftling's legacy flat file browser, open the Folder Binder on `Enter`, and return to the Homescreen on `Esc` from Binder (while wake-from-sleep still resumes straight into the Prose Editor), so that I never see a confusing raw directory list.
