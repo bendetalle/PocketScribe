@@ -4,6 +4,12 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
+*No active sprint stories — ready to promote `RD-004` from `NEXT` and spec `US-013`+.*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-003`)
+
 ### `US-009` — Linked Frontmatter Inspector Mode (Secondary Pane Default)
 - **Initiative:** `RD-003` | **Target KR:** `OKR-01.2` | **Status:** `Done`
 - **Narrative:** As a novel writer drafting a scene in Pane 0, I want the secondary split pane (`s_panes[1]`) to default to a Linked Frontmatter Inspector that automatically follows the active scene's YAML properties (`title`, `synopsis`, `tags`, Word-Smith flag/target, custom keys) and allows inline editing when focused via `Ctrl+Tab`, so that I can keep scene beats in view without breaking my prose flow.
