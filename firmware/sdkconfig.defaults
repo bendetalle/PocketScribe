@@ -1,0 +1,63 @@
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+
+# FreeRTOS
+CONFIG_FREERTOS_HZ=1000
+# Task stacks in PSRAM (git_sync, kermit: xTaskCreateStatic with a
+# MALLOC_CAP_SPIRAM stack) need CONFIG_FREERTOS_TASK_CREATE_ALLOW_EXT_MEM,
+# which ESP-IDF turns on by default on every target except the ESP32.
+CONFIG_FREERTOS_TIMER_TASK_STACK_DEPTH=4096
+
+# FATFS for SD card
+CONFIG_FATFS_LFN_HEAP=y
+CONFIG_FATFS_MAX_LFN=255
+
+# HTTP client
+CONFIG_ESP_HTTP_CLIENT_ENABLE_HTTPS=y
+
+# Web file server (components/wifi_file_server): QR code of its address.
+CONFIG_LV_USE_QRCODE=y
+
+# TLS
+CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
+
+# IPv4/IPv6 dual stack: LWIP_IPV6 is already on by default, but stateless
+# address autoconfiguration (SLAAC, RFC 4862) is off by default, which
+# means the STA netif would only ever get its automatic link-local
+# address and never a router-advertised global address. Required for
+# wifi_manager's dual-stack detection (wifi_manager_has_global_ipv6())
+# and the AAAA-first Git server lookup in git_sync.
+CONFIG_LWIP_IPV6_AUTOCONFIG=y
+
+# LVGL fonts -- only keep the default Montserrat 14 for LVGL internals.
+# The editor UI uses custom Greybeard fonts exclusively.
+CONFIG_LV_FONT_MONTSERRAT_14=y
+
+# Enable LVGL's bidirectional text engine so Hebrew (and other RTL
+# scripts) render right-to-left while we continue to store text in
+# logical order. The base direction is left as AUTO so a paragraph is
+# rendered RTL only when its first strong character is RTL, keeping
+# English / Cyrillic paragraphs untouched. The cost is ~3-4 KB of
+# code; the runtime impact is limited to paragraphs that contain
+# Hebrew characters. Required by CONFIG_KB_LAYOUT_ENABLE_HE.
+CONFIG_LV_USE_BIDI=y
+CONFIG_LV_BASE_DIR_AUTO=y
+
+# Route LVGL's internal allocator through PSRAM. Without this LVGL keeps
+# a 64 KB TLSF pool as a static array in internal DRAM (.bss) that is
+# permanently subtracted from the budget shared with WiFi static RX
+# buffers and Bluedroid. The custom hooks live in
+# components/display/lv_mem_psram.c and forward to
+# heap_caps_*(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT). Required to fit
+# WiFi + BLE keyboard + epdiy framebuffer on the M5Stack PaperS3.
+CONFIG_LV_USE_CUSTOM_MALLOC=y
+
+# Compiler
+CONFIG_COMPILER_OPTIMIZATION_PERF=y
+
+# Pictures of EPUB books (components/editor/book_image.cpp): LVGL's
+# LodePNG. JPEG uses a copy of TJpgDec with renamed entry points
+# (components/editor/tjpgd/), since several ESP32 ROMs export an
+# incompatible jd_prepare / jd_decomp, so LVGL's own JPEG decoder
+# (CONFIG_LV_USE_TJPGD) stays off.
+CONFIG_LV_USE_LODEPNG=y

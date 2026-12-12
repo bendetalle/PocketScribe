@@ -1,0 +1,128 @@
+# ESP32-P4-specific defaults
+# Applied automatically when: idf.py set-target esp32p4
+#
+# Currently the only ESP32-P4 board supported is the M5Stack Tab5,
+# which uses the upstream espressif/m5stack_tab5 BSP for all panel,
+# touch, MIPI-DSI PHY, I/O expander and audio-codec bring-up.
+
+CONFIG_ESPTOOLPY_FLASHMODE_QIO=y
+CONFIG_ESPTOOLPY_FLASHSIZE_16MB=y
+
+# ---------------------------------------------------------------
+# Chip revision -- target pre-production ESP32-P4 (ECO2, v1.x)
+#
+# ESP-IDF's default minimum supported P4 revision is v3.1 (mass
+# production silicon). Engineering samples / pre-production boards
+# report revision v1.x (ROM banner "esp32p4-eco2-20240710") and
+# are refused by the bootloader's chip-revision check:
+#   "bootloader.bin requires chip revision in range [v3.1 - v3.99]
+#    (this chip is revision v1.3). Use --force to flash anyway."
+# Even with --force the firmware crashes immediately (Illegal
+# instruction in the bootloader) because v3.x-only ROM workarounds
+# and instructions are taken on a v1.x die.
+#
+# Selecting REV_LESS_V3 + REV_MIN_100 builds a binary that targets
+# v1.0..v1.99 silicon (covering v1.3). Note: ESP-IDF makes <3.0 and
+# >=3.0 mutually exclusive, so a binary built this way will NOT run
+# on production v3.x Tab5 boards. Drop these two lines once all
+# supported hardware is on ECO3/v3.x silicon.
+# ---------------------------------------------------------------
+CONFIG_ESP32P4_SELECTS_REV_LESS_V3=y
+CONFIG_ESP32P4_REV_MIN_100=y
+
+# PSRAM -- Tab5 carries 32 MB HEX-mode PSRAM (200 MHz). The MIPI-DSI
+# DPI panel framebuffer (1280 * 720 * 2 = ~1.8 MB) and our LVGL
+# rendering buffers must all live in PSRAM; internal SRAM on the
+# ESP32-P4 is reserved for DMA descriptors and time-critical code.
+CONFIG_SPIRAM=y
+CONFIG_SPIRAM_MODE_HEX=y
+CONFIG_SPIRAM_SPEED_200M=y
+
+# MIPI-DSI / DPI panel framebuffer
+#
+# The m5stack_tab5 BSP's bsp_display_new_with_handles() creates one
+# CONFIG_BSP_LCD_DPI_BUFFER_NUMS framebuffer(s) internally. Draftling
+# pushes pixels via esp_lcd_panel_draw_bitmap() into that framebuffer,
+# so a single buffer is enough and saves ~1.8 MB of PSRAM.
+CONFIG_BSP_LCD_DPI_BUFFER_NUMS=1
+
+# Wi-Fi / Bluetooth on the ESP32-P4 are unavailable natively (no
+# on-chip 2.4 GHz radio). Tab5 routes both through an on-board
+# ESP32-C6 co-processor via ESP-Hosted 3.1 over SDIO. The host
+# component is `espressif/esp_hosted` (main/idf_component.yml, under
+# `target == esp32p4`); ESP-IDF's esp_wifi remote layer redirects the
+# Wi-Fi calls into its RPCs; Bluedroid talks to the C6's BLE
+# controller through ESP-Hosted's Bluetooth adapter. The C6 must run
+# esp-hosted 3.1 as well: misc/p4_upgrade_cp/ installs it from the
+# P4 (see docs/tab5-esp-hosted.md).
+
+# ---------------------------------------------------------------
+# ESP-Hosted 3.1 host, SDIO to the on-board C6 (4-bit, 40 MHz)
+#
+# ESP32P4_TAB5_C6_BOARD is ESP-Hosted's own Tab5 profile: it locks the
+# SDIO pins to the Tab5 wiring (CLK 12, CMD 13, D0-D3 11/10/9/8) and
+# the C6 reset (EN) line to GPIO15, matching M5Tab5-UserDemo.
+#
+# AUTO_CALL_INIT_BEFORE_APP_MAIN must stay off: ESP-Hosted 3.x would
+# otherwise start the link from a constructor before app_main(), but
+# the C6 has no supply until main.cpp drives WLAN_PWR_EN through the
+# BSP. main.cpp calls esp_hosted_init() itself afterwards.
+# ---------------------------------------------------------------
+CONFIG_ESP_HOSTED=y
+CONFIG_ESP_HOSTED_HOST=y
+CONFIG_ESP_HOSTED_HOST_TYPE_MCU=y
+CONFIG_SLAVE_IDF_TARGET_ESP32C6=y
+CONFIG_ESP_WIFI_REMOTE_LIBRARY_HOSTED=y
+CONFIG_ESP_HOSTED_CP_TARGET_ESP32C6=y
+CONFIG_ESP32P4_TAB5_C6_BOARD=y
+CONFIG_ESP_HOSTED_HOST_TRANSPORT_BUS_SDIO=y
+CONFIG_ESP_HOSTED_SDIO_SLOT_1=y
+CONFIG_ESP_HOSTED_HOST_SDIO_BUS_WIDTH_4=y
+CONFIG_ESP_HOSTED_HOST_SDIO_CLK_KHZ=40000
+CONFIG_ESP_HOSTED_HOST_RESET_GPIO=15
+CONFIG_ESP_HOSTED_AUTO_CALL_INIT_BEFORE_APP_MAIN=n
+
+# ---------------------------------------------------------------
+# Bluetooth on ESP32-P4 -- Bluedroid host + the C6's BLE controller
+#
+# IMPORTANT: on ESP32-P4, CONFIG_BT_ENABLED=y does NOT enable an
+# on-chip Bluetooth radio (the P4 has none). ESP-IDF detects the
+# target and automatically forces CONFIG_BT_CONTROLLER_DISABLED=y,
+# so CONFIG_BT_ENABLED=y on this target only means "build the
+# Bluedroid HOST". The BLE controller actually lives on the
+# on-board ESP32-C6 and is reached over ESP-Hosted's SDIO
+# transport.
+#
+# components/ble_keyboard/ble_keyboard.cpp has a
+# CONFIG_BT_CONTROLLER_DISABLED branch that calls
+# esp_hosted_bt_host_stack_setup() (controller up on the C6, hosted
+# HCI attached to Bluedroid) before esp_bluedroid_init(). Without
+# CONFIG_BT_ENABLED (and CONFIG_BT_BLUEDROID_ENABLED, which it
+# implies), the ble_keyboard.cpp file collapses to its no-op stub at
+# the top (`#if !defined(CONFIG_BT_BLUEDROID_ENABLED)`) and you see
+# "Bluedroid host not enabled in sdkconfig" at boot.
+#
+# We therefore inherit CONFIG_BT_ENABLED=y / CONFIG_BT_BLUEDROID_ENABLED=y
+# from sdkconfig.defaults.bluetooth (do NOT override them to =n here, even
+# though "BT_ENABLED on a chip with no BT radio" looks wrong).
+#
+# ESP_HOSTED_HOST_FEAT_BT builds ESP-Hosted's Bluetooth adapter; it
+# picks Bluedroid from CONFIG_BT_BLUEDROID_ENABLED. (The 2.x knobs
+# ESP_HOSTED_ENABLE_BT_BLUEDROID / ESP_HOSTED_BLUEDROID_HCI_VHCI are
+# gone; a stale sdkconfig that still sets them fails the build on
+# purpose.) The C6 controller speaks BLE 4.2, so BLE 5.0 features
+# stay off.
+#
+# NOTE on stale sdkconfig: ESP-IDF only applies sdkconfig.defaults
+# when sdkconfig does not yet exist. After pulling this change,
+# delete build/m5stack_tab5 and build again.
+# ---------------------------------------------------------------
+CONFIG_BT_ENABLED=y
+CONFIG_BT_BLUEDROID_ENABLED=y
+CONFIG_BT_CONTROLLER_DISABLED=y
+CONFIG_BT_BLE_50_FEATURES_SUPPORTED=n
+CONFIG_ESP_HOSTED_HOST_FEAT_BT=y
+
+# The default ESP-IDF main task stack (3.5 KB) is too tight for the
+# editor's call chains; match the ESP32-S3 build.
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=8192
