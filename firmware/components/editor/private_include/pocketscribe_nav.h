@@ -77,6 +77,8 @@ public:
     bool    editing_synopsis() const { return editing_synopsis_; }
     bool    creating_project() const { return creating_project_; }
     bool    creating_scene() const { return creating_scene_; }
+    bool    creating_binder_file() const { return creating_binder_file_; }
+    bool    creating_binder_folder() const { return creating_binder_folder_; }
     bool    home_new_row_selected() const { return home_new_row_; }
     bool    outliner_new_row_selected() const { return outliner_new_row_; }
     bool    from_homescreen() const { return from_homescreen_; }
@@ -132,8 +134,10 @@ private:
     bool            home_new_row_      = false;
     bool            outliner_new_row_  = false;
     bool            editing_synopsis_  = false;
-    bool            creating_project_  = false;
-    bool            creating_scene_    = false;
+    bool            creating_project_       = false;
+    bool            creating_scene_         = false;
+    bool            creating_binder_file_   = false;
+    bool            creating_binder_folder_ = false;
     std::string     synopsis_draft_;
     std::string     name_draft_;
 };

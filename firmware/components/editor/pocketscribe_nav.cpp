@@ -30,9 +30,11 @@ void NavController::open_homescreen(const std::string &sd_root,
                                     const std::string &current_project)
 {
     if (mode_ == NavMode::Outliner) outliner_.flush();
-    editing_synopsis_ = false;
-    creating_project_ = false;
-    creating_scene_   = false;
+    editing_synopsis_       = false;
+    creating_project_       = false;
+    creating_scene_         = false;
+    creating_binder_file_   = false;
+    creating_binder_folder_ = false;
     from_homescreen_  = false;
     outliner_new_row_ = false;
     sd_root_ = sd_root;
@@ -46,9 +48,11 @@ void NavController::open_binder(const std::string &project_root,
                                 const std::string &active_rel_file)
 {
     if (mode_ == NavMode::Outliner) outliner_.flush();
-    editing_synopsis_ = false;
-    creating_project_ = false;
-    creating_scene_   = false;
+    editing_synopsis_       = false;
+    creating_project_       = false;
+    creating_scene_         = false;
+    creating_binder_file_   = false;
+    creating_binder_folder_ = false;
     outliner_new_row_ = false;
     if (mode_ != NavMode::Homescreen) {
         from_homescreen_ = false;
@@ -65,9 +69,11 @@ void NavController::open_outliner(const std::string &project_root,
                                   const std::string &active_rel_file)
 {
     if (mode_ == NavMode::Outliner) outliner_.flush();
-    editing_synopsis_ = false;
-    creating_project_ = false;
-    creating_scene_   = false;
+    editing_synopsis_       = false;
+    creating_project_       = false;
+    creating_scene_         = false;
+    creating_binder_file_   = false;
+    creating_binder_folder_ = false;
     from_homescreen_  = false;
     project_root_ = project_root;
     project_name_ = project_name;
@@ -84,9 +90,11 @@ void NavController::close()
     if (mode_ == NavMode::Outliner) {
         outliner_.flush();
     }
-    editing_synopsis_ = false;
-    creating_project_ = false;
-    creating_scene_   = false;
+    editing_synopsis_       = false;
+    creating_project_       = false;
+    creating_scene_         = false;
+    creating_binder_file_   = false;
+    creating_binder_folder_ = false;
     home_new_row_     = false;
     outliner_new_row_ = false;
     from_homescreen_  = false;
@@ -127,7 +135,10 @@ NavResult NavController::handle_key(const NavKey &key)
 {
     if (mode_ == NavMode::None) return NavResult{NavAction::None, "", "", ""};
     if (editing_synopsis_) return handle_synopsis_edit_key(key);
-    if (creating_project_ || creating_scene_) return handle_name_create_key(key);
+    if (creating_project_ || creating_scene_ ||
+        creating_binder_file_ || creating_binder_folder_) {
+        return handle_name_create_key(key);
+    }
 
     switch (mode_) {
     case NavMode::Homescreen: return handle_homescreen_key(key);
@@ -240,6 +251,18 @@ NavResult NavController::handle_binder_key(const NavKey &key)
     }
     if (key.code == NavKeyCode::Left) {
         binder_.collapse_selected();
+        return NavResult{NavAction::Redraw, "", "", ""};
+    }
+    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
+        (key.ch == 'n' || key.ch == 'N')) {
+        creating_binder_file_ = true;
+        name_draft_.clear();
+        return NavResult{NavAction::Redraw, "", "", ""};
+    }
+    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
+        (key.ch == 'f' || key.ch == 'F')) {
+        creating_binder_folder_ = true;
+        name_draft_.clear();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
     if (key.code == NavKeyCode::Enter) {
@@ -384,8 +407,10 @@ NavResult NavController::handle_synopsis_edit_key(const NavKey &key)
 NavResult NavController::handle_name_create_key(const NavKey &key)
 {
     if (key.code == NavKeyCode::Escape) {
-        creating_project_ = false;
-        creating_scene_   = false;
+        creating_project_       = false;
+        creating_scene_         = false;
+        creating_binder_file_   = false;
+        creating_binder_folder_ = false;
         name_draft_.clear();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
@@ -400,10 +425,16 @@ NavResult NavController::handle_name_create_key(const NavKey &key)
                 if (outliner_.create_scene(name_draft_)) {
                     outliner_new_row_ = false;
                 }
+            } else if (creating_binder_file_) {
+                binder_.create_file(name_draft_);
+            } else if (creating_binder_folder_) {
+                binder_.create_folder(name_draft_);
             }
         }
-        creating_project_ = false;
-        creating_scene_   = false;
+        creating_project_       = false;
+        creating_scene_         = false;
+        creating_binder_file_   = false;
+        creating_binder_folder_ = false;
         name_draft_.clear();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
@@ -455,6 +486,14 @@ NavScreenBuffer NavController::render(int width_px, int height_px) const
 
     if (mode_ == NavMode::Binder) {
         buf.header = binder_.format_header(buf.cols);
+        if (creating_binder_file_ || creating_binder_folder_) {
+            buf.footer = creating_binder_folder_
+                             ? "[Enter] Create Folder  [Esc] Cancel"
+                             : "[Enter] Create File  [Esc] Cancel";
+            buf.body.push_back(creating_binder_folder_ ? "New Folder Name:" : "New File Title:");
+            buf.body.push_back("> " + name_draft_ + "_");
+            return buf;
+        }
         buf.footer = BinderModel::format_footer(buf.cols);
         if (binder_.empty()) {
             buf.body.push_back("  (Project folder is empty)");
@@ -787,7 +826,8 @@ static void paint_overlay(void)
 
     const int inner_w = content_w - 20;
 
-    if (s_nav.editing_synopsis() || s_nav.creating_project() || s_nav.creating_scene()) {
+    if (s_nav.editing_synopsis() || s_nav.creating_project() || s_nav.creating_scene() ||
+        s_nav.creating_binder_file() || s_nav.creating_binder_folder()) {
         lv_obj_t *box = make_1bit_box(body, 0, 8, inner_w, 84);
         lv_obj_set_style_border_width(box, 1, 0);
         lv_obj_set_style_border_color(box, lv_color_black(), 0);
@@ -796,7 +836,13 @@ static void paint_overlay(void)
 
         const char *title = s_nav.editing_synopsis()
                                 ? "Edit Scene Synopsis:"
-                                : (s_nav.creating_project() ? "New Project Name:" : "New Scene Title:");
+                                : (s_nav.creating_project()
+                                       ? "New Project Name:"
+                                       : (s_nav.creating_binder_folder()
+                                              ? "New Folder Name:"
+                                              : (s_nav.creating_binder_file()
+                                                     ? "New File Title:"
+                                                     : "New Scene Title:")));
         std::string draft = s_nav.editing_synopsis() ? s_nav.synopsis_draft() : s_nav.name_draft();
 
         lv_obj_t *t = lv_label_create(box);

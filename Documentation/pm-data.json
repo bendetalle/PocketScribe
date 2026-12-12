@@ -67,12 +67,37 @@
       "commit": "HEAD",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
+      "notes": "Added BinderModel::create_file() (N) and create_folder() (F) in binder_ui.cpp and pocketscribe_nav.cpp with inline prompts, parent-folder scoping, strict --- YAML frontmatter, and path-traversal rejection. phase5_test PASS (59 checks), LVGL 9.6 WASM build passing.",
+      "storyIds": [
+        "US-021"
+      ],
+      "title": "Binder In-Place File (N) & Folder (F) Creation",
+      "version": "v0.5.2"
+    },
+    {
+      "backlogIds": [],
+      "commit": "e0a0ec4",
+      "date": "2026-12-12",
+      "initiativeId": "RD-005",
+      "notes": "Routed split-pane (s_pane_count > 1) file browser calls in editor_ui_show_file_browser() directly to PocketScribe's Project Homescreen (ps_open_modal('h')) instead of Draftling's legacy in-pane file browser.",
+      "storyIds": [
+        "US-017"
+      ],
+      "title": "Split-Pane File Browser Routed to PocketScribe Homescreen",
+      "version": "v0.5.1"
+    },
+    {
+      "backlogIds": [],
+      "commit": "18923d8",
+      "date": "2026-12-12",
+      "initiativeId": "RD-005",
       "notes": "Phase 5 complete: Cold-boot and Esc routing to Project Homescreen, Enter->Binder, Esc->Homescreen, tight 0 px zero-gap XType-inspired 1-bit cards with 5 px left selection bar, + New project / + New scene action rows, distinct 1-line Binder tree vs 2-line Outliner story cards with Tab cues, X4 button rail on X4 Classic and Web simulator across modals and Split-Pane Inspector, zero editor.cpp changes, 9/9 ASan/UBSan host suites passing (phase5 42 checks), LVGL 9.6 WASM visually verified in browser, and adversarial audit PASS.",
       "storyIds": [
         "US-017",
         "US-018",
         "US-019",
-        "US-020"
+        "US-020",
+        "US-021"
       ],
       "title": "Phase 5: X4-Native E-Ink Homescreen, Card UI & Guided User Flows",
       "version": "v0.5.0"
@@ -304,7 +329,8 @@
         "US-017",
         "US-018",
         "US-019",
-        "US-020"
+        "US-020",
+        "US-021"
       ],
       "targetKR": "OKR-01.2",
       "themes": [],
@@ -755,6 +781,24 @@
       "targetOKR": "OKR-01.2",
       "title": "X4 Button Rail, Consistent Headers/Footers & Zero Keystroke-Path Overhead",
       "want": "a right-hand button rail, consistent top breadcrumbs/battery, and bottom shortcut hint bars across all views with zero changes to editor.cpp"
+    },
+    {
+      "criteria": [
+        {
+          "given": "the Folder Binder is open on a project",
+          "scenario": "Create .md File (N) and Folder (F) in Selected Binder Scope",
+          "then": "N creates a .md file with strict --- YAML frontmatter inside the target folder (or project root), F creates the subdirectory, the Binder reloads with the new item selected, and path-traversal names are rejected safely",
+          "when": "the user presses N or F, types a valid name, and presses Enter"
+        }
+      ],
+      "id": "US-021",
+      "initiativeId": "RD-005",
+      "persona": "Xteink X4 writer",
+      "soThat": "I can create nested folders and .md notes without leaving the vault tree",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Binder In-Place File (N) & Folder (F) Creation",
+      "want": "N (New file) and F (New folder) shortcuts right inside the Folder Binder"
     }
   ],
   "strategy": [
