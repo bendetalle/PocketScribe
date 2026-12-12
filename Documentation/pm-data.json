@@ -67,6 +67,18 @@
       "commit": "HEAD",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
+      "notes": "Restyled F1 Menu and Settings screens in editor_ui.cpp to match PocketScribe's Phase 5 1-bit card aesthetic: breadcrumb headers, zero-gap bordered rows with 5 px left selection bars, right-hand clickable X4 button rail, and bottom shortcut footers. Built LVGL 9.6 WASM (3ec49192370a) and visually verified in browser.",
+      "storyIds": [
+        "US-020"
+      ],
+      "title": "X4-Native 1-Bit Card Styling for F1 Menu & Settings",
+      "version": "v0.5.5"
+    },
+    {
+      "backlogIds": [],
+      "commit": "e105423",
+      "date": "2026-12-12",
+      "initiativeId": "RD-005",
       "notes": "Esc from an open project file in Prose Editor now goes one level up to that project's Folder Binder (with the file selected), and Esc from Binder returns to Project Homescreen. Includes narrow-screen F1:Menu status bar fallback and split-pane Inspector init guard (cd5f0c3). phase5_test PASS (77 checks), LVGL 9.6 WASM build passing.",
       "storyIds": [
         "US-017",
