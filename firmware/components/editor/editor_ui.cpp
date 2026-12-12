@@ -6757,21 +6757,33 @@ static void refresh_menu_items(void)
                      kb_layout_name(kb_layout_get()));
             menu_add(MENU_ITEM_KB_LAYOUT, buf);
         }
-        menu_add(MENU_ITEM_SYNC_MENU, "Sync...");
+        {
+            project_name_t p;
+            char dir[64];
+            if (context_project(p, sizeof(p))) {
+                project_dir(p, dir, sizeof(dir));
+                snprintf(buf, sizeof(buf), "Synchronize: %s%s", p,
+                         git_sync_is_configured(dir) ? "" : " (not configured)");
+            } else {
+                snprintf(buf, sizeof(buf), "Synchronize (no project selected)");
+            }
+            menu_add(MENU_ITEM_GIT_SYNC, buf);
+        }
+        menu_add(MENU_ITEM_DRAFTBOX, "Connect to a GitHub repo...");
+#if defined(CONFIG_DRAFTLING_HAS_KERMIT)
+        menu_add(MENU_ITEM_SYNC_MENU, "Sync via browser...");
+#endif
 #if !(defined(CONFIG_DRAFTLING_NETWORK_HOST_MANAGED) && defined(CONFIG_DRAFTLING_NO_BLUETOOTH))
         /* Nothing to show without WiFi control and Bluetooth (the
          * Flatpak). */
         menu_add(MENU_ITEM_CONN_MENU, "Connectivity...");
 #endif
         menu_add(MENU_ITEM_SYSTEM_MENU, "System & Storage...");
-        if (sd_card_is_mounted() && !sd_handed_off_msg())
-            menu_add(MENU_ITEM_BOOKS, "Open a book...");
         menu_add(MENU_ITEM_SLEEP, "Sleep now");
 #if defined(CONFIG_DRAFTLING_HAS_QUIT)
         menu_add(MENU_ITEM_QUIT, "Quit PocketScribe");
 #endif
         menu_add(MENU_ITEM_HELP, "Help (F10)");
-        menu_add(MENU_ITEM_CLOSE, "Close menu (Esc / F1)");
         break;
 
     case MENU_LVL_SYNC:
@@ -6910,11 +6922,6 @@ static void refresh_menu_items(void)
         menu_add(MENU_ITEM_FORMAT_SD,
                  sd_card_is_mounted() ? "Format " STORAGE_NAME "..."
                                       : "Format " STORAGE_NAME "... (no " STORAGE_NAME ")");
-        if (sd_card_is_mounted() && !sd_handed_off_msg()) {
-            int total = 0;
-            if (project_root_docs(NULL, 0, &total, NULL) >= 0 && total > 0)
-                menu_add(MENU_ITEM_ROOT_DOCS, "Files outside projects...");
-        }
 #if defined(CONFIG_DRAFTLING_FW_UPDATE_OFFER)
         if (fw_update_supported()) {
             menu_add(MENU_ITEM_FW_UPDATE, "Update firmware from " STORAGE_NAME "...");
@@ -7275,14 +7282,6 @@ static void refresh_settings_items(void)
         snprintf(buf, sizeof(buf), "Append-only editing: %s",
                  s_append_only ? "on" : "off");
         settings_add(SET_ITEM_APPEND_ONLY, buf);
-        /* Drop-down of known names while typing (Fountain characters) */
-        snprintf(buf, sizeof(buf), "Suggest character names: %s",
-                 s_name_suggest ? "on" : "off");
-        settings_add(SET_ITEM_NAME_SUGGEST, buf);
-        /* Fountain Scene Headings typed in capitals */
-        snprintf(buf, sizeof(buf), "Capitalize scene headings: %s",
-                 s_scene_caps ? "on" : "off");
-        settings_add(SET_ITEM_SCENE_CAPS, buf);
         /* Where the cursor is when a document is opened */
         snprintf(buf, sizeof(buf), "Cursor on opening: %s",
                  OPEN_POS_LABELS[s_open_pos]);

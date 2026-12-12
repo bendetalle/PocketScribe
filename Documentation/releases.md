@@ -4,6 +4,15 @@
 
 ---
 
+## `v0.5.6` — Streamlined `F1` Menu & Settings (`RD-005`)
+- **Date:** 2026-12-12
+- **Commit:** `HEAD` *(Phase 5 menu streamline release)*
+- **Initiative:** `RD-005` (`OKR-01.2`)
+- **Stories:** `US-020`
+- **Highlights:**
+  - Removed legacy Draftling menu/settings items (`Open a book...`, Fountain `Suggest character names` & `Capitalize scene headings`, `Files outside projects...`, and redundant `Close menu (Esc / F1)`).
+  - Flattened `Synchronize: <project>` and `Connect to a GitHub repo...` directly onto the root `F1` menu (`editor_ui.cpp`), with `LV_FONT_DEFAULT` + `Quit PocketScribe` branding (`a7adf23`, `4916ac7`, `f4c002a`).
+
 ## `v0.5.5` — X4-Native 1-Bit Card Styling for `F1` Menu & Settings (`RD-005`)
 - **Date:** 2026-12-12
 - **Commit:** `HEAD` *(Phase 5 Menu/Settings aesthetic release)*
