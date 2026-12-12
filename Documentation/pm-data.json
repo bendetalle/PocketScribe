@@ -67,6 +67,18 @@
       "commit": "HEAD",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
+      "notes": "Replaced legacy Draftling EPUB/Book/flat-browser help text in editor_ui.cpp with concise PocketScribe-native Help page (Homescreen, Binder N/F/M, Outliner Tab/E/S, Split-Pane Inspector, Web Simulator) and Phase 5 1-bit chrome (X4 button rail, breadcrumb header, footer). LVGL 9.6 WASM build 2124a3545f78 passing.",
+      "storyIds": [
+        "US-020"
+      ],
+      "title": "PocketScribe-Native Help Page",
+      "version": "v0.5.7"
+    },
+    {
+      "backlogIds": [],
+      "commit": "57d6137",
+      "date": "2026-12-12",
+      "initiativeId": "RD-005",
       "notes": "Streamlined F1 Menu and Settings in editor_ui.cpp: removed Open a book..., Fountain screenplay toggles (Suggest character names, Capitalize scene headings), Files outside projects..., and redundant Close menu (Esc / F1); flattened Synchronize and Connect to a GitHub repo... onto root F1 menu. LVGL 9.6 WASM build f1c2cdb22a2d passing.",
       "storyIds": [
         "US-020"
