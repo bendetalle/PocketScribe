@@ -11,7 +11,7 @@
       "linkedInitiative": "RD-001",
       "resolution": "Extend build_worktree_subtree(), checkout, status, and git_merge_trees_flat() to recurse subdirectories using existing git_odb.c tree primitives (US-004).",
       "severity": "Critical",
-      "status": "To Do",
+      "status": "Done",
       "targetOKR": "OKR-02.1",
       "title": "Upstream git_sync skips nested Obsidian subdirectories"
     },
@@ -26,7 +26,7 @@
       "linkedInitiative": "RD-001",
       "resolution": "Enforce strict --- opening and closing fences in frontmatter.cpp and cover with ASan unit tests (US-002).",
       "severity": "High",
-      "status": "To Do",
+      "status": "Done",
       "targetOKR": "OKR-02.1",
       "title": "YAML ... closer breaks Word-Smith prose word counts"
     },
@@ -41,7 +41,7 @@
       "linkedInitiative": "RD-001",
       "resolution": "Match by full vault-relative POSIX path preserving spaces verbatim, preserve start/end markers and untouched sections atomically, and test against the Sample Novel fixture (US-003).",
       "severity": "High",
-      "status": "To Do",
+      "status": "Done",
       "targetOKR": "OKR-02.1",
       "title": "Vault-wide ws-structure.md contains spaces and nested order paths"
     },
@@ -61,7 +61,26 @@
       "title": "Draftling partition table mismatches CrossPoint dual-boot offsets"
     }
   ],
-  "releases": [],
+  "releases": [
+    {
+      "backlogIds": [
+        "BL-001",
+        "BL-002",
+        "BL-003"
+      ],
+      "date": "2026-12-12",
+      "initiativeId": "RD-001",
+      "notes": "Phase 1 complete: Markdown-only Draftling fork, strict --- YAML frontmatter splitter/writer, Word-Smith ws-structure.md atomic parser/writer with .pocketscribe/index.json cache, and recursive nested-folder 3-way Git sync (all 5 ASan/UBSan host suites passing).",
+      "storyIds": [
+        "US-001",
+        "US-002",
+        "US-003",
+        "US-004"
+      ],
+      "title": "Phase 1: Obsidian Word-Smith Data Model & Recursive Nested Git Sync",
+      "version": "v0.1.0"
+    }
+  ],
   "roadmap": [
     {
       "backlogIds": [
@@ -172,7 +191,7 @@
       "initiativeId": "RD-001",
       "persona": "Obsidian writer",
       "soThat": "the firmware binary stays lean for the 6.25 MB dual-boot slot and the UI stays minimalist",
-      "status": "To Do",
+      "status": "Done",
       "targetOKR": "OKR-02.1",
       "title": "Markdown-Only Firmware Base & Legacy Format Removal",
       "want": "PocketScribe to fork Draftling with .fountain, .txt, and the built-in EPUB reader cleanly removed"
@@ -190,7 +209,7 @@
       "initiativeId": "RD-001",
       "persona": "Word-Smith outliner",
       "soThat": "I draft clean prose without ever breaking Word-Smith word counts",
-      "status": "To Do",
+      "status": "Done",
       "targetOKR": "OKR-02.1",
       "title": "YAML Frontmatter Splitter & Word-Smith Safe Writer",
       "want": "PocketScribe to parse and update YAML frontmatter (synopsis, tags, custom properties) while hiding the frontmatter block in the Prose Editor"
@@ -208,7 +227,7 @@
       "initiativeId": "RD-001",
       "persona": "Word-Smith writer",
       "soThat": "opening the Binder or Outliner is instant without freezing the ESP32",
-      "status": "To Do",
+      "status": "Done",
       "targetOKR": "OKR-02.1",
       "title": "Word-Smith Structure Parser & Instant Index Cache",
       "want": "PocketScribe to parse ws-structure.md (order, targets, flags, custom columns) and maintain .pocketscribe/index.json"
@@ -226,7 +245,7 @@
       "initiativeId": "RD-001",
       "persona": "Obsidian writer",
       "soThat": "my X4 syncs 1:1 with Obsidian Git and GitHub",
-      "status": "To Do",
+      "status": "Done",
       "targetOKR": "OKR-02.1",
       "title": "Recursive Nested-Folder Git Sync & 3-Way Merge",
       "want": "PocketScribe's git_sync engine to recursively scan, commit, pull, and 3-way merge subdirectories"
@@ -272,13 +291,13 @@
       "krs": [
         {
           "baseline": "0% (flat-only sync)",
-          "current": "Audits complete, ready for Phase 1",
+          "current": "Phase 1 host-verified (5 ASan/UBSan suites passing)",
           "decision": "Continue",
           "guardrail": "Zero corrupted ws-structure.md markers or broken frontmatter word counts (--- fence only)",
           "id": "OKR-02.1",
           "linkedInitiative": "RD-001",
           "metric": "lossless round-trip sync of nested Obsidian Markdown folders, YAML frontmatter, and ws-structure.md",
-          "score": 0.15,
+          "score": 1.0,
           "target": "100% host-verified 3-way merge",
           "verb": "Achieve"
         }

@@ -1,0 +1,148 @@
+## IDF Component manifest for the display component.
+##
+## The lvgl_port and the RLCD driver depend only on stock ESP-IDF and
+## on the lvgl/lvgl component declared by the application. The
+## epdiy-based backends (LilyGO T5 E-Paper S3 Pro / Pro Lite via
+## the built-in epd_board_v7, M5Stack PaperS3 via the in-tree
+## epd_board_papers3.c) depend on the vroland/epdiy managed
+## component, gated on `target == esp32s3` because epdiy ships
+## Xtensa-only LX6/LX7 board headers.
+##
+## See:
+##   https://components.espressif.com/components/vroland/epdiy
+##   https://github.com/vroland/epdiy
+dependencies:
+  ## Pinned to the vroland/epdiy 2.1.3 tag, which carries both:
+  ##
+  ## - PR #475 ("Migrate epdiy board I2C init to the new ESP-IDF
+  ##   driver"). That PR migrates epdiy's on-board I2C bus from the
+  ##   legacy `driver/i2c.h` to driver-NG (`driver/i2c_master.h`) AND
+  ##   adds a new `epd_init_with_config()` entry point that accepts a
+  ##   caller-supplied `i2c_master_bus_handle_t` via
+  ##   `EpdInitConfig.i2c.bus_handle`. Both pieces are required to
+  ##   share the LilyGO T5 E-Paper S3 Pro (and Pro Lite) on-board I2C
+  ##   bus between epdiy (PCA9535 + TPS65185) and the GT911 capacitive
+  ##   touch controller managed by the Draftling touchscreen component
+  ##   (also driver-NG). With epdiy 2.0.0 the two driver generations
+  ##   collided on I2C port 0 and ESP-IDF aborted at boot ("CONFLICT!
+  ##   driver_ng is not allowed to be used with this old driver"), so
+  ##   touch had to be disabled on both T5 SKUs.
+  ## - PR #477 ("IDF-6.0 support ported from #463"), which fixes the
+  ##   ESP32-S3 LCD driver path (`src/output_lcd/lcd_driver.c`) and
+  ##   the RMT/I2S/ADC compatibility layers to build against ESP-IDF
+  ##   6.x. Previously epdiy included `soc/lcd_periph.h`, which was
+  ##   removed in IDF 6.0 (tracked upstream in
+  ##   https://github.com/vroland/epdiy/issues/450); this is now
+  ##   fixed on both IDF 5.x and 6.x.
+  ##
+  ## epdiy only supports Xtensa targets (LX6/LX7); its board headers
+  ## include xtensa/core-macros.h which does not exist in the RISC-V
+  ## toolchain used for ESP32-P4 / ESP32-C5, and epdiy 2.1.3 declares
+  ## no support for esp32c5 at all (the component manager rejects the
+  ## build). Only ESP32-S3 boards use it, so pull it in only there --
+  ## the M5Stack Tab5 (ESP32-P4) and the NiceMCU-C5E-DEV_2.8IPS
+  ## (ESP32-C5) builds skip it. display_epdiy.cpp is wrapped in
+  ## `#if CONFIG_DRAFTLING_DISPLAY_EPDIY` so skipping the dep on
+  ## non-epdiy targets is sufficient.
+  ## Pinned to the commit of the 2.1.3 tag, so a moved tag cannot change
+  ## the build (every dependency version is exact: see BUILDING.md).
+  vroland/epdiy:
+    git: "https://github.com/vroland/epdiy.git"
+    version: "7c3078092479d9eabcf1dadcd928b5f3e446284e"
+    rules:
+      - if: "target == esp32s3"
+    require: public
+  ## espressif/m5stack_tab5 BSP, pulled in only for the ESP32-P4
+  ## M5Stack Tab5 build. Handles MIPI-DSI PHY LDO power-up,
+  ## ILI9881C / ST7123 panel init (auto-detected by I2C probe),
+  ## PI4IOE5V6408 I/O expander for the LCD / touch / USB power
+  ## rails, LEDC PWM backlight on GPIO22, and the GT911 / ST7123
+  ## touch controller. Draftling's display_mipi_dsi.cpp backend
+  ## uses the BSP's lower-level bsp_display_new_with_handles()
+  ## API to obtain an esp_lcd_panel_handle_t and bsp_i2c_init()
+  ## to obtain a shared driver-NG I2C bus handle (handed to the
+  ## touchscreen component the same way as on the LilyGO T5).
+  ## See https://components.espressif.com/components/espressif/m5stack_tab5
+  espressif/m5stack_tab5:
+    version: "1.3.4"
+    rules:
+      - if: "target == esp32p4"
+    require: public
+  ## The BSP's own dependencies, at the versions it resolved to, so they
+  ## do not move either.
+  espressif/bmi270:
+    version: "1.1.0"
+    rules:
+      - if: "target == esp32p4"
+  espressif/cmake_utilities:
+    version: "0.5.3"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_cam_sensor:
+    version: "2.7.0"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_codec_dev:
+    version: "1.5.11"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_h264:
+    version: "1.4.1"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_io_expander:
+    version: "1.2.1"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_io_expander_pi4ioe5v6408:
+    version: "1.0.1"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_ipa:
+    version: "2.5.0"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_lcd_ili9881c:
+    version: "1.1.0"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_lcd_st7123:
+    version: "1.0.2"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_lcd_touch:
+    version: "1.2.1"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_lcd_touch_gt911:
+    version: "1.2.1"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_lcd_touch_st7123:
+    version: "1.0.2"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_lvgl_port:
+    version: "2.9.2"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_sccb_intf:
+    version: "1.0.0"
+    rules:
+      - if: "target == esp32p4"
+  espressif/esp_video:
+    version: "2.6.0"
+    rules:
+      - if: "target == esp32p4"
+  espressif/i2c_bus:
+    version: "1.5.2"
+    rules:
+      - if: "target == esp32p4"
+  espressif/sensor_hub:
+    version: "0.1.5"
+    rules:
+      - if: "target == esp32p4"
+  espressif/usb_host_uvc:
+    version: "2.6.0"
+    rules:
+      - if: "target == esp32p4"
