@@ -239,6 +239,18 @@ static void test_us022_binder_move_file(const std::string &sd_root)
     CHECK(nav.binder().selected()->rel_path == "Characters.md");
     std::string moved = read_text(proj + "/Characters.md");
     CHECK(moved.find("---\ntitle: Characters\n---\n") == 0);
+
+    /* Direct open_binder (simulating Esc from Editor) -> Esc goes one level up to Homescreen. */
+    NavController nav2;
+    nav2.set_has_active_editor(false);
+    nav2.open_binder(proj, "Novel_One", "Characters.md");
+    CHECK(nav2.mode() == NavMode::Binder);
+    CHECK(nav2.binder().selected() != nullptr);
+    CHECK(nav2.binder().selected()->rel_path == "Characters.md");
+    r = nav2.handle_key(NavKey{NavKeyCode::Escape, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(nav2.mode() == NavMode::Homescreen);
+    CHECK(!nav2.homescreen().empty());
 }
 
 int main(void)

@@ -63,6 +63,9 @@ void NavController::open_binder(const std::string &project_root,
     }
     project_root_ = project_root;
     project_name_ = project_name;
+    if (sd_root_.empty()) {
+        sd_root_ = parent_dir_of(project_root_);
+    }
     binder_.load(project_root, project_name, active_rel_file);
     mode_ = NavMode::Binder;
 }
