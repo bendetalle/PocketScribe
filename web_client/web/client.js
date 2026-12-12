@@ -621,12 +621,12 @@
     armBack();
     if (!ready || !filesEl.hidden || !messageEl.hidden) return;
     hideToolbar();
-    if (e.code === "F11") {
+    if (e.code === "F11" || (e.ctrlKey && !e.metaKey && !e.altKey && e.code === "Backslash")) {
       e.preventDefault();
       if (!e.repeat) toggleFullscreen();
       return;
     }
-    if (e.code === "F9") {
+    if (e.code === "F9" || (e.ctrlKey && !e.metaKey && !e.altKey && e.code === "KeyD")) {
       e.preventDefault();
       if (!e.repeat) openFiles();
       return;
@@ -1612,8 +1612,8 @@
     let done = 0;
     const errors = [];
     for (const f of files) {
-      if (!/\.md$/i.test(f.name)) {
-        errors.push(f.name + ": only .md files");
+      if (!/\.md$/i.test(f.name) && !/^git\.cfg$/i.test(f.name)) {
+        errors.push(f.name + ": only .md or git.cfg files");
         continue;
       }
       const book = /\.epub$/i.test(f.name);
