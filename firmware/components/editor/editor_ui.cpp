@@ -11184,32 +11184,48 @@ static void help_heading(std::string &out, const char *title)
 static void build_help_text(std::string &out, help_origin_t origin, int cols)
 {
     (void)origin;
-    int kc = cols / 3;
-    if (kc < 12) kc = 12;
-    if (kc > 18) kc = 18;
+    int kc = cols / 2;
+    if (kc < 16) kc = 16;
+    if (kc > 26) kc = 26;
 
-    help_heading(out, "Navigation (Homescreen / Binder / Outliner)");
-    help_row(out, cols, kc, "Enter", "Open project -> Binder, or open scene -> Editor");
-    help_row(out, cols, kc, "Esc", "One level up (Editor -> Binder -> Homescreen)");
-    help_row(out, cols, kc, "Tab", "Flip between Binder (Alt+B) and Outliner (Alt+O)");
-    help_row(out, cols, kc, "Left / Right", "Collapse / expand folder in Binder");
-    help_row(out, cols, kc, "N / F / M", "New file / New folder / Move file (Binder)");
-    help_row(out, cols, kc, "Space / S", "Toggle project sync (Home) or cycle flag (Outliner)");
-    help_row(out, cols, kc, "E / Alt+Up/Dn", "Edit synopsis / Reorder scenes (Outliner)");
+    help_heading(out, "Navigation");
+    help_row(out, cols, kc, "Open project / scene", "Enter");
+    help_row(out, cols, kc, "Go one level up", "Esc");
+    help_row(out, cols, kc, "Flip Binder / Outliner", "Tab");
+    help_row(out, cols, kc, "Open Folder Binder", "Alt+B");
+    help_row(out, cols, kc, "Open Scene Outliner", "Alt+O");
+    help_row(out, cols, kc, "Collapse folder (Binder)", "Left");
+    help_row(out, cols, kc, "Expand folder (Binder)", "Right");
+    help_row(out, cols, kc, "New project / scene / file", "N");
+    help_row(out, cols, kc, "New folder (Binder)", "F");
+    help_row(out, cols, kc, "Move file (Binder)", "M");
+    help_row(out, cols, kc, "Toggle sync (Homescreen)", "Space / S");
+    help_row(out, cols, kc, "Cycle flag (Outliner)", "S");
+    help_row(out, cols, kc, "Edit synopsis (Outliner)", "E");
+    help_row(out, cols, kc, "Reorder scene (Outliner)", "Alt+Up / Down");
 
-    help_heading(out, "Prose Editor & Split-Pane Inspector");
-    help_row(out, cols, kc, "Ctrl+1 / 2 / 3", "Single pane / 50-50 split / 2:1-1:2 split");
-    help_row(out, cols, kc, "Ctrl+Tab", "Switch focus between Prose and Inspector");
-    help_row(out, cols, kc, "Alt+P", "Pin research .md note to Pane 2 (or unpin)");
-    help_row(out, cols, kc, "Ctrl+S / F / H", "Save / Find / Find & replace");
-    help_row(out, cols, kc, "Ctrl+Z / Y", "Undo / Redo");
-    help_row(out, cols, kc, "Ctrl+G / T / P", "Git sync / Writing sprint timer / Sleep");
-    help_row(out, cols, kc, "F1 / F10", "Menu / This help");
+    help_heading(out, "Editor & Inspector");
+    help_row(out, cols, kc, "Single pane", "Ctrl+1");
+    help_row(out, cols, kc, "50 / 50 split", "Ctrl+2");
+    help_row(out, cols, kc, "2/3 or 1/3 split", "Ctrl+3");
+    help_row(out, cols, kc, "Switch pane focus", "Ctrl+Tab");
+    help_row(out, cols, kc, "Pin research .md note", "Alt+P");
+    help_row(out, cols, kc, "Save", "Ctrl+S");
+    help_row(out, cols, kc, "Find", "Ctrl+F");
+    help_row(out, cols, kc, "Find & replace", "Ctrl+H");
+    help_row(out, cols, kc, "Undo", "Ctrl+Z");
+    help_row(out, cols, kc, "Redo", "Ctrl+Y");
+    help_row(out, cols, kc, "Git sync", "Ctrl+G");
+    help_row(out, cols, kc, "Writing sprint timer", "Ctrl+T");
+    help_row(out, cols, kc, "Sleep", "Ctrl+P");
+    help_row(out, cols, kc, "Menu", "F1");
+    help_row(out, cols, kc, "This help", "F10");
 #if defined(CONFIG_DRAFTLING_WEB_PAGE)
     help_heading(out, "Web Simulator");
-    help_row(out, cols, kc, "F9 / F11", "Files (upload/download) / Full screen");
+    help_row(out, cols, kc, "Files (upload / download)", "F9");
+    help_row(out, cols, kc, "Full screen", "F11");
     if (s_mac_key_names) {
-        help_row(out, cols, kc, "Cmd / Opt", "Work as Ctrl / Alt (or use Control)");
+        help_row(out, cols, kc, "Ctrl / Alt on Mac", "Cmd / Opt");
     }
 #endif
 }

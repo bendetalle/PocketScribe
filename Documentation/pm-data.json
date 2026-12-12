@@ -67,6 +67,18 @@
       "commit": "HEAD",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
+      "notes": "Updated build_help_text() in editor_ui.cpp to list Action -> Key with one action per line (no batched shortcuts). LVGL 9.6 WASM build 5393d9eb9034 passing.",
+      "storyIds": [
+        "US-020"
+      ],
+      "title": "Help Page Action-First Format",
+      "version": "v0.5.8"
+    },
+    {
+      "backlogIds": [],
+      "commit": "0405e3e",
+      "date": "2026-12-12",
+      "initiativeId": "RD-005",
       "notes": "Replaced legacy Draftling EPUB/Book/flat-browser help text in editor_ui.cpp with concise PocketScribe-native Help page (Homescreen, Binder N/F/M, Outliner Tab/E/S, Split-Pane Inspector, Web Simulator) and Phase 5 1-bit chrome (X4 button rail, breadcrumb header, footer). LVGL 9.6 WASM build 2124a3545f78 passing.",
       "storyIds": [
         "US-020"
