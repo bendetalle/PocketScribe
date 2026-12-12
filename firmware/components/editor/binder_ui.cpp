@@ -401,7 +401,9 @@ void BinderModel::outliner_context(std::string &out_folder, std::string &out_sce
 std::string BinderModel::format_header(int cols) const
 {
     if (cols < 24) cols = 24;
-    std::string right = "[" + format_words_commas(total_words_) + "]";
+    std::string right = (cols >= 46)
+        ? ("[Tab: Outliner] [" + format_words_commas(total_words_) + "]")
+        : ("[Tab:Out] [" + format_words_commas(total_words_) + "]");
     std::string prefix = (cols >= 46) ? ("BINDER: " + project_name_) : project_name_;
     int max_left = cols - (int)right.size() - 1;
     if (max_left < 4) max_left = 4;
@@ -454,9 +456,9 @@ std::string BinderModel::format_row(size_t idx, int cols) const
 std::string BinderModel::format_footer(int cols)
 {
     if (cols >= 46) {
-        return "[Enter] Open  [Tab/Alt+O] Outliner  [Esc] Close";
+        return "[Ent] Open  [L/R] Fold  [Tab] Outliner  [Esc] Home";
     }
-    return "[Ent] Open [Tab] Outline [Esc]";
+    return "[Ent] Open [Tab] Out [Esc] Home";
 }
 
 } /* namespace pocketscribe */

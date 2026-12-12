@@ -1,0 +1,187 @@
+#include "pocketscribe_nav.h"
+
+#include <cassert>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <sys/stat.h>
+#include <unistd.h>
+
+using namespace pocketscribe;
+
+static int g_checks = 0;
+#define CHECK(cond) do { \
+    if (!(cond)) { \
+        fprintf(stderr, "FAIL at %s:%d: %s\n", __FILE__, __LINE__, #cond); \
+        exit(1); \
+    } \
+    g_checks++; \
+} while (0)
+
+static void mkdir_p(const std::string &path)
+{
+    std::string cur;
+    for (size_t i = 0; i < path.size(); i++) {
+        cur.push_back(path[i]);
+        if (path[i] == '/' || i + 1 == path.size()) {
+            if (cur.size() > 1) mkdir(cur.c_str(), 0755);
+        }
+    }
+}
+
+static void write_text(const std::string &path, const std::string &content)
+{
+    size_t slash = path.rfind('/');
+    if (slash != std::string::npos) mkdir_p(path.substr(0, slash));
+    FILE *f = fopen(path.c_str(), "wb");
+    assert(f != nullptr);
+    fwrite(content.data(), 1, content.size(), f);
+    fclose(f);
+}
+
+static std::string read_text(const std::string &path)
+{
+    FILE *f = fopen(path.c_str(), "rb");
+    assert(f != nullptr);
+    std::string out;
+    char buf[512];
+    size_t n;
+    while ((n = fread(buf, 1, sizeof(buf), f)) > 0) {
+        out.append(buf, n);
+    }
+    fclose(f);
+    return out;
+}
+
+static void test_us017_cold_boot_and_esc_routing(const std::string &sd_root)
+{
+    std::string proj = sd_root + "/Novel_One";
+    write_text(proj + "/Manuscript/Ch1.md",
+               "---\ntitle: Chapter One\nsynopsis: Opening hook\n---\n\nFirst words here.\n");
+
+    NavController nav;
+    nav.set_has_active_editor(false);
+    nav.open_homescreen(sd_root, "");
+    CHECK(nav.is_open());
+    CHECK(nav.mode() == NavMode::Homescreen);
+
+    /* Esc on cold-boot Homescreen (no active editor) must NOT drop to legacy browser. */
+    NavResult r = nav.handle_key(NavKey{NavKeyCode::Escape, 0, false, false});
+    CHECK(r.action == NavAction::None);
+    CHECK(nav.is_open());
+    CHECK(nav.mode() == NavMode::Homescreen);
+
+    /* Enter on project card opens Folder Binder (not direct OpenProject). */
+    r = nav.handle_key(NavKey{NavKeyCode::Enter, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(nav.mode() == NavMode::Binder);
+    CHECK(nav.from_homescreen());
+
+    /* Esc from Binder returns to Project Homescreen. */
+    r = nav.handle_key(NavKey{NavKeyCode::Escape, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(nav.mode() == NavMode::Homescreen);
+
+    /* Down to + New project row -> Enter -> type "Book Two" -> Enter creates project. */
+    CHECK(!nav.home_new_row_selected());
+    r = nav.handle_key(NavKey{NavKeyCode::Down, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(nav.home_new_row_selected());
+
+    r = nav.handle_key(NavKey{NavKeyCode::Enter, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(nav.creating_project());
+
+    const char *name = "Book Two";
+    for (const char *p = name; *p; p++) {
+        nav.handle_key(NavKey{NavKeyCode::Char, *p, false, false});
+    }
+    r = nav.handle_key(NavKey{NavKeyCode::Enter, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(!nav.creating_project());
+    CHECK(nav.homescreen().rows().size() == 2);
+
+    /* Reject path traversal in create_project. */
+    CHECK(!HomeScreenModel::create_project(sd_root, "../escape"));
+    CHECK(!HomeScreenModel::create_project(sd_root, "a/b"));
+}
+
+static void test_us018_us019_cards_binder_outliner_and_new_scene(const std::string &sd_root)
+{
+    std::string proj = sd_root + "/Novel_One";
+    write_text(proj + "/Manuscript/Ch2.md",
+               "---\ntitle: Chapter Two\nsynopsis: Rising tension\n---\n\nSecond scene prose.\n");
+
+    NavController nav;
+    nav.set_has_active_editor(false);
+    nav.open_homescreen(sd_root, "Novel_One");
+
+    /* Homescreen buffer includes + New project and breadcrumb header. */
+    NavScreenBuffer hb = nav.render(800, 480);
+    CHECK(hb.header.find("Projects") != std::string::npos);
+    bool found_new_proj = false;
+    for (const auto &line : hb.body) {
+        if (line.find("+ New project") != std::string::npos) found_new_proj = true;
+    }
+    CHECK(found_new_proj);
+
+    /* Enter -> Binder: header has [Tab: Outliner], footer has [Tab] Outliner. */
+    nav.handle_key(NavKey{NavKeyCode::Enter, 0, false, false});
+    CHECK(nav.mode() == NavMode::Binder);
+    NavScreenBuffer bb_land = nav.render(800, 480);
+    NavScreenBuffer bb_port = nav.render(480, 800);
+    CHECK(bb_land.header.find("[Tab: Outliner]") != std::string::npos);
+    CHECK(bb_land.footer.find("Outliner") != std::string::npos);
+    CHECK(bb_port.header.find("[Tab:Out]") != std::string::npos);
+
+    /* Tab -> Outliner: header has [Tab: Binder], zero "---" divider rows, + New scene row. */
+    nav.handle_key(NavKey{NavKeyCode::Tab, 0, false, false});
+    CHECK(nav.mode() == NavMode::Outliner);
+    NavScreenBuffer ob_land = nav.render(800, 480);
+    NavScreenBuffer ob_port = nav.render(480, 800);
+    CHECK(ob_land.header.find("[Tab: Binder]") != std::string::npos);
+    CHECK(ob_land.footer.find("Binder") != std::string::npos);
+    CHECK(ob_port.header.find("[Tab:Bind]") != std::string::npos);
+
+    bool found_new_scene = false;
+    for (const auto &line : ob_land.body) {
+        CHECK(line.find("----") == std::string::npos);
+        if (line.find("+ New scene") != std::string::npos) found_new_scene = true;
+    }
+    CHECK(found_new_scene);
+
+    /* Press N -> type "Chapter Three" -> Enter creates Manuscript/Chapter Three.md with --- fence. */
+    NavResult r = nav.handle_key(NavKey{NavKeyCode::Char, 'n', false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(nav.creating_scene());
+    const char *stitle = "Chapter Three";
+    for (const char *p = stitle; *p; p++) {
+        nav.handle_key(NavKey{NavKeyCode::Char, *p, false, false});
+    }
+    r = nav.handle_key(NavKey{NavKeyCode::Enter, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(!nav.creating_scene());
+    std::string created = read_text(proj + "/Manuscript/Chapter Three.md");
+    CHECK(created.find("---\ntitle: Chapter Three\n---\n") == 0);
+
+    /* Esc from Outliner when opened via Homescreen returns to Homescreen. */
+    r = nav.handle_key(NavKey{NavKeyCode::Escape, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(nav.mode() == NavMode::Homescreen);
+}
+
+int main(void)
+{
+    char tmpl[] = "/tmp/pocketscribe_phase5.XXXXXX";
+    assert(mkdtemp(tmpl) != nullptr);
+    std::string sd_root(tmpl);
+
+    test_us017_cold_boot_and_esc_routing(sd_root);
+    test_us018_us019_cards_binder_outliner_and_new_scene(sd_root);
+
+    std::string cmd = "rm -rf '" + sd_root + "'";
+    assert(system(cmd.c_str()) == 0);
+    printf("phase5_test: PASS (%d checks)\n", g_checks);
+    return 0;
+}

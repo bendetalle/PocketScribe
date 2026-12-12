@@ -6,25 +6,25 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-*No active initiative in `NOW` — Phases 1–4 (`RD-001` through `RD-004`) are all graduated to `DONE`.*
-
----
-
-## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
-
 ### `RD-005` — X4-Native E-Ink Homescreen, Card UI & Guided User Flows *(Phase 5)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
 - **Domain:** Pocket Writing UX | **Priority:** High
 - **Problem:** Cold boot currently drops writers into Draftling's legacy flat file browser while PocketScribe's Project Homescreen is hidden behind `Alt+H`, and the Binder/Outliner share identical styling with wasted vertical gaps, making navigation flows and available actions unclear without memorizing shortcuts.
 - **Outcome:** A self-explanatory, XType-inspired 1-bit E-Ink UI that lands directly on PocketScribe's Project Homescreen on cold boot (or `Esc` from Binder), opens the **Folder Binder** on `Enter`, distinguishes **Binder** (compact 1-line vault tree) from **Outliner** (2-line story cards), stacks cards tightly with zero vertical gap, and renders the X4 button rail (`▲ ▼ ✓ ↩`) on X4 Classic and the Web Simulator.
 - **Hypothesis:** Making `pocketscribe_nav`'s Project Homescreen the default cold-boot/`Esc` destination, tightening card density to 0 px vertical gap, and giving Binder vs. Outliner distinct visual roles with consistent shortcut footers will eliminate navigation confusion with zero keystroke-path overhead.
-- **Candidate Scope:**
-  - **Default Cold-Boot & `Esc` Routing:** Cold boot (when not restoring an active sleep session) lands on PocketScribe's Project Homescreen instead of Draftling's legacy flat file browser; pressing `Enter` on a project card opens the **Folder Binder** (`Esc` from Binder returns to Homescreen; wake from sleep still resumes directly into Prose Editor)
-  - **Tight Zero-Gap XType-Inspired Card Grammar:** Render Project Homescreen and Scene Outliner (`Alt+O`) as tight, shared-border (`0 px` vertical gap) 1-bit cards with thick left-edge selection bar (`█`), `+ New project` / `+ New scene` action row, word/target/sync metadata, and zero wasted blank rows
-  - **Distinct Binder vs. Outliner Density:** Render Folder Binder (`Alt+B`) as compact 1-line tree rows (`▾`/`▸`, indent, flag, rolled-up word counts) for whole-vault browsing, vs. Scene Outliner (`Alt+O`) as 2-line story cards (title, `[DRAFT]`/`[REVISE]`/`[DONE]` badge, `words/target`, synopsis quote) with `Tab` cue in both headers
-  - **X4 Physical Button Rail & Shortcut Footers:** Render the right-hand `▲ ▼ ✓ ↩` button rail on `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC` and `CONFIG_DRAFTLING_MODEL_WEB`, plus consistent top breadcrumbs/battery and bottom shortcut hint bars across Homescreen, Binder, Outliner, and Split-Pane Inspector (`Ctrl+2`/`Ctrl+3`) with zero `editor.cpp` changes
+- **User Stories (`NOW`):**
+  - `US-017`: Default Cold-Boot Project Homescreen & `Esc` Routing
+  - `US-018`: Tight Zero-Gap XType-Inspired Card Grammar (Homescreen & Outliner)
+  - `US-019`: Distinct Folder Binder (1-Line Vault Tree) vs. Scene Outliner (2-Line Story Cards)
+  - `US-020`: X4 Button Rail, Consistent Headers/Footers & Zero Keystroke-Path Overhead
 - **Design Artifact:** `phase5_ui_design.md` (approved UI mockups & Mermaid flow)
 - **Grounded Backlog Items:** —
+
+---
+
+## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
+
+*No candidate initiatives queued in `NEXT`.*
 
 ---
 

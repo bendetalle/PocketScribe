@@ -441,6 +441,41 @@ bool OutlinerModel::flush()
     return ok;
 }
 
+bool OutlinerModel::create_scene(const std::string &title)
+{
+    if (project_root_.empty() || title.empty()) return false;
+    /* Reject path separators / traversal */
+    if (title == "." || title == ".." ||
+        title.find('/') != std::string::npos ||
+        title.find('\\') != std::string::npos) {
+        return false;
+    }
+
+    std::string fname = title;
+    if (!ends_with_md(fname.c_str())) {
+        fname += ".md";
+    }
+    std::string rel = folder_rel_.empty() ? fname : (folder_rel_ + "/" + fname);
+    std::string abs_path = project_root_ + "/" + rel;
+
+    struct stat st{};
+    if (stat(abs_path.c_str(), &st) == 0) {
+        return false; /* already exists */
+    }
+
+    std::string clean_title = strip_md_ext(fname);
+    std::string content = "---\ntitle: " + clean_title + "\n---\n\n";
+    FILE *f = fopen(abs_path.c_str(), "wb");
+    if (!f) return false;
+    size_t nw = fwrite(content.data(), 1, content.size(), f);
+    fclose(f);
+    if (nw != content.size()) return false;
+
+    /* Reload and select the newly created scene. */
+    load(project_root_, project_name_, folder_rel_, rel);
+    return true;
+}
+
 std::string OutlinerModel::format_header(int cols) const
 {
     if (cols < 24) cols = 24;
@@ -451,14 +486,15 @@ std::string OutlinerModel::format_header(int cols) const
     }
 
     std::string right;
+    std::string tab_cue = compact ? "[Tab:Bind]" : "[Tab: Binder]";
     if (folder_target_ > 0) {
-        right = compact ? ("[" + format_goal_short(folder_target_) + "]")
-                        : ("[Goal: " + format_goal_short(folder_target_) + "]");
+        right = tab_cue + " " + (compact ? ("[" + format_goal_short(folder_target_) + "]")
+                                         : ("[Goal: " + format_goal_short(folder_target_) + "]"));
     } else {
-        right = "[" + format_num_commas(folder_words_) + "w]";
+        right = tab_cue + " [" + format_num_commas(folder_words_) + "w]";
     }
 
-    std::string left = "OUTLINER: " + scope_lbl;
+    std::string left = "OUTLINER > " + scope_lbl;
     int max_left = cols - (int)right.size() - 1;
     if (max_left < 6) max_left = 6;
     if ((int)left.size() > max_left) {
@@ -508,9 +544,9 @@ std::vector<std::string> OutlinerModel::format_card(size_t idx, int cols) const
 std::string OutlinerModel::format_footer(int cols)
 {
     if (cols >= 46) {
-        return "[Ent] Open [Tab] Binder [Alt+Up/Dn] Move [E] Syn [S] Flag";
+        return "[Ent] Open [Tab] Binder [Alt+Up/Dn] Move [E] Syn [S] Flag [N] New";
     }
-    return "[Ent] Open [Tab] Bind [Alt+U/D] Move";
+    return "[Ent] Open [Tab] Bind [N] New [E] Syn";
 }
 
 } /* namespace pocketscribe */

@@ -64,6 +64,21 @@
   "releases": [
     {
       "backlogIds": [],
+      "commit": "HEAD",
+      "date": "2026-12-12",
+      "initiativeId": "RD-005",
+      "notes": "Phase 5 complete: Cold-boot and Esc routing to Project Homescreen, Enter->Binder, Esc->Homescreen, tight 0 px zero-gap XType-inspired 1-bit cards with 5 px left selection bar, + New project / + New scene action rows, distinct 1-line Binder tree vs 2-line Outliner story cards with Tab cues, X4 button rail on X4 Classic and Web simulator across modals and Split-Pane Inspector, zero editor.cpp changes, 9/9 ASan/UBSan host suites passing (phase5 42 checks), LVGL 9.6 WASM visually verified in browser, and adversarial audit PASS.",
+      "storyIds": [
+        "US-017",
+        "US-018",
+        "US-019",
+        "US-020"
+      ],
+      "title": "Phase 5: X4-Native E-Ink Homescreen, Card UI & Guided User Flows",
+      "version": "v0.5.0"
+    },
+    {
+      "backlogIds": [],
       "commit": "eec0ccf",
       "date": "2026-12-12",
       "initiativeId": "RD-004",
@@ -271,7 +286,7 @@
     {
       "backlogIds": [],
       "bedrock": [],
-      "column": "next",
+      "column": "now",
       "domain": "Pocket Writing UX",
       "hypothesis": "Making pocketscribe_nav's Project Homescreen the default cold-boot/Esc destination, tightening card density to 0 px vertical gap, and giving Binder vs. Outliner distinct visual roles with consistent shortcut footers will eliminate navigation confusion with zero keystroke-path overhead.",
       "id": "RD-005",
@@ -285,7 +300,12 @@
         "Distinct Binder vs Outliner Density: Folder Binder (Alt+B) uses compact 1-line tree rows (expand/collapse, rolled-up word counts) for whole-vault navigation; Scene Outliner (Alt+O) uses 2-line story cards (title, flag, words/target, synopsis quote) with Tab cue in both headers",
         "X4 Button Rail & Shortcut Footers: render right-hand up/down/check/back button rail on CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC and CONFIG_DRAFTLING_MODEL_WEB, plus consistent breadcrumb headers and shortcut footer bars across all views with zero editor.cpp changes"
       ],
-      "storyIds": [],
+      "storyIds": [
+        "US-017",
+        "US-018",
+        "US-019",
+        "US-020"
+      ],
       "targetKR": "OKR-01.2",
       "themes": [],
       "title": "X4-Native E-Ink Homescreen, Card UI & Guided User Flows (Phase 5)"
@@ -633,6 +653,108 @@
       "targetOKR": "OKR-03.1",
       "title": "Isolated Phase 4 Modules, Zero Keystroke-Path Overhead & Full Verification",
       "want": "all Phase 4 dual-boot and sleep-stats logic isolated in dual_boot.cpp and sleep_stats.cpp with zero changes to editor.cpp"
+    },
+    {
+      "criteria": [
+        {
+          "given": "a cold boot with no active sleep session being restored",
+          "scenario": "Cold Boot Lands on Project Homescreen",
+          "then": "PocketScribe opens directly on the Project Homescreen (pocketscribe_nav) rather than Draftling's legacy file browser",
+          "when": "the firmware initializes the UI"
+        },
+        {
+          "given": "the Project Homescreen is open with a project card selected",
+          "scenario": "Enter Opens Folder Binder & Esc Returns to Homescreen",
+          "then": "Enter opens the Folder Binder scoped to that project, Esc from Binder returns to the Project Homescreen, and waking from sleep still resumes directly into the Prose Editor",
+          "when": "the user presses Enter on the project card and later presses Esc in the Folder Binder"
+        },
+        {
+          "given": "the Project Homescreen is open",
+          "scenario": "+ New project Action Row",
+          "then": "a new project folder is created cleanly and appears in the Homescreen project list",
+          "when": "the user selects the + New project action row and confirms"
+        }
+      ],
+      "id": "US-017",
+      "initiativeId": "RD-005",
+      "persona": "Xteink X4 writer",
+      "soThat": "I never see a confusing raw directory list on cold boot",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Default Cold-Boot Project Homescreen & Esc Routing",
+      "want": "PocketScribe to land directly on the Project Homescreen on cold boot, open the Folder Binder on Enter, and return to Homescreen on Esc from Binder"
+    },
+    {
+      "criteria": [
+        {
+          "given": "multiple projects on the Homescreen or multiple scenes in the Outliner (Alt+O)",
+          "scenario": "Shared-Border Zero-Gap Cards & Left Selection Bar",
+          "then": "cards stack with 0 px vertical gap (shared 1 px horizontal borders, zero blank spacer rows), the selected card shows a thick left-edge selection bar, and + New project / + New scene renders as a tight action row",
+          "when": "the card list renders"
+        },
+        {
+          "given": "a project card or Outliner scene card",
+          "scenario": "Concise Card Metadata",
+          "then": "Homescreen cards show project title, word count / doc count, and [SYNC: ON]/[SYNC: OFF] status cleanly without text clipping or overflow at 800x480 and 480x800",
+          "when": "the card renders"
+        }
+      ],
+      "id": "US-018",
+      "initiativeId": "RD-005",
+      "persona": "Xteink X4 writer",
+      "soThat": "more projects and scenes fit cleanly on the 4.3-inch 1-bit E-Ink screen with crisp XType-style contrast",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Tight Zero-Gap XType-Inspired Card Grammar (Homescreen & Outliner)",
+      "want": "Project Homescreen and Scene Outliner cards to stack tightly with shared 1 px borders (0 px vertical gap), a thick left selection bar, and concise metadata"
+    },
+    {
+      "criteria": [
+        {
+          "given": "a project with nested folders and .md scenes",
+          "scenario": "Compact 1-Line Binder Tree Rows",
+          "then": "each item renders as a compact 1-line tree row showing folder chevrons, indentation, flag/status badge, and rolled-up word count, with a [Tab: Outliner] cue in the header",
+          "when": "the Folder Binder (Alt+B) renders"
+        },
+        {
+          "given": "a folder of scenes in the Scene Outliner (Alt+O)",
+          "scenario": "2-Line Outliner Story Cards & Tab Flip",
+          "then": "each scene renders as a 2-line story card (title, [DRAFT]/[REVISE]/[DONE] badge, words/target, synopsis quote), the header shows [Tab: Binder], and Tab flips cleanly between Binder and Outliner preserving selection context",
+          "when": "the Outliner renders and the user presses Tab"
+        }
+      ],
+      "id": "US-019",
+      "initiativeId": "RD-005",
+      "persona": "Xteink X4 writer",
+      "soThat": "each view has an unmistakable visual role between whole-vault browsing and chapter scene structuring",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Distinct Folder Binder (1-Line Vault Tree) vs. Scene Outliner (2-Line Story Cards)",
+      "want": "Folder Binder to render compact 1-line tree rows while Scene Outliner renders 2-line story cards with a clear Tab cue in both headers"
+    },
+    {
+      "criteria": [
+        {
+          "given": "CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC or CONFIG_DRAFTLING_MODEL_WEB",
+          "scenario": "X4 Button Rail & Unified Chrome",
+          "then": "the right-hand up/down/check/back button rail is visible and aligned, top headers display breadcrumbs and battery indicator, and bottom bars display accurate shortcut hints for the active view",
+          "when": "Homescreen, Binder, Outliner, or Split-Pane Inspector (Ctrl+2/Ctrl+3) renders"
+        },
+        {
+          "given": "all Phase 5 UI and routing changes",
+          "scenario": "Zero editor.cpp Changes, Full Host ASan/UBSan, WASM & Audit Verification",
+          "then": "editor.cpp has zero modifications, all 9+ host ASan/UBSan suites pass, the WebAssembly simulator renders cleanly with zero console errors, and an independent Context-Free Adversarial Subagent Audit returns PASS",
+          "when": "git diff is inspected, all host ASan/UBSan suites run, web_client builds, and the simulator is inspected visually"
+        }
+      ],
+      "id": "US-020",
+      "initiativeId": "RD-005",
+      "persona": "firmware engineer",
+      "soThat": "every flow is self-explanatory and typing latency remains untouched",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "X4 Button Rail, Consistent Headers/Footers & Zero Keystroke-Path Overhead",
+      "want": "a right-hand button rail, consistent top breadcrumbs/battery, and bottom shortcut hint bars across all views with zero changes to editor.cpp"
     }
   ],
   "strategy": [

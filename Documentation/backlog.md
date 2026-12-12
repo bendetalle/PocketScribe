@@ -4,7 +4,61 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*No active sprint stories — `RD-004` graduated to `DONE` (`v0.4.0`).*
+### `US-017` — Default Cold-Boot Project Homescreen & `Esc` Routing
+- **Initiative:** `RD-005` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer powering on my Xteink X4 from a cold boot, I want PocketScribe to land directly on the Project Homescreen (`pocketscribe_nav.cpp`) instead of Draftling's legacy flat file browser, open the Folder Binder on `Enter`, and return to the Homescreen on `Esc` from Binder (while wake-from-sleep still resumes straight into the Prose Editor), so that I never see a confusing raw directory list.
+- **Acceptance Criteria:**
+  - **Scenario 1: Cold Boot Lands on Project Homescreen**
+    - **Given** a cold boot (no active sleep session being restored)
+    - **When** the firmware initializes the UI
+    - **Then** PocketScribe opens directly on the Project Homescreen (`pocketscribe_nav`) rather than Draftling's legacy file browser.
+  - **Scenario 2: `Enter` Opens Folder Binder & `Esc` Returns to Homescreen**
+    - **Given** the Project Homescreen is open with a project card selected
+    - **When** the user presses `Enter` on the project card, and later presses `Esc` in the Folder Binder
+    - **Then** `Enter` opens the Folder Binder scoped to that project, `Esc` from Binder returns to the Project Homescreen, and waking from sleep still resumes directly into the Prose Editor.
+  - **Scenario 3: `+ New project` Action Row**
+    - **Given** the Project Homescreen is open
+    - **When** the user selects the `+ New project` action row and confirms
+    - **Then** a new project folder is created cleanly and appears in the Homescreen project list.
+
+### `US-018` — Tight Zero-Gap XType-Inspired Card Grammar (Homescreen & Outliner)
+- **Initiative:** `RD-005` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As an Xteink X4 writer reading a 4.3" 1-bit E-Ink screen, I want Project Homescreen and Scene Outliner (`Alt+O`) cards to stack tightly with shared 1 px borders (`0 px` vertical gap, zero blank rows between cards), a thick left-edge selection bar, and concise word/target/sync metadata, so that more projects and scenes fit cleanly on screen with crisp XType-style contrast.
+- **Acceptance Criteria:**
+  - **Scenario 1: Shared-Border Zero-Gap Cards & Left Selection Bar**
+    - **Given** multiple projects on the Homescreen or multiple scenes in the Outliner (`Alt+O`)
+    - **When** the card list renders
+    - **Then** cards stack with `0 px` vertical gap (shared 1 px horizontal borders, zero blank spacer rows), the selected card shows a thick left-edge selection bar, and `+ New project` / `+ New scene` renders as a tight action row.
+  - **Scenario 2: Concise Card Metadata**
+    - **Given** a project card or Outliner scene card
+    - **When** the card renders
+    - **Then** Homescreen cards show project title, word count / doc count, and `[SYNC: ON]`/`[SYNC: OFF]` status cleanly without text clipping or overflow at `800×480` and `480×800`.
+
+### `US-019` — Distinct Folder Binder (1-Line Vault Tree) vs. Scene Outliner (2-Line Story Cards)
+- **Initiative:** `RD-005` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer navigating both my whole Obsidian vault and individual chapter scenes, I want Folder Binder (`Alt+B`) to render compact 1-line tree rows (`▾`/`▸`, indent, flag, rolled-up word counts) while Scene Outliner (`Alt+O`) renders 2-line story cards (title, `[DRAFT]`/`[REVISE]`/`[DONE]` badge, `words/target`, synopsis quote) with a clear `Tab` cue in both headers, so that each view has an unmistakable visual role.
+- **Acceptance Criteria:**
+  - **Scenario 1: Compact 1-Line Binder Tree Rows**
+    - **Given** a project with nested folders (`Manuscript/`, `Research/`) and `.md` scenes
+    - **When** the Folder Binder (`Alt+B`) renders
+    - **Then** each item renders as a compact 1-line tree row showing `▾`/`▸` folder chevrons, indentation, flag/status badge, and rolled-up word count, with a `Tab` cue (`[Tab: Outliner]`) in the header.
+  - **Scenario 2: 2-Line Outliner Story Cards & `Tab` Flip**
+    - **Given** a folder of scenes in the Scene Outliner (`Alt+O`)
+    - **When** the Outliner renders and the user presses `Tab`
+    - **Then** each scene renders as a 2-line story card (line 1: title, `[DRAFT]`/`[REVISE]`/`[DONE]` badge, `words/target`; line 2: synopsis quote), the header shows `[Tab: Binder]`, and `Tab` flips cleanly between Binder and Outliner preserving selection context.
+
+### `US-020` — X4 Button Rail, Consistent Headers/Footers & Zero Keystroke-Path Overhead
+- **Initiative:** `RD-005` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer using PocketScribe on either the physical X4 Classic or the WebAssembly simulator, I want a right-hand `▲ ▼ ✓ ↩` physical button rail, consistent top breadcrumbs/battery, and bottom shortcut hint bars across Homescreen, Binder, Outliner, and Split-Pane Inspector (`Ctrl+2`/`Ctrl+3`) with zero changes to `editor.cpp`, so that every flow is self-explanatory and typing latency remains untouched.
+- **Acceptance Criteria:**
+  - **Scenario 1: X4 Button Rail & Unified Chrome**
+    - **Given** `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC` or `CONFIG_DRAFTLING_MODEL_WEB`
+    - **When** Homescreen, Binder, Outliner, or Split-Pane Inspector (`Ctrl+2`/`Ctrl+3`) renders
+    - **Then** the right-hand `▲ ▼ ✓ ↩` button rail is visible and aligned, top headers display breadcrumbs and battery indicator, and bottom bars display accurate shortcut hints for the active view.
+  - **Scenario 2: Zero `editor.cpp` Changes, Full Host ASan/UBSan, WASM & Audit Verification**
+    - **Given** all Phase 5 UI and routing changes
+    - **When** `git diff` is inspected, all ASan/UBSan host test suites (including new Phase 5 tests) run, `EM_CACHE=/tmp/em_cache gmake -C web_client -j8` builds, and the simulator is inspected visually in the browser
+    - **Then** `editor.cpp` has zero modifications, all 9+ host ASan/UBSan suites pass, the WebAssembly simulator renders cleanly with zero console errors, and an independent Context-Free Adversarial Subagent Audit returns `PASS`.
 
 ---
 
