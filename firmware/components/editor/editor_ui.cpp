@@ -35,6 +35,7 @@
 #include "editor_format.h"
 #include "projects.h"
 #include "pocketscribe_nav.h"
+#include "inspector_ui.h"
 #include "ble_keyboard.h"
 #if defined(CONFIG_DRAFTLING_HAS_USB_HOST)
 #include "usb_kbd.h"
@@ -4739,6 +4740,11 @@ extern "C" void editor_ui_refresh(void)
 
     for (int p = 0; p < s_pane_count; p++) {
         if (p == s_focus) continue;     /* focused pane drawn last */
+        if (p == 1 && pocketscribe_inspector_is_linked_active()) {
+            pocketscribe_inspector_refresh_pane(s_panes[1].cont,
+                                                s_panes[1].w, s_panes[1].h, false);
+            continue;
+        }
         pane_bind(p);
         refresh_active_pane(false);
     }
@@ -4746,7 +4752,10 @@ extern "C" void editor_ui_refresh(void)
     /* While the in-pane file selector overlays the focused pane, that
      * pane is hidden behind the opaque list -- skip its (wasted) draw
      * but still leave the active doc bound to it. */
-    if (!s_inpane_browser_open) {
+    if (s_focus == 1 && s_pane_count > 1 && pocketscribe_inspector_is_linked_active()) {
+        pocketscribe_inspector_refresh_pane(s_panes[1].cont,
+                                            s_panes[1].w, s_panes[1].h, true);
+    } else if (!s_inpane_browser_open) {
         refresh_active_pane(true);
     }
 
@@ -14518,6 +14527,21 @@ static void editor_ui_apply_split_mode(split_mode_t mode)
     save_split_to_nvs();
 
     layout_panes();
+    pocketscribe_inspector_on_split_changed((int)s_split_mode,
+                                            s_panes[1].cont,
+                                            s_panes[1].w, s_panes[1].h,
+                                            s_focus == 1);
+    /* If opening a split while a saved project pinned file is active and Pane 1
+     * does not yet hold it, load that pinned reference into Pane 1 (US-011). */
+    if (want_split) {
+        char pinned_abs[512];
+        if (pocketscribe_inspector_get_pinned_abs(pinned_abs, sizeof(pinned_abs))) {
+            const char *cur1 = s_panes[1].doc ? editor_doc_get_path(s_panes[1].doc) : NULL;
+            if (!cur1 || strcmp(cur1, pinned_abs) != 0) {
+                open_into_pane(1, pinned_abs);
+            }
+        }
+    }
     invalidate_all_render_caches();
     pane_bind_focus();
     ensure_cursor_visible();
@@ -14644,10 +14668,16 @@ static void editor_ui_cycle_wide_split(void)
  * its own view (cursor, scroll, selection) -- keeping the layout (a
  * 2/3 pane stays 2/3). The keyboard focus moves with the document it
  * was on. */
+static void ps_sync_inspector_for_pane0(void);
+
 static void editor_ui_swap_panes(void)
 {
     if (s_pane_count < 2) {
         editor_ui_set_status("Ctrl+4 swaps the panes of a split screen (Ctrl+2 / Ctrl+3)");
+        return;
+    }
+    if (pocketscribe_inspector_is_linked_active()) {
+        editor_ui_set_status("Inspector stays in secondary pane (Alt+P to pin a file)");
         return;
     }
     /* The focused pane's live view is in its document: save it first. */
@@ -14693,6 +14723,7 @@ static void editor_ui_swap_panes(void)
 #if defined(CONFIG_DRAFTLING_DISPLAY_EPD)
     epd_full_screen_repaint();
 #endif
+    ps_sync_inspector_for_pane0();
     editor_ui_refresh();
     editor_ui_set_status("Panes swapped");
 }
@@ -15365,6 +15396,131 @@ static void ps_open_modal(char ak)
     }
 }
 
+/* ---- Phase 3: Split-Pane Frontmatter Inspector & Alt+P Pinned Reference ---- */
+
+static bool ps_pane0_project_and_rel(project_name_t &proj,
+                                     char *pdir, size_t pdir_cap,
+                                     std::string &rel_file)
+{
+    proj[0] = '\0';
+    if (pdir && pdir_cap > 0) pdir[0] = '\0';
+    rel_file.clear();
+
+    const char *ap = s_panes[0].doc ? editor_doc_get_path(s_panes[0].doc) : NULL;
+    if (ap && project_of_path(ap, proj, sizeof(proj))) {
+        project_dir(proj, pdir, pdir_cap);
+        size_t pl = strlen(pdir);
+        if (strncmp(ap, pdir, pl) == 0 && ap[pl] == '/') {
+            rel_file = ap + pl + 1;
+        }
+        return true;
+    }
+    if (s_cur_project[0]) {
+        snprintf(proj, sizeof(proj), "%s", s_cur_project);
+        project_dir(proj, pdir, pdir_cap);
+        return true;
+    }
+    if (s_last_project[0]) {
+        snprintf(proj, sizeof(proj), "%s", s_last_project);
+        project_dir(proj, pdir, pdir_cap);
+        return true;
+    }
+    return false;
+}
+
+static void ps_on_pin_file(const char *abs_path, const char *rel_path, int desired_split_mode)
+{
+    (void)rel_path;
+    if (!abs_path || !abs_path[0]) return;
+    if (s_pane_count < 2) {
+        split_mode_t m = (desired_split_mode >= (int)SPLIT_HALF &&
+                          desired_split_mode <= (int)SPLIT_LEFT_1_3)
+                             ? (split_mode_t)desired_split_mode
+                             : SPLIT_LEFT_2_3;
+        editor_ui_apply_split_mode(m);
+    }
+    if (s_pane_count >= 2) {
+        if (!open_into_pane(1, abs_path)) {
+            editor_ui_set_status("Could not pin file");
+        }
+        pane_bind_focus();
+        editor_ui_refresh();
+    }
+}
+
+static void ps_on_unpin(void)
+{
+    if (s_pane_count >= 2) {
+        pocketscribe_inspector_refresh_pane(s_panes[1].cont,
+                                            s_panes[1].w, s_panes[1].h,
+                                            s_focus == 1);
+        editor_ui_refresh();
+    }
+}
+
+static void ps_before_fm_write(const char *scene_abs_path)
+{
+    if (!scene_abs_path || !s_panes[0].doc) return;
+    const char *p0 = editor_doc_get_path(s_panes[0].doc);
+    if (p0 && strcmp(p0, scene_abs_path) == 0 && editor_doc_is_modified(s_panes[0].doc)) {
+        editor_doc_save(s_panes[0].doc);
+    }
+}
+
+static void ps_on_fm_saved(const char *scene_abs_path, const char *new_fm_raw, size_t new_fm_len)
+{
+    if (!scene_abs_path || !s_panes[0].doc) return;
+    const char *p0 = editor_doc_get_path(s_panes[0].doc);
+    if (p0 && strcmp(p0, scene_abs_path) == 0) {
+        pane_bind(0);
+        editor_set_frontmatter(new_fm_raw, new_fm_len);
+        pane_bind_focus();
+    }
+}
+
+static void ps_open_pin_picker(void)
+{
+    project_name_t proj;
+    char pdir[256];
+    std::string rel_file;
+    if (!ps_pane0_project_and_rel(proj, pdir, sizeof(pdir), rel_file)) {
+        editor_ui_set_status("Open a project file first (Alt+H)");
+        return;
+    }
+    pocketscribe_inspector_open_picker(pdir, proj, rel_file.c_str(),
+                                       ps_on_pin_file, ps_on_unpin);
+}
+
+static void ps_sync_inspector_for_pane0(void)
+{
+    project_name_t proj;
+    char pdir[256];
+    std::string rel_file;
+    if (!ps_pane0_project_and_rel(proj, pdir, sizeof(pdir), rel_file)) return;
+    char pinned_abs[512];
+    bool proj_changed = pocketscribe_inspector_sync_scene(
+        pdir, proj, rel_file.c_str(), pinned_abs, sizeof(pinned_abs));
+    if (proj_changed && s_pane_count >= 2) {
+        int saved_m = pocketscribe_inspector_saved_split_mode();
+        if (saved_m >= (int)SPLIT_HALF && saved_m <= (int)SPLIT_LEFT_1_3 &&
+            (split_mode_t)saved_m != s_split_mode) {
+            editor_ui_apply_split_mode((split_mode_t)saved_m);
+        }
+        if (pinned_abs[0]) {
+            const char *cur1 = s_panes[1].doc ? editor_doc_get_path(s_panes[1].doc) : NULL;
+            if (!cur1 || strcmp(cur1, pinned_abs) != 0) {
+                open_into_pane(1, pinned_abs);
+                pane_bind_focus();
+            }
+        }
+    }
+    if (s_pane_count >= 2) {
+        pocketscribe_inspector_refresh_pane(s_panes[1].cont,
+                                            s_panes[1].w, s_panes[1].h,
+                                            s_focus == 1);
+    }
+}
+
 static void handle_editor_key_main(const kb_event_t *ev)
 {
     bool ctrl  = (ev->modifier & (KB_MOD_LCTRL | KB_MOD_RCTRL)) != 0;
@@ -15442,6 +15598,10 @@ static void handle_editor_key_main(const kb_event_t *ev)
             ps_open_modal(ak);
             return;
         }
+        if (ak == 'p') {
+            ps_open_pin_picker();
+            return;
+        }
     }
 
     /* Defense-in-depth, not the primary guard: commit_usb_msc_pending_mode()
@@ -15476,14 +15636,6 @@ static void handle_editor_key_main(const kb_event_t *ev)
 
     /* Ctrl shortcuts */
     if (ctrl) {
-        /* kb_layout_shortcut_char() resolves the shortcut letter by the
-         * national layout for Latin layouts (so e.g. Ctrl+Z lands on
-         * the key printed Z on a German keyboard) and by the US
-         * physical key position for non-Latin layouts (Ukrainian,
-         * Hebrew, ...), which have no national Latin letter to remap
-         * to -- see kb_layout.h. */
-        char ch = kb_layout_shortcut_char(ev->keycode);
-
         /* Ctrl+1 / Ctrl+2 / Ctrl+3 control the split layout. HID
          * keycodes: 1 = 0x1E, 2 = 0x1F, 3 = 0x20. Handled by keycode
          * (not layout translation) so they work in any layout. */
@@ -15507,6 +15659,26 @@ static void handle_editor_key_main(const kb_event_t *ev)
             editor_ui_focus_other_pane();
             return;
         }
+    }
+
+    /* When Pane 1 has focus in Linked Frontmatter Inspector mode, route
+     * non-global keys to inspector_ui.cpp (zero overhead when typing in Pane 0). */
+    if (s_pane_count > 1 && s_focus == 1 && pocketscribe_inspector_is_linked_active()) {
+        pocketscribe_inspector_handle_pane_key(ev, s_panes[1].cont,
+                                               s_panes[1].w, s_panes[1].h,
+                                               ps_before_fm_write, ps_on_fm_saved,
+                                               ps_on_pin_file, ps_on_unpin);
+        return;
+    }
+
+    if (ctrl) {
+        /* kb_layout_shortcut_char() resolves the shortcut letter by the
+         * national layout for Latin layouts (so e.g. Ctrl+Z lands on
+         * the key printed Z on a German keyboard) and by the US
+         * physical key position for non-Latin layouts (Ukrainian,
+         * Hebrew, ...), which have no national Latin letter to remap
+         * to -- see kb_layout.h. */
+        char ch = kb_layout_shortcut_char(ev->keycode);
         if (ev->keycode == KB_KEY_BACKSPACE) { /* Ctrl+Backspace: delete word */
             if (s_append_only) {
                 editor_ui_set_status("Append-only: deletion disabled");
@@ -16167,6 +16339,10 @@ static bool open_path_in_editor(const char *path)
          * already open in the other pane. */
         int tp = (s_open_target_pane >= 0 && s_open_target_pane < s_pane_count)
                      ? s_open_target_pane : s_focus;
+        /* Never open a scene hidden behind the Linked Frontmatter Inspector. */
+        if (s_open_target_pane < 0 && tp == 1 && pocketscribe_inspector_is_linked_active()) {
+            tp = 0;
+        }
         editor_doc_t *d = open_into_pane(tp, path);
         if (!d) {
             editor_ui_set_status(book ? editor_book_error() : "Open failed");
@@ -16203,6 +16379,7 @@ static bool open_path_in_editor(const char *path)
      * browser list before repainting the editor. No-op in single-pane
      * mode. */
     close_inpane_browser();
+    ps_sync_inspector_for_pane0();
     editor_ui_show_editor();
     return true;
 }
@@ -16675,6 +16852,8 @@ static void process_key_event(const kb_event_t *ev)
          * (s_editor_screen_active stays true), so it must be checked
          * before handle_editor_key. */
         handle_inpane_browser_key(e);
+    } else if (pocketscribe_inspector_is_picker_open()) {
+        pocketscribe_inspector_handle_picker_key(e);
     } else if (pocketscribe_modal_is_open()) {
         pocketscribe_modal_handle_key(e);
     } else if (s_editor_screen_active) {
@@ -18948,7 +19127,8 @@ extern "C" bool editor_ui_can_relayout(void)
         s_wifi_scan_in_progress || s_wifi_pw_open || s_dbx_open ||
         s_msg_open || s_search_open || s_exit_open || s_newfmt_open ||
         s_del_open || s_help_open || s_pt_open || s_sugg_open ||
-        s_inpane_browser_open || s_drag_active || pocketscribe_modal_is_open()) {
+        s_inpane_browser_open || s_drag_active || pocketscribe_modal_is_open() ||
+        pocketscribe_inspector_is_picker_open()) {
         return false;
     }
 #if defined(CONFIG_DRAFTLING_HAS_USB_MSC)

@@ -4,7 +4,53 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*No active sprint stories — ready to promote `RD-003` from `NEXT` and spec `US-009`+.*
+### `US-009` — Linked Frontmatter Inspector Mode (Secondary Pane Default)
+- **Initiative:** `RD-003` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a novel writer drafting a scene in Pane 0, I want the secondary split pane (`s_panes[1]`) to default to a Linked Frontmatter Inspector that automatically follows the active scene's YAML properties (`title`, `synopsis`, `tags`, Word-Smith flag/target, custom keys) and allows inline editing when focused via `Ctrl+Tab`, so that I can keep scene beats in view without breaking my prose flow.
+- **Acceptance Criteria:**
+  - **Scenario 1: Auto-Following Active Scene Metadata**
+    - **Given** split mode is active (`Ctrl+2` or `Ctrl+3`) in Linked Frontmatter Inspector mode
+    - **When** the user switches the active document in Pane 0 to a different `.md` scene
+    - **Then** the Inspector automatically reloads and renders that scene's YAML frontmatter and Word-Smith goal/flag metadata cleanly for both `800×480` landscape and `480×800` portrait layouts without touching `editor.cpp`'s keystroke path.
+  - **Scenario 2: Inline Frontmatter Editing & Strict `---` Write-Back**
+    - **Given** the user switches focus to the Linked Frontmatter Inspector via `Ctrl+Tab`
+    - **When** the user selects a property (e.g., `synopsis` or `status`) and saves an inline edit
+    - **Then** the scene file's YAML frontmatter is updated atomically with strict `---` fences preserving unknown keys and prose verbatim, and `.pocketscribe/index.json` is updated incrementally.
+
+### `US-010` — Keyboard-Only Pinned Research Reference & `Alt+P` Fuzzy Quick Picker
+- **Initiative:** `RD-003` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer consulting character sheets or world-building notes while drafting, I want a keyboard-only `Alt+P` fuzzy quick picker (ranking recently pinned files first) that pins any project `.md` file into `s_panes[1]` using Draftling's `EDITOR_MAX_DOCS=2` pool and lets me switch focus with `Ctrl+Tab` or unpin back to the Linked Inspector, so that I can reference or jot notes in research files without leaving the keyboard.
+- **Acceptance Criteria:**
+  - **Scenario 1: Fuzzy Quick Picker with Recents-First Ranking & Pinning**
+    - **Given** a project containing nested manuscript and research `.md` files and a recent-pins history
+    - **When** the user presses `Alt+P`, types a fuzzy/substring query, and presses `Enter` on a match
+    - **Then** recently pinned files rank first when the query is empty, fuzzy matches rank deterministically by match quality, and `Enter` opens the selected file into `s_panes[1]` via Draftling's 2-doc pool.
+  - **Scenario 2: Unpin to Linked Inspector & `Ctrl+Tab` Pane Switching**
+    - **Given** a research note is pinned in `s_panes[1]`
+    - **When** the user presses `Ctrl+Tab` to switch panes or triggers unpin (e.g., `Alt+P` -> `[Inspector: Active Scene]` or unpin action)
+    - **Then** `Ctrl+Tab` switches keyboard focus cleanly between Pane 0 and Pane 1, unpinning switches Pane 1 back to Linked Frontmatter Inspector mode for the active scene, and `Esc` inside the picker cancels without changing Pane 1.
+
+### `US-011` — Per-Project Split Ratio & Pinned Reference Persistence
+- **Initiative:** `RD-003` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer working across multiple projects on my X4, I want my chosen split ratio (`50/50` via `Ctrl+2`, `2/3` or `1/3` via `Ctrl+3`) and `last_pinned_file` to persist atomically per project in `.pocketscribe/config.json`, so that each book remembers its preferred reference layout and gracefully falls back if a pinned file was deleted or renamed.
+- **Acceptance Criteria:**
+  - **Scenario 1: Atomic Config Persistence of `split_ratio` & `last_pinned_file`**
+    - **Given** an active project with `.pocketscribe/config.json`
+    - **When** the user changes the split ratio (`Ctrl+2` / `Ctrl+3`) or pins/unpins a research note via `Alt+P`
+    - **Then** `split_ratio` (`"50/50"`, `"2/3"`, `"1/3"`) and `last_pinned_file` (project-relative path or `""`) are saved atomically via `project_config_save()` without clobbering `sync_enabled`, `label`, or `manuscript_folder`.
+  - **Scenario 2: Safe Project Restore & Missing-File Fallback**
+    - **Given** a project whose `.pocketscribe/config.json` specifies a `split_ratio` and a `last_pinned_file` that no longer exists on disk (or traverses outside the project)
+    - **When** the project's inspector state is restored
+    - **Then** the saved `split_ratio` is restored safely (defaulting to `"2/3"` on invalid values) and missing or unsafe `last_pinned_file` paths fall back cleanly to Linked Frontmatter Inspector mode without crashing.
+
+### `US-012` — Isolated `inspector_ui` Module, Zero Keystroke-Path Overhead & Full Verification
+- **Initiative:** `RD-003` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a firmware engineer protecting XType-class E-Ink typing speed, I want all Phase 3 split-pane inspector and quick-picker logic isolated in `inspector_ui.cpp` / `private_include/inspector_ui.h` with minimal hooks in `editor_ui.cpp` and zero changes to `editor.cpp`, so that typing latency stays strictly unchanged (0 ms overhead) and all host and WebAssembly builds remain clean.
+- **Acceptance Criteria:**
+  - **Scenario 1: Zero `editor.cpp` Keystroke-Path Changes & Full Test/WASM Verification**
+    - **Given** `inspector_ui.cpp` registered in `firmware/components/editor/CMakeLists.txt` (and auto-picked up by `linux/draftling.mk` and `web_client/client.mk`)
+    - **When** all host ASan/UBSan test suites (`editor/test/*/run.sh` + `git_sync/test/host/run.sh`) and the LVGL 9.6 WebAssembly build (`EM_CACHE=/tmp/em_cache gmake -C web_client -j8`) run
+    - **Then** `git diff` shows zero modifications to `editor.cpp`, every host ASan/UBSan test passes with zero memory/sanitizer issues, the WebAssembly build links cleanly, and an independent adversarial subagent audit approves all acceptance criteria.
 
 ---
 

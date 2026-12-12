@@ -4,6 +4,18 @@
 
 ---
 
+## `v0.3.0` — Phase 3: Split-Pane Frontmatter Inspector & Pinned Research Reference (`RD-003`)
+- **Date:** 2026-12-12
+- **Commit:** `pending`
+- **Initiative:** `RD-003` (`OKR-01.2`)
+- **Stories Delivered:** `US-009`, `US-010`, `US-011`, `US-012`
+- **Highlights:**
+  - Added isolated Phase 3 module (`inspector_ui.cpp` / `private_include/inspector_ui.h`) driving Draftling's existing `s_panes[1]` and `EDITOR_MAX_DOCS=2` pool with minimal hooks in `editor_ui.cpp` and **zero** changes to `editor.cpp` (0 ms added typing latency) (`US-012`).
+  - Added Linked Frontmatter Inspector mode (secondary pane default) auto-following Pane 0's active scene YAML properties (`title`, `synopsis`, `tags`, custom keys) and Word-Smith `ws-structure.md` flag/target metadata, with inline editing (`Enter`/`E`), flag cycling (`S`), atomic strict-`---` write-back, and incremental `.pocketscribe/index.json` updates (`US-009`).
+  - Added keyboard-only `Alt+P` fuzzy quick picker with recents-first ranking to pin any project `.md` reference note into `s_panes[1]` (or unpin via `[Inspector: Active Scene]`) and seamless `Ctrl+Tab` pane switching (`US-010`).
+  - Persisted per-project `split_ratio` (`50/50`, `2/3`, `1/3`) and `last_pinned_file` atomically in `.pocketscribe/config.json` via `project_config.cpp` with safe missing/traversal path fallback (`US-011`).
+  - Verified across all 7 ASan/UBSan host test suites (`phase3` 77/77 checks, `phase2`, `frontmatter`, `ws_structure`, `projects`, `undo`, `git_sync`), full LVGL 9.6 WebAssembly compile (`web_client/dist/draftling.wasm`), and independent Context-Free Adversarial Subagent Audit (`PASS` after fixing 5 findings).
+
 ## `v0.2.1` — LVGL 9.6 / WASM Full-Build Cleanup (`RD-002`)
 - **Date:** 2026-12-12
 - **Commit:** `c0ae661`

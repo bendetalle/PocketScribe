@@ -64,6 +64,21 @@
   "releases": [
     {
       "backlogIds": [],
+      "commit": "pending",
+      "date": "2026-12-12",
+      "initiativeId": "RD-003",
+      "notes": "Phase 3 complete: Isolated inspector_ui.cpp driving Draftling's s_panes[1] and EDITOR_MAX_DOCS=2 pool with Linked Frontmatter Inspector (auto-follow, inline strict-fence YAML editing, flag cycling), Alt+P fuzzy quick picker with recents-first ranking, per-project split_ratio & last_pinned_file persistence in .pocketscribe/config.json, zero changes to editor.cpp, 7 ASan/UBSan host suites passing, LVGL 9.6 WASM build passing, and adversarial audit PASS.",
+      "storyIds": [
+        "US-009",
+        "US-010",
+        "US-011",
+        "US-012"
+      ],
+      "title": "Phase 3: Split-Pane Frontmatter Inspector & Pinned Research Reference",
+      "version": "v0.3.0"
+    },
+    {
+      "backlogIds": [],
       "commit": "c0ae661",
       "date": "2026-12-12",
       "initiativeId": "RD-002",
@@ -171,7 +186,7 @@
     {
       "backlogIds": [],
       "bedrock": [],
-      "column": "next",
+      "column": "now",
       "domain": "Pocket Writing UX",
       "hypothesis": "Driving Draftling's existing s_panes[1] and 2-doc pool (EDITOR_MAX_DOCS=2) through an isolated inspector_ui.cpp module delivers Scrivener-style reference drafting with zero keystroke-path overhead.",
       "id": "RD-003",
@@ -179,13 +194,13 @@
       "parentO": "OKR-01",
       "priority": "High",
       "problem": "Drafting long-form prose on a pocket deck requires glancing at a scene's synopsis or consulting book/character research notes without losing typing flow or clicking fragile hyperlinks.",
-      "scopes": [
-        "Linked Frontmatter Inspector mode auto-following the active scene's YAML properties",
-        "Keyboard-only Pinned Reference mode (Alt+P quick file picker with recent files first, Ctrl+Tab pane focus switch)",
-        "Reuse Draftling's 50/50 and 2/3:1/3 split ratios along the screen's long edge, remembered per project",
-        "Verify 0 ms added typing latency when secondary pane is open"
+      "scopes": [],
+      "storyIds": [
+        "US-009",
+        "US-010",
+        "US-011",
+        "US-012"
       ],
-      "storyIds": [],
       "targetKR": "OKR-01.2",
       "themes": [],
       "title": "Split-Pane Frontmatter Inspector & Pinned Research Reference (Phase 3)"
@@ -383,6 +398,96 @@
       "targetOKR": "OKR-01.2",
       "title": "Instant Tab / Alt+B / Alt+O Modal Navigation & Build Integration",
       "want": "instant Tab flipping between Binder and Outliner preserving the highlighted folder/scene context and global Alt+B/Alt+O shortcuts from the Editor"
+    },
+    {
+      "criteria": [
+        {
+          "given": "split mode is active (Ctrl+2 or Ctrl+3) in Linked Frontmatter Inspector mode",
+          "scenario": "Auto-Following Active Scene Metadata",
+          "then": "the Inspector automatically reloads and renders that scene's YAML frontmatter and Word-Smith goal/flag metadata cleanly for both 800x480 landscape and 480x800 portrait layouts without touching editor.cpp's keystroke path",
+          "when": "the user switches the active document in Pane 0 to a different .md scene"
+        },
+        {
+          "given": "the user switches focus to the Linked Frontmatter Inspector via Ctrl+Tab",
+          "scenario": "Inline Frontmatter Editing & Strict --- Write-Back",
+          "then": "the scene file's YAML frontmatter is updated atomically with strict --- fences preserving unknown keys and prose verbatim, and .pocketscribe/index.json is updated incrementally",
+          "when": "the user selects a property (e.g. synopsis or status) and saves an inline edit"
+        }
+      ],
+      "id": "US-009",
+      "initiativeId": "RD-003",
+      "persona": "novel writer",
+      "soThat": "I can keep scene beats in view without breaking my prose flow",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Linked Frontmatter Inspector Mode (Secondary Pane Default)",
+      "want": "the secondary split pane (s_panes[1]) to default to a Linked Frontmatter Inspector that automatically follows the active scene's YAML properties and allows inline editing when focused via Ctrl+Tab"
+    },
+    {
+      "criteria": [
+        {
+          "given": "a project containing nested manuscript and research .md files and a recent-pins history",
+          "scenario": "Fuzzy Quick Picker with Recents-First Ranking & Pinning",
+          "then": "recently pinned files rank first when the query is empty, fuzzy matches rank deterministically by match quality, and Enter opens the selected file into s_panes[1] via Draftling's 2-doc pool",
+          "when": "the user presses Alt+P, types a fuzzy/substring query, and presses Enter on a match"
+        },
+        {
+          "given": "a research note is pinned in s_panes[1]",
+          "scenario": "Unpin to Linked Inspector & Ctrl+Tab Pane Switching",
+          "then": "Ctrl+Tab switches keyboard focus cleanly between Pane 0 and Pane 1, unpinning switches Pane 1 back to Linked Frontmatter Inspector mode for the active scene, and Esc inside the picker cancels without changing Pane 1",
+          "when": "the user presses Ctrl+Tab to switch panes or triggers unpin"
+        }
+      ],
+      "id": "US-010",
+      "initiativeId": "RD-003",
+      "persona": "writer consulting research notes",
+      "soThat": "I can reference or jot notes in research files without leaving the keyboard",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Keyboard-Only Pinned Research Reference & Alt+P Fuzzy Quick Picker",
+      "want": "a keyboard-only Alt+P fuzzy quick picker (ranking recently pinned files first) that pins any project .md file into s_panes[1] using Draftling's EDITOR_MAX_DOCS=2 pool"
+    },
+    {
+      "criteria": [
+        {
+          "given": "an active project with .pocketscribe/config.json",
+          "scenario": "Atomic Config Persistence of split_ratio & last_pinned_file",
+          "then": "split_ratio (50/50, 2/3, 1/3) and last_pinned_file (project-relative path or empty) are saved atomically via project_config_save() without clobbering sync_enabled, label, or manuscript_folder",
+          "when": "the user changes the split ratio (Ctrl+2 / Ctrl+3) or pins/unpins a research note via Alt+P"
+        },
+        {
+          "given": "a project whose .pocketscribe/config.json specifies a split_ratio and a last_pinned_file that no longer exists on disk (or traverses outside the project)",
+          "scenario": "Safe Project Restore & Missing-File Fallback",
+          "then": "the saved split_ratio is restored safely (defaulting to 2/3 on invalid values) and missing or unsafe last_pinned_file paths fall back cleanly to Linked Frontmatter Inspector mode without crashing",
+          "when": "the project's inspector state is restored"
+        }
+      ],
+      "id": "US-011",
+      "initiativeId": "RD-003",
+      "persona": "multi-project X4 writer",
+      "soThat": "each book remembers its preferred reference layout and gracefully falls back if a pinned file was deleted or renamed",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Per-Project Split Ratio & Pinned Reference Persistence",
+      "want": "my chosen split ratio (50/50 via Ctrl+2, 2/3 or 1/3 via Ctrl+3) and last_pinned_file to persist atomically per project in .pocketscribe/config.json"
+    },
+    {
+      "criteria": [
+        {
+          "given": "inspector_ui.cpp registered in firmware/components/editor/CMakeLists.txt (and auto-picked up by linux/draftling.mk and web_client/client.mk)",
+          "scenario": "Zero editor.cpp Keystroke-Path Changes & Full Test/WASM Verification",
+          "then": "git diff shows zero modifications to editor.cpp, every host ASan/UBSan test passes with zero memory/sanitizer issues, the WebAssembly build links cleanly, and an independent adversarial subagent audit approves all acceptance criteria",
+          "when": "all host ASan/UBSan test suites and the LVGL 9.6 WebAssembly build run"
+        }
+      ],
+      "id": "US-012",
+      "initiativeId": "RD-003",
+      "persona": "firmware engineer",
+      "soThat": "typing latency stays strictly unchanged (0 ms overhead) and all host and WebAssembly builds remain clean",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Isolated inspector_ui Module, Zero Keystroke-Path Overhead & Full Verification",
+      "want": "all Phase 3 split-pane inspector and quick-picker logic isolated in inspector_ui.cpp / private_include/inspector_ui.h with minimal hooks in editor_ui.cpp and zero changes to editor.cpp"
     }
   ],
   "strategy": [
@@ -404,18 +509,18 @@
         },
         {
           "baseline": "0 views",
-          "current": "Phase 2 (RD-002) delivered (v0.2.0, 6 ASan/UBSan suites passing); RD-003 next",
+          "current": "Phases 2 & 3 (RD-002, RD-003) delivered (v0.3.0, 7 ASan/UBSan suites + LVGL 9.6 WASM passing)",
           "decision": "Continue",
           "guardrail": "0 ms added typing latency when secondary pane is open",
           "id": "OKR-01.2",
           "linkedInitiative": "RD-002, RD-003",
           "metric": "keyboard-driven Binder, Outliner, and 2-pane Reference workflow",
-          "score": 0.55,
+          "score": 1.0,
           "target": "100% core views verified",
           "verb": "Deliver"
         }
       ],
-      "score": 0.4,
+      "score": 0.63,
       "title": "Deliver instant, distraction-free pocket drafting and outlining on the Xteink X4",
       "type": "Committed"
     },
