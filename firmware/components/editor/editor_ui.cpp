@@ -6768,7 +6768,7 @@ static void refresh_menu_items(void)
             menu_add(MENU_ITEM_BOOKS, "Open a book...");
         menu_add(MENU_ITEM_SLEEP, "Sleep now");
 #if defined(CONFIG_DRAFTLING_HAS_QUIT)
-        menu_add(MENU_ITEM_QUIT, "Quit Draftling");
+        menu_add(MENU_ITEM_QUIT, "Quit PocketScribe");
 #endif
         menu_add(MENU_ITEM_HELP, "Help (F10)");
         menu_add(MENU_ITEM_CLOSE, "Close menu (Esc / F1)");
@@ -18164,7 +18164,7 @@ static void build_screens(void)
      * clipping keeps anything it misjudges from wrapping over the
      * header rule. */
     lv_label_set_long_mode(s_lbl_title, LV_LABEL_LONG_CLIP);
-    lv_label_set_text(s_lbl_title, "Draftling");
+    lv_label_set_text(s_lbl_title, "PocketScribe");
 
     /* Header separator line */
     lv_obj_t *hline = lv_obj_create(s_scr);
