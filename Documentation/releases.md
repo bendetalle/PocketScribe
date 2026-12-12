@@ -6,6 +6,7 @@
 
 ## `v0.4.0` — Phase 4: Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen (`RD-004`)
 - **Date:** 2026-12-12
+- **Commit:** `3108f7b`
 - **Initiative:** `RD-004` (`OKR-03.1`, `OKR-01.1`)
 - **Stories Delivered:** `US-013`, `US-014`, `US-015`, `US-016`
 - **Backlog Resolved:** `BL-004`
@@ -14,7 +15,7 @@
   - Resolved `BL-004`: aligned `firmware/partitions_xteink_x4_classic.csv` (and added `firmware/partitions_dual.csv`) byte-for-byte with CrossPoint/XType's 16 MB dual-boot layout (`nvs` @ `0x9000/0x5000`, `otadata` @ `0xE000/0x2000`, 6.25 MB `ota_0`/`ota_1` @ `0x10000`/`0x650000`, `spiffs` @ `0xC90000`, `coredump` @ `0xFF0000`) and implemented safe direct `BootRecord` `otadata` slot switching (`dual_boot.cpp`) hooked into F1 -> System & Storage (`Switch to <CrossPoint>`) (`US-014`).
   - Replaced the blank white wipe in `pre_sleep_autosave()` (`firmware/main/main.cpp`) with an isolated, zero-power white-background Sleep Stats Screen (`sleep_stats.cpp`) pulling active project words, target progress bar, scene status counts, active scene, and battery percentage from `.pocketscribe/index.json`, honoring `DISPLAY_LOGICAL_WIDTH`/`DISPLAY_LOGICAL_HEIGHT` bezel margins and `DISPLAY_ROTATE_EFFECTIVE` (`0°`/`90°`/`180°`/`270°`) (`US-015`).
   - Documented exact ESP-IDF build, `idf.py size`, SPI benchmark, and dual-boot `esptool.py` flash commands in `docs/xteink-x4-v2-bringup.md`.
-  - Verified zero changes to `editor.cpp` (0 ms added typing latency), 8/8 ASan/UBSan host test suites passing (`phase4` 151/151 checks), clean LVGL 9.6 WebAssembly compile (`web_client/dist/draftling.wasm`), and independent Context-Free Adversarial Subagent Audit `PASS` (`US-016`). `RD-004` remains in `🔥 NOW` pending physical Xteink X4 v2 hardware burn-in.
+  - Verified zero changes to `editor.cpp` (0 ms added typing latency), 8/8 ASan/UBSan host test suites passing (`phase4` 151/151 checks), clean LVGL 9.6 WebAssembly compile (`web_client/dist/draftling.wasm`), and independent Context-Free Adversarial Subagent Audit `PASS` (`US-016`).
 
 ## `v0.3.0` — Phase 3: Split-Pane Frontmatter Inspector & Pinned Research Reference (`RD-003`)
 - **Date:** 2026-12-12

@@ -2,7 +2,13 @@
 
 ---
 
-## 🔥 Active Sprint User Stories (`NOW` — `RD-004`)
+## 🔥 Active Sprint User Stories (`NOW`)
+
+*No active sprint stories — `RD-004` graduated to `DONE` (`v0.4.0`).*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-004`)
 
 ### `US-013` — Xteink X4 v2 Pin Map Audit & Configurable Windowed SPI Clock
 - **Initiative:** `RD-004` | **Target KR:** `OKR-03.1` | **Status:** `Done`

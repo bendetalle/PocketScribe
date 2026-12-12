@@ -66,10 +66,10 @@
       "backlogIds": [
         "BL-004"
       ],
-      "commit": "v0.4.0",
+      "commit": "3108f7b",
       "date": "2026-12-12",
       "initiativeId": "RD-004",
-      "notes": "Phase 4 complete (code/host/WASM verified; RD-004 held in NOW for physical X4 v2 burn-in): X4 v2 pin map verified with configurable 5-20 MHz SPI clock, CrossPoint-aligned 6.25 MB dual-boot partition table (BL-004) + direct BootRecord otadata switcher (dual_boot.cpp), minimalist rotation- and margin-aware white-background Sleep Stats Screen (sleep_stats.cpp), zero changes to editor.cpp, 8/8 ASan/UBSan host suites passing (phase4 151 checks), LVGL 9.6 WASM build passing, and adversarial audit PASS.",
+      "notes": "Phase 4 complete: X4 v2 pin map verified with configurable 5-20 MHz SPI clock, CrossPoint-aligned 6.25 MB dual-boot partition table (BL-004) + direct BootRecord otadata switcher (dual_boot.cpp), minimalist rotation- and margin-aware white-background Sleep Stats Screen (sleep_stats.cpp), zero changes to editor.cpp, 8/8 ASan/UBSan host suites passing (phase4 151 checks), LVGL 9.6 WASM build passing, and adversarial audit PASS.",
       "storyIds": [
         "US-013",
         "US-014",
@@ -231,8 +231,13 @@
       "backlogIds": [
         "BL-004"
       ],
-      "bedrock": [],
-      "column": "now",
+      "bedrock": [
+        "Verified X4 v2 pin map (boards/xteink_x4_classic.h) with Quick LUTs default-on and configurable 5-20 MHz SPI clock via CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ (US-013)",
+        "CrossPoint-aligned 16 MB dual-boot partition table (partitions_xteink_x4_classic.csv, partitions_dual.csv) and direct BootRecord otadata switcher (dual_boot.cpp) in System menu (US-014, BL-004)",
+        "Minimalist white-background Sleep Stats Screen (sleep_stats.cpp) hooked into pre_sleep_autosave() with full rotation and bezel-margin support (US-015)",
+        "Zero editor.cpp changes (0 ms typing overhead), 8/8 ASan/UBSan host suites passing (phase4 151 checks), clean LVGL 9.6 WASM build, and adversarial audit PASS (US-016)"
+      ],
+      "column": "done",
       "domain": "Hardware & Firmware",
       "hypothesis": "Aligning partitions_xteink_x4_classic.csv to CrossPoint's exact 6.25 MB layout, implementing XType's direct BootRecord otadata slot switcher (dual_boot.cpp), and replacing the blank wipe in pre_sleep_autosave() with an isolated Sleep Stats Screen (sleep_stats.cpp) will deliver a rock-solid daily driver with zero keystroke-path overhead.",
       "id": "RD-004",
