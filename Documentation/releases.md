@@ -4,6 +4,15 @@
 
 ---
 
+## `v0.5.5` — X4-Native 1-Bit Card Styling for `F1` Menu & Settings (`RD-005`)
+- **Date:** 2026-12-12
+- **Commit:** `HEAD` *(Phase 5 Menu/Settings aesthetic release)*
+- **Initiative:** `RD-005` (`OKR-01.2`)
+- **Stories:** `US-020`
+- **Highlights:**
+  - Restyled `s_scr_menu` (`F1` Menu) and `s_scr_settings` (`Settings`) in `editor_ui.cpp` to match PocketScribe's Phase 5 XType-inspired 1-bit card aesthetic: `POCKETSCRIBE > Menu` / `POCKETSCRIBE > Settings` breadcrumb headers, zero-gap bordered rows with `5 px` solid black left selection bars (replacing full-row black inversion), right-hand clickable X4 button rail, and bottom shortcut footers.
+  - Built LVGL 9.6 WASM (`build id 3ec49192370a`) and visually verified both screens in the browser simulator with zero console errors.
+
 ## `v0.5.4` — Editor `Esc` One-Level-Up Routing & Status Bar Visibility (`RD-005`)
 - **Date:** 2026-12-12
 - **Commit:** `HEAD` *(Phase 5 Esc hierarchy release)*

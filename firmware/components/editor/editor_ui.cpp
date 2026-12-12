@@ -1391,7 +1391,7 @@ static int          s_menu_depth = 0;
 /* Header line of the F1 menu screen (s_lbl_menu_hdr) on the top level;
  * sub-levels name their path, and the "Format SD card" and "Sync via
  * browser" pickers replace it with their question while open. */
-#define MENU_HDR_TEXT "Menu - Up/Down, Enter to select, Esc to close"
+#define MENU_HDR_TEXT "POCKETSCRIBE > Menu"
 
 /* "Format SD card" picker: three steps rendered into s_menu_list (like
  * the "SD card via USB" picker), with the question in the menu header.
@@ -6470,13 +6470,48 @@ static void list_row_set_scroll(lv_obj_t *list, lv_obj_t *btn, bool scroll)
 
 /* Apply the "selected" styling to item `sel` and the "unselected"
  * styling to every other item.  Used after a full list rebuild. */
+static void ps_set_card_row_selected(lv_obj_t *row, bool selected)
+{
+    lv_obj_t *bar = (lv_obj_t *)lv_obj_get_user_data(row);
+    if (!bar) {
+        bar = lv_obj_create(row);
+        lv_obj_set_size(bar, 5, 38);
+        lv_obj_set_style_bg_color(bar, lv_color_black(), 0);
+        lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_width(bar, 0, 0);
+        lv_obj_set_style_radius(bar, 0, 0);
+        lv_obj_remove_flag(bar, LV_OBJ_FLAG_SCROLLABLE);
+        lv_obj_add_flag(bar, LV_OBJ_FLAG_IGNORE_LAYOUT);
+        lv_obj_align(bar, LV_ALIGN_LEFT_MID, -14, 0);
+        lv_obj_set_user_data(row, bar);
+    }
+    if (selected) lv_obj_remove_flag(bar, LV_OBJ_FLAG_HIDDEN);
+    else          lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
+}
+
 static void apply_list_selection_styles(lv_obj_t *list, int sel)
 {
+    bool card_style = (list == s_menu_list || list == s_settings_list);
     uint32_t count = lv_obj_get_child_count(list);
     for (uint32_t i = 0; i < count; i++) {
         lv_obj_t *child = lv_obj_get_child(list, i);
         list_row_set_scroll(list, child, (int)i == sel);
-        if ((int)i == sel) {
+        if (card_style) {
+            lv_obj_set_style_bg_color(child, lv_color_white(), 0);
+            lv_obj_set_style_bg_opa(child, LV_OPA_COVER, 0);
+            lv_obj_set_style_text_color(child, lv_color_black(), 0);
+            lv_obj_set_style_border_width(child, 1, 0);
+            lv_obj_set_style_border_color(child, lv_color_black(), 0);
+            lv_border_side_t sides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
+            if (i == 0) sides = (lv_border_side_t)(sides | LV_BORDER_SIDE_TOP);
+            lv_obj_set_style_border_side(child, sides, 0);
+            lv_obj_set_style_radius(child, 0, 0);
+            lv_obj_set_style_pad_left(child, 14, 0);
+            lv_obj_set_style_pad_right(child, 8, 0);
+            lv_obj_set_style_pad_top(child, 7, 0);
+            lv_obj_set_style_pad_bottom(child, 7, 0);
+            ps_set_card_row_selected(child, (int)i == sel);
+        } else if ((int)i == sel) {
             lv_obj_set_style_bg_color(child, theme_fg(), 0);
             lv_obj_set_style_bg_opa(child, LV_OPA_COVER, 0);
             lv_obj_set_style_text_color(child, theme_bg(), 0);
@@ -6502,19 +6537,28 @@ static void apply_list_selection_styles(lv_obj_t *list, int sel)
 static void update_list_highlight(lv_obj_t *list, int sel, int prev_sel)
 {
     if (prev_sel == sel) return;
+    bool card_style = (list == s_menu_list || list == s_settings_list);
     uint32_t count = lv_obj_get_child_count(list);
     if (prev_sel >= 0 && (uint32_t)prev_sel < count) {
         lv_obj_t *prev = lv_obj_get_child(list, prev_sel);
-        lv_obj_set_style_bg_opa(prev, LV_OPA_TRANSP, 0);
-        lv_obj_set_style_text_color(prev, theme_fg(), 0);
+        if (card_style) {
+            ps_set_card_row_selected(prev, false);
+        } else {
+            lv_obj_set_style_bg_opa(prev, LV_OPA_TRANSP, 0);
+            lv_obj_set_style_text_color(prev, theme_fg(), 0);
+        }
         list_row_set_scroll(list, prev, false);
     }
     if (sel >= 0 && (uint32_t)sel < count) {
         lv_obj_t *cur = lv_obj_get_child(list, sel);
         list_row_set_scroll(list, cur, true);
-        lv_obj_set_style_bg_color(cur, theme_fg(), 0);
-        lv_obj_set_style_bg_opa(cur, LV_OPA_COVER, 0);
-        lv_obj_set_style_text_color(cur, theme_bg(), 0);
+        if (card_style) {
+            ps_set_card_row_selected(cur, true);
+        } else {
+            lv_obj_set_style_bg_color(cur, theme_fg(), 0);
+            lv_obj_set_style_bg_opa(cur, LV_OPA_COVER, 0);
+            lv_obj_set_style_text_color(cur, theme_bg(), 0);
+        }
         /* Scroll the list so the highlighted row is always visible.
          * Needed when the list is taller than the panel (e.g. on
          * PaperS3 with the larger Hack font, where only a few
@@ -6666,14 +6710,14 @@ static menu_level_t menu_parent_level(menu_level_t lvl)
 static const char *menu_level_header(menu_level_t lvl)
 {
     switch (lvl) {
-    case MENU_LVL_SYNC:   return "Menu > Sync - Enter to select, Esc to go back";
-    case MENU_LVL_CONN:   return "Menu > Connectivity - Esc to go back";
-    case MENU_LVL_BLE:    return "Menu > Connectivity > Bluetooth - Esc: back";
-    case MENU_LVL_WIFI:   return "Menu > Connectivity > WiFi - Esc: back";
-    case MENU_LVL_SYSTEM: return "Menu > System & Storage - Esc to go back";
+    case MENU_LVL_SYNC:   return "POCKETSCRIBE > Menu > Sync";
+    case MENU_LVL_CONN:   return "POCKETSCRIBE > Menu > Connectivity";
+    case MENU_LVL_BLE:    return "POCKETSCRIBE > Menu > Bluetooth";
+    case MENU_LVL_WIFI:   return "POCKETSCRIBE > Menu > WiFi";
+    case MENU_LVL_SYSTEM: return "POCKETSCRIBE > Menu > System & Storage";
 #if defined(CONFIG_DRAFTLING_HAS_WIFI_FILE_SERVER)
     case MENU_LVL_WIFI_FILE_SERVER:
-        return "Menu > Connectivity > Web file server - Esc: back";
+        return "POCKETSCRIBE > Menu > Web file server";
 #endif
     default:              return MENU_HDR_TEXT;
     }
@@ -7172,12 +7216,12 @@ static int              s_settings_depth = 0;
 static const char *settings_level_header(settings_level_t lvl)
 {
     switch (lvl) {
-    case SET_LVL_EDITOR:   return "Settings > Editor - Arrows to change, Esc: back";
-    case SET_LVL_DISPLAY:  return "Settings > Display - Arrows to change, Esc: back";
-    case SET_LVL_MARGINS:  return "Settings > Display > Screen margins - Esc: back";
-    case SET_LVL_KEYBOARD: return "Settings > Keyboard - Esc: back";
-    case SET_LVL_SYSTEM:   return "Settings > System - Arrows to change, Esc: back";
-    default:               return "Settings - Up/Down, Enter to select, Esc to go back";
+    case SET_LVL_EDITOR:   return "POCKETSCRIBE > Settings > Editor";
+    case SET_LVL_DISPLAY:  return "POCKETSCRIBE > Settings > Display";
+    case SET_LVL_MARGINS:  return "POCKETSCRIBE > Settings > Margins";
+    case SET_LVL_KEYBOARD: return "POCKETSCRIBE > Settings > Keyboard";
+    case SET_LVL_SYSTEM:   return "POCKETSCRIBE > Settings > System";
+    default:               return "POCKETSCRIBE > Settings";
     }
 }
 
@@ -17996,6 +18040,114 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
  * / theme_bg() reflect the desired palette, and any previously-built
  * screens / overlays / timers have been deleted with their pointers
  * NULLed. */
+static void ps_menu_rail_click_cb(lv_event_t *e)
+{
+    intptr_t kc = (intptr_t)lv_event_get_user_data(e);
+    if (!s_key_queue) return;
+    kb_event_t ev = {};
+    ev.keycode = (uint8_t)kc;
+    ev.pressed = true;
+    xQueueSend(s_key_queue, &ev, 0);
+}
+
+static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
+                                 lv_obj_t *list, const char *footer_txt,
+                                 lv_obj_t **out_footer_lbl)
+{
+    lv_obj_set_style_bg_color(scr, lv_color_white(), 0);
+#if defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC) || defined(CONFIG_DRAFTLING_MODEL_WEB)
+    const int rail_w = 28;
+#else
+    const int rail_w = 0;
+#endif
+    const int cw = SCR_W - rail_w;
+    const int hdr_h = 28;
+    const int ftr_h = 24;
+
+    if (rail_w > 0) {
+        lv_obj_t *rail = lv_obj_create(scr);
+        lv_obj_set_pos(rail, cw, 0);
+        lv_obj_set_size(rail, rail_w, SCR_H);
+        lv_obj_set_style_bg_color(rail, lv_color_white(), 0);
+        lv_obj_set_style_bg_opa(rail, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_width(rail, 1, 0);
+        lv_obj_set_style_border_color(rail, lv_color_black(), 0);
+        lv_obj_set_style_border_side(rail, LV_BORDER_SIDE_LEFT, 0);
+        lv_obj_set_style_radius(rail, 0, 0);
+        lv_obj_set_style_pad_all(rail, 0, 0);
+        lv_obj_remove_flag(rail, LV_OBJ_FLAG_SCROLLABLE);
+
+        static const char *const syms[4] = {
+            LV_SYMBOL_UP, LV_SYMBOL_DOWN, LV_SYMBOL_OK, LV_SYMBOL_LEFT
+        };
+        static const uint8_t kcs[4] = {
+            KB_KEY_UP, KB_KEY_DOWN, KB_KEY_ENTER, KB_KEY_ESCAPE
+        };
+        int cell_h = SCR_H / 4;
+        for (int i = 0; i < 4; i++) {
+            lv_obj_t *btn = lv_obj_create(rail);
+            lv_obj_set_pos(btn, 1, i * cell_h);
+            lv_obj_set_size(btn, rail_w - 1, cell_h);
+            lv_obj_set_style_bg_color(btn, lv_color_white(), 0);
+            lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
+            lv_obj_set_style_border_width(btn, i > 0 ? 1 : 0, 0);
+            lv_obj_set_style_border_color(btn, lv_color_black(), 0);
+            lv_obj_set_style_border_side(btn, LV_BORDER_SIDE_TOP, 0);
+            lv_obj_set_style_radius(btn, 0, 0);
+            lv_obj_set_style_pad_all(btn, 0, 0);
+            lv_obj_remove_flag(btn, LV_OBJ_FLAG_SCROLLABLE);
+            lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_add_event_cb(btn, ps_menu_rail_click_cb, LV_EVENT_CLICKED,
+                                (void *)(intptr_t)kcs[i]);
+
+            lv_obj_t *lbl = lv_label_create(btn);
+            lv_label_set_text(lbl, syms[i]);
+            lv_obj_set_style_text_color(lbl, lv_color_black(), 0);
+            lv_obj_center(lbl);
+        }
+    }
+
+    lv_obj_set_pos(hdr_lbl, 10, 6);
+    lv_obj_set_width(hdr_lbl, cw - 20);
+    lv_label_set_long_mode(hdr_lbl, LV_LABEL_LONG_CLIP);
+    lv_obj_set_style_text_font(hdr_lbl, FONT_14, 0);
+    lv_obj_set_style_text_color(hdr_lbl, lv_color_black(), 0);
+
+    lv_obj_t *hrule = lv_obj_create(scr);
+    lv_obj_set_pos(hrule, 0, hdr_h - 1);
+    lv_obj_set_size(hrule, cw, 1);
+    lv_obj_set_style_bg_color(hrule, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(hrule, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(hrule, 0, 0);
+    lv_obj_set_style_radius(hrule, 0, 0);
+
+    lv_obj_set_pos(list, 10, hdr_h + 6);
+    lv_obj_set_size(list, cw - 20, SCR_H - hdr_h - ftr_h - 12);
+    lv_obj_set_style_border_width(list, 0, 0);
+    lv_obj_set_style_radius(list, 0, 0);
+    lv_obj_set_style_pad_all(list, 0, 0);
+    lv_obj_set_style_pad_row(list, 0, 0);
+    lv_obj_set_style_text_font(list, FONT_14, 0);
+    lv_obj_set_style_bg_color(list, lv_color_white(), 0);
+
+    lv_obj_t *frule = lv_obj_create(scr);
+    lv_obj_set_pos(frule, 0, SCR_H - ftr_h);
+    lv_obj_set_size(frule, cw, 1);
+    lv_obj_set_style_bg_color(frule, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(frule, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(frule, 0, 0);
+    lv_obj_set_style_radius(frule, 0, 0);
+
+    lv_obj_t *flbl = lv_label_create(scr);
+    lv_obj_set_pos(flbl, 10, SCR_H - ftr_h + 2);
+    lv_obj_set_width(flbl, cw - 20);
+    lv_label_set_long_mode(flbl, LV_LABEL_LONG_CLIP);
+    lv_obj_set_style_text_font(flbl, FONT_11, 0);
+    lv_obj_set_style_text_color(flbl, lv_color_black(), 0);
+    lv_label_set_text(flbl, footer_txt);
+    if (out_footer_lbl) *out_footer_lbl = flbl;
+}
+
 static void build_screens(void)
 {
     /* ---- Editor screen ---- */
@@ -18443,42 +18595,11 @@ static void build_screens(void)
 
     /* ---- Menu screen ---- */
     s_scr_menu = lv_obj_create(NULL);
-    lv_obj_set_style_bg_color(s_scr_menu, theme_bg(), 0);
-
     s_lbl_menu_hdr = lv_label_create(s_scr_menu);
-    lv_obj_set_pos(s_lbl_menu_hdr, 2 + HDR_IN_L, HDR_TEXT_Y);
-    corner_fit_header(s_lbl_menu_hdr);
-    lv_obj_set_style_text_font(s_lbl_menu_hdr, FONT_11, 0);
-    lv_obj_set_style_text_color(s_lbl_menu_hdr, theme_fg(), 0);
     lv_label_set_text(s_lbl_menu_hdr, MENU_HDR_TEXT);
-
     s_menu_list = lv_list_create(s_scr_menu);
-    lv_obj_set_pos(s_menu_list, 0, HEADER_H);
-    lv_obj_set_size(s_menu_list, SCR_W, LIST_PANEL_H - STATUS_H);
-    lv_obj_set_style_border_width(s_menu_list, 0, 0);
-    lv_obj_set_style_radius(s_menu_list, 0, 0);
-    lv_obj_set_style_pad_all(s_menu_list, 0, 0);
-    lv_obj_set_style_text_font(s_menu_list, FONT_14, 0);
-    /* See note on s_list_files above: override the LVGL default white
-     * list background so the menu blends with the screen in
-     * CONFIG_DRAFTLING_EPD_BLACK_BACKGROUND mode. */
-    lv_obj_set_style_bg_color(s_menu_list, theme_bg(), 0);
-
-    /* Bottom row: firmware version, mirroring the file browser's
-     * bottom status label above. esp_app_get_description()->version
-     * is embedded in the app image from CMakeLists.txt's PROJECT_VER
-     * at build time. */
-    lv_obj_t *menu_version_lbl = lv_label_create(s_scr_menu);
-    lv_obj_set_pos(menu_version_lbl, 2 + STA_IN_L, SCR_H - STATUS_H + 2);
-    lv_obj_set_width(menu_version_lbl, SCR_W - 4 - STA_IN_L - STA_IN_R);
-    lv_obj_set_style_text_font(menu_version_lbl, FONT_11, 0);
-    lv_obj_set_style_text_color(menu_version_lbl, theme_fg(), 0);
-    {
-        char ver_buf[48];
-        snprintf(ver_buf, sizeof(ver_buf), "Draftling v%s",
-                 esp_app_get_description()->version);
-        lv_label_set_text(menu_version_lbl, ver_buf);
-    }
+    ps_add_screen_chrome(s_scr_menu, s_lbl_menu_hdr, s_menu_list,
+                         "[Up/Dn] Move  [Enter] Select  [Esc] Back", NULL);
 
     /* ---- Help screen (F10) ---- */
     s_scr_help = lv_obj_create(NULL);
@@ -18603,24 +18724,11 @@ static void build_screens(void)
 
     /* ---- Settings screen ---- */
     s_scr_settings = lv_obj_create(NULL);
-    lv_obj_set_style_bg_color(s_scr_settings, theme_bg(), 0);
-
     s_lbl_settings_hdr = lv_label_create(s_scr_settings);
-    lv_obj_set_pos(s_lbl_settings_hdr, 2 + HDR_IN_L, HDR_TEXT_Y);
-    corner_fit_header(s_lbl_settings_hdr);
-    lv_obj_set_style_text_font(s_lbl_settings_hdr, FONT_11, 0);
-    lv_obj_set_style_text_color(s_lbl_settings_hdr, theme_fg(), 0);
     lv_label_set_text(s_lbl_settings_hdr, settings_level_header(SET_LVL_ROOT));
-
     s_settings_list = lv_list_create(s_scr_settings);
-    lv_obj_set_pos(s_settings_list, 0, HEADER_H);
-    lv_obj_set_size(s_settings_list, SCR_W, LIST_PANEL_H);
-    lv_obj_set_style_border_width(s_settings_list, 0, 0);
-    lv_obj_set_style_radius(s_settings_list, 0, 0);
-    lv_obj_set_style_pad_all(s_settings_list, 0, 0);
-    lv_obj_set_style_text_font(s_settings_list, FONT_14, 0);
-    /* See note on s_list_files above. */
-    lv_obj_set_style_bg_color(s_settings_list, theme_bg(), 0);
+    ps_add_screen_chrome(s_scr_settings, s_lbl_settings_hdr, s_settings_list,
+                         "[Up/Dn] Move  [L/R] Adjust  [Enter] Select  [Esc] Back", NULL);
 
     /* ---- Passkey overlay (moved onto the active screen when shown) ---- */
     s_passkey_panel = lv_obj_create(s_scr);
