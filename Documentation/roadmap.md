@@ -6,30 +6,34 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-004` — Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen *(Phase 4)*
-- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-01.1`)*
-- **Domain:** Hardware & Firmware | **Priority:** Critical
-- **Problem:** Draftling's stock X4 Classic board header is untested on physical hardware with a hardcoded 5 MHz SPI clock, its partition table mismatches CrossPoint/XType's dual-boot offsets (`0xd000` vs `0xE000`), and its sleep path wipes the screen blank white instead of surfacing useful writing progress.
-- **Outcome:** Verified Xteink X4 v2 hardware configuration with configurable 5–20 MHz SPI clock, safe one-click CrossPoint/CrossInk dual-boot switching on the exact 6.25 MB OTA layout, and a zero-power white-background Sleep Stats Screen.
-- **Hypothesis:** Aligning `partitions_xteink_x4_classic.csv` to CrossPoint's exact 6.25 MB layout, implementing XType's direct `BootRecord` `otadata` slot switcher (`dual_boot.cpp`), and replacing the blank wipe in `pre_sleep_autosave()` with an isolated Sleep Stats Screen (`sleep_stats.cpp`) will deliver a rock-solid daily driver with zero keystroke-path overhead.
-- **Spec'd User Stories:** `US-013`, `US-014`, `US-015`, `US-016`
-- **Grounded Backlog Items:** `BL-004`
+*No active initiative in `NOW` — Phases 1–4 (`RD-001` through `RD-004`) are all graduated to `DONE`.*
 
 ---
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
-*All Phases 1–4 are now either shipped (`DONE`) or in active execution (`NOW`).*
+*Ready to scope Phase 5 (e.g., physical Xteink X4 v2 hardware latency & dual-boot burn-in, or new PocketScribe capabilities).*
 
 ---
 
 ## 🔭 LATER (20–40% Certainty — Future)
 
-*No speculative themes yet — focused strictly on delivering Phases 1–4 first.*
+*No speculative themes yet.*
 
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-004` — Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen *(Phase 4 — `v0.4.0`)*
+- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-01.1`)*
+- **Domain:** Hardware & Firmware | **Priority:** Critical | **Release:** `v0.4.0` (`3108f7b`)
+- **Shipped Capabilities (Production Bedrock):**
+  - Verified `boards/xteink_x4_classic.h` against XType `[env:x4c]` / FreeInk SDK pin assignments with `SSD1677`/`UC8179` Quick LUTs enabled by default and `CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ` (`5..20` MHz, default `5`) in `Kconfig.projbuild` and `display_xteink_epd.cpp` (`US-013`).
+  - Resolved `BL-004`: aligned `partitions_xteink_x4_classic.csv` and added `partitions_dual.csv` to CrossPoint/XType's exact 16 MB dual-boot layout (`nvs` @ `0x9000/0x5000`, `otadata` @ `0xE000/0x2000`, 6.25 MB `ota_0`/`ota_1` @ `0x10000`/`0x650000`, `spiffs` @ `0xC90000`, `coredump` @ `0xFF0000`) and implemented direct `BootRecord` `otadata` slot switching (`dual_boot.cpp`) in `F1 -> System & Storage` (`US-014`).
+  - Replaced `pre_sleep_autosave()` blank white wipe (`main.cpp`) with the isolated, rotation- and margin-aware white-background Sleep Stats Screen (`sleep_stats.cpp`) pulling project words, target progress, scene status counts, active scene, and battery percentage from `.pocketscribe/index.json` (`US-015`).
+  - Documented ESP-IDF build, `idf.py size`, SPI benchmark, and dual-boot `esptool.py` flash commands in `docs/xteink-x4-v2-bringup.md`, with zero changes to `editor.cpp`, 8/8 ASan/UBSan host test suites passing (`phase4` 151/151 checks), clean LVGL 9.6 WebAssembly build, and independent adversarial audit `PASS` (`US-016`).
+- **Delivered Stories:** `US-013`, `US-014`, `US-015`, `US-016`
+- **Resolved Backlog Items:** `BL-004`
 
 ### `RD-003` — Split-Pane Frontmatter Inspector & Pinned Research Reference *(Phase 3 — `v0.3.0`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
