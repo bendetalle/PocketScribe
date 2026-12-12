@@ -2,7 +2,13 @@
 
 ---
 
-## 🔥 Active Sprint User Stories (`NOW` — `RD-002`)
+## 🔥 Active Sprint User Stories (`NOW`)
+
+*No active sprint stories — ready to promote `RD-003` from `NEXT` and spec `US-009`+.*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-002`)
 
 ### `US-005` — Project Homescreen & Selective Sync Toggle
 - **Initiative:** `RD-002` | **Target KR:** `OKR-01.2` | **Status:** `Done`

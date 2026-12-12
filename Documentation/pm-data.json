@@ -64,6 +64,7 @@
   "releases": [
     {
       "backlogIds": [],
+      "commit": "c0ae661",
       "date": "2026-12-12",
       "initiativeId": "RD-002",
       "notes": "Removed 7 leftover Fountain scan_ck_ftn references and fixed s_newfmt_opt_lbl bounds reset in editor_ui.cpp uncovered during full LVGL 9.6 / WebAssembly firmware compilation.",
@@ -142,8 +143,13 @@
     },
     {
       "backlogIds": [],
-      "bedrock": [],
-      "column": "now",
+      "bedrock": [
+        "Minimalist Project Homescreen (Alt+H) and atomic .pocketscribe/config.json selective sync toggle (project_config.cpp)",
+        "Modal Folder/File Binder (Alt+B) mirroring arbitrary-depth folders in ws-structure.md order with rolled-up word counts (binder_ui.cpp)",
+        "Scene Outliner (Alt+O) with Word-Smith order, synopses, flags, Alt+Up/Down atomic reordering, and inline E/S editing (outliner_ui.cpp)",
+        "Instant Tab / Alt+B / Alt+O modal navigation & LVGL 9.6 overlay verified in WebAssembly simulator (pocketscribe_nav.cpp)"
+      ],
+      "column": "done",
       "domain": "Pocket Writing UX",
       "hypothesis": "Rendering the Project Homescreen, Modal Binder, and Scene Outliner directly from .pocketscribe/index.json inside isolated LVGL modules keeps navigation instant and avoids bloating editor_ui.cpp.",
       "id": "RD-002",

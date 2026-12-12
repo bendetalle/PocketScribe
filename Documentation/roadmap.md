@@ -6,13 +6,7 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-002` — Minimalist Project Homescreen, Folder Binder & Scene Outliner *(Phase 2)*
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
-- **Domain:** Pocket Writing UX | **Priority:** High
-- **Problem:** Writers on a 4.3" E-Ink screen need an uncluttered way to pick which Obsidian projects to sync, browse arbitrary user-defined folders (`Manuscript/`, `Research/Characters/`, etc.), view scene synopses, and reorder chapters without leaving the keyboard.
-- **Outcome:** Fast, keyboard-first Project Homescreen, Modal Binder (`Alt+B`), and Outliner (`Alt+O`) with instant `Tab` flipping between Binder and Outliner, verified across `800×480` landscape and `480×800` portrait layouts.
-- **Hypothesis:** Rendering the Homescreen, Binder, and Outliner directly from `.pocketscribe/index.json` inside isolated LVGL modules (`project_config.cpp`, `binder_ui.cpp`, `outliner_ui.cpp`, `pocketscribe_nav.cpp`) keeps navigation instant and avoids bloating `editor_ui.cpp`.
-- **Constituent Stories:** `US-005`, `US-006`, `US-007`, `US-008`
+*Ready to promote `RD-003` (Phase 3) from ⚡ NEXT.*
 
 ---
 
@@ -52,6 +46,16 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-002` — Minimalist Project Homescreen, Folder Binder & Scene Outliner *(Phase 2 — `v0.2.0` / `v0.2.1`)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.2.0` (`e62ce3c`), `v0.2.1` (`c0ae661`)
+- **Shipped Capabilities (Production Bedrock):**
+  - Minimalist Project Homescreen (`Alt+H`) & atomic `.pocketscribe/config.json` selective sync toggle (`project_config.cpp`) with nested path support in `projects.cpp` (`US-005`).
+  - Modal Folder/File Binder (`Alt+B`, `binder_ui.cpp`) mirroring arbitrary-depth folders in `ws-structure.md` order with rolled-up folder word counts (`US-006`).
+  - Scene Outliner (`Alt+O`, `outliner_ui.cpp`) with Word-Smith order, synopses, flags, `words/target` progress, `Alt+Up`/`Alt+Down` atomic reordering, and inline `E`/`S` editing (`US-007`).
+  - Instant `Tab` / `Alt+B` / `Alt+O` modal navigation (`pocketscribe_nav.cpp`) with LVGL 9.6 WebAssembly simulator verification across `800×480` & `480×800` and zero keystroke-path overhead (`US-008`).
+- **Delivered Stories:** `US-005`, `US-006`, `US-007`, `US-008`
 
 ### `RD-001` — Seamless Obsidian Word-Smith Data Model & Nested Git Sync *(Phase 1 — `v0.1.0`)*
 - **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1` (Score: `1.00`)
