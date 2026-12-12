@@ -2755,7 +2755,6 @@ typedef struct {
     int                    scan_ck_line;
     size_t                 scan_ck_off;
     bool                   scan_ck_in_code;
-    ftn_state_t            scan_ck_ftn;
 
     /* The same state every SCAN_TAB_STEP lines (entry k: line
      * (k + 1) * SCAN_TAB_STEP), so that a scroll up -- PgUp -- starts
@@ -2766,7 +2765,6 @@ typedef struct {
         int         line;
         size_t      off;
         bool        in_code;
-        ftn_state_t ftn;
     }                     *scan_tab;
     int                    scan_tab_n, scan_tab_cap;
     editor_doc_t          *scan_tab_doc;
@@ -4312,7 +4310,6 @@ static void refresh_active_pane(bool draw_cursor)
                 first = e->line;
                 scan.line    = first;
                 scan.in_code = e->in_code;
-                scan.ftn     = e->ftn;
                 break;
             }
         }
@@ -4325,7 +4322,6 @@ static void refresh_active_pane(bool draw_cursor)
             first = s_rp->scan_ck_line;
             scan.line    = first;
             scan.in_code = s_rp->scan_ck_in_code;
-            scan.ftn     = s_rp->scan_ck_ftn;
         }
         for (int i = first; i < scroll && i < total; i++) {
             size_t ll, off;
@@ -4344,7 +4340,7 @@ static void refresh_active_pane(bool draw_cursor)
                     }
                 }
                 if (n < s_rp->scan_tab_cap) {
-                    s_rp->scan_tab[n] = { i, off, scan.in_code, scan.ftn };
+                    s_rp->scan_tab[n] = { i, off, scan.in_code };
                     s_rp->scan_tab_n = n + 1;
                 }
             }
@@ -4360,7 +4356,6 @@ static void refresh_active_pane(bool draw_cursor)
                 s_rp->scan_ck_line    = scroll;
                 s_rp->scan_ck_off     = off;
                 s_rp->scan_ck_in_code = scan.in_code;
-                s_rp->scan_ck_ftn     = scan.ftn;
                 editor_change_mark_reset(mark);
             }
         }
@@ -14677,7 +14672,6 @@ static void editor_ui_swap_panes(void)
     std::swap(a.scan_ck_line, b.scan_ck_line);
     std::swap(a.scan_ck_off, b.scan_ck_off);
     std::swap(a.scan_ck_in_code, b.scan_ck_in_code);
-    std::swap(a.scan_ck_ftn, b.scan_ck_ftn);
     std::swap(a.scan_tab, b.scan_tab);
     std::swap(a.scan_tab_n, b.scan_tab_n);
     std::swap(a.scan_tab_cap, b.scan_tab_cap);
@@ -18829,7 +18823,7 @@ static void teardown_screens(void)
     s_exit_panel = s_exit_hdr_lbl = NULL;
     s_exit_opt_lbl[0] = s_exit_opt_lbl[1] = s_exit_opt_lbl[2] = NULL;
     s_newfmt_panel = NULL;
-    s_newfmt_opt_lbl[0] = s_newfmt_opt_lbl[1] = s_newfmt_opt_lbl[2] = NULL;
+    for (int i = 0; i < NEWFMT_COUNT; i++) s_newfmt_opt_lbl[i] = NULL;
     s_pt_panel = s_pt_hdr_lbl = NULL;
     for (int i = 0; i < PTIMER_ROW_MAX; i++) s_pt_opt_lbl[i] = NULL;
     s_br_sline = NULL;

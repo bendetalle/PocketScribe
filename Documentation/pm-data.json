@@ -66,6 +66,18 @@
       "backlogIds": [],
       "date": "2026-12-12",
       "initiativeId": "RD-002",
+      "notes": "Removed 7 leftover Fountain scan_ck_ftn references and fixed s_newfmt_opt_lbl bounds reset in editor_ui.cpp uncovered during full LVGL 9.6 / WebAssembly firmware compilation.",
+      "storyIds": [
+        "US-008"
+      ],
+      "title": "LVGL 9.6 / WASM Full-Build Cleanup",
+      "version": "v0.2.1"
+    },
+    {
+      "backlogIds": [],
+      "commit": "e62ce3c",
+      "date": "2026-12-12",
+      "initiativeId": "RD-002",
       "notes": "Phase 2 complete: Project Homescreen with selective sync toggle (.pocketscribe/config.json), Modal Folder/File Binder (Alt+B), Scene Outliner (Alt+O) with Alt+Up/Down atomic ws-structure.md reordering and inline synopsis/flag editing, and Tab/Alt+B/Alt+O modal navigation verified across 800x480 & 480x800 layouts (6 ASan/UBSan host suites passing).",
       "storyIds": [
         "US-005",

@@ -4,8 +4,17 @@
 
 ---
 
+## `v0.2.1` — LVGL 9.6 / WASM Full-Build Cleanup (`RD-002`)
+- **Date:** 2026-12-12
+- **Initiative:** `RD-002` (`OKR-01.2`)
+- **Highlights:**
+  - Removed 7 leftover Fountain (`scan_ck_ftn` / `ftn_state_t`) references in `editor_ui.cpp` uncovered by full Emscripten + LVGL 9.6 WebAssembly compilation.
+  - Fixed `s_newfmt_opt_lbl` out-of-bounds loop reset in `editor_ui.cpp` (`NEWFMT_COUNT = 1`) for Markdown-only builds.
+  - Verified full WebAssembly firmware build (`web_client/dist/draftling.wasm`) compiles and links cleanly with 0 errors.
+
 ## `v0.2.0` — Phase 2: Project Homescreen, Modal Binder & Scene Outliner (`RD-002`)
 - **Date:** 2026-12-12
+- **Commit:** `e62ce3c`
 - **Initiative:** `RD-002` (`OKR-01.2`)
 - **Stories Delivered:** `US-005`, `US-006`, `US-007`, `US-008`
 - **Highlights:**
