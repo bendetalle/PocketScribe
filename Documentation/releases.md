@@ -4,8 +4,20 @@
 
 ---
 
+## `v0.2.0` — Phase 2: Project Homescreen, Modal Binder & Scene Outliner (`RD-002`)
+- **Date:** 2026-12-12
+- **Initiative:** `RD-002` (`OKR-01.2`)
+- **Stories Delivered:** `US-005`, `US-006`, `US-007`, `US-008`
+- **Highlights:**
+  - Added `.pocketscribe/config.json` atomic persistence and minimalist Project Homescreen (`project_config.cpp`) with recursive `.md` counts, cached word totals, and per-project selective sync toggles (`Space`/`S`), plus nested path support in `projects.cpp` (`US-005`).
+  - Added keyboard-driven Modal Folder/File Binder (`Alt+B`, `binder_ui.cpp`) mirroring arbitrary-depth user-defined folders in `ws-structure.md` order with rolled-up folder word counts (`US-006`).
+  - Added keyboard-driven Scene Outliner (`Alt+O`, `outliner_ui.cpp`) with Word-Smith order, frontmatter synopses, flags, `words/target` progress, `Alt+Up`/`Alt+Down` atomic `ws-structure.md` reordering, inline flag cycling (`S`), and strict `---` YAML synopsis editing (`E`) (`US-007`).
+  - Added context-preserving `Tab` / `Alt+B` / `Alt+O` modal navigation (`pocketscribe_nav.cpp`) with responsive `800×480` landscape and `480×800` portrait layouts, LVGL 9.6 overlay integration in `editor_ui.cpp`, and zero changes to `editor.cpp`'s keystroke path (`US-008`).
+  - Verified across 6 ASan/UBSan host test suites (`phase2`, `projects`, `frontmatter`, `ws_structure`, `undo`, `git_sync`) and independent adversarial subagent audit.
+
 ## `v0.1.0` — Phase 1: Obsidian Word-Smith Data Model & Recursive Nested Git Sync (`RD-001`)
 - **Date:** 2026-12-12
+- **Commit:** `7d0b688`
 - **Initiative:** `RD-001` (`OKR-02.1`)
 - **Stories Delivered:** `US-001`, `US-002`, `US-003`, `US-004`
 - **Backlog Resolved:** `BL-001`, `BL-002`, `BL-003`

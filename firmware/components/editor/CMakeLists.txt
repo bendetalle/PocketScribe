@@ -1,5 +1,5 @@
 idf_component_register(
-    SRCS "editor.cpp" "projects.cpp" "md_parser.cpp" "md_editor.cpp" "frontmatter.cpp" "ws_structure.cpp" "editor_ui.cpp" "wifi_icon.c"
+    SRCS "editor.cpp" "projects.cpp" "md_parser.cpp" "md_editor.cpp" "frontmatter.cpp" "ws_structure.cpp" "project_config.cpp" "binder_ui.cpp" "outliner_ui.cpp" "pocketscribe_nav.cpp" "editor_ui.cpp" "wifi_icon.c"
     INCLUDE_DIRS "include"
     PRIV_INCLUDE_DIRS "private_include"
     PRIV_REQUIRES display sd_card ble_keyboard kb_layout wifi_manager git_sync standby battery lvgl__lvgl fonts nvs_flash esp_app_format spi_flash esp_psram

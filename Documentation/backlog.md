@@ -2,7 +2,63 @@
 
 ---
 
-## 🔥 Active Sprint User Stories (`NOW` — `RD-001`)
+## 🔥 Active Sprint User Stories (`NOW` — `RD-002`)
+
+### `US-005` — Project Homescreen & Selective Sync Toggle
+- **Initiative:** `RD-002` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As an Obsidian writer with multiple book projects on my Xteink X4, I want a minimalist Project Homescreen listing labeled projects with recursive document/word counts and a per-project selective sync toggle persisted in `.pocketscribe/config.json`, so that I can pick which project to draft and control which projects sync over Git without syncing archived drafts.
+- **Acceptance Criteria:**
+  - **Scenario 1: Labeled Project Listing & Selective Sync Persistence**
+    - **Given** an SD card with multiple Obsidian project folders containing nested `.md` files and `.pocketscribe/index.json`
+    - **When** the Project Homescreen loads and the user toggles selective sync (`Space` / `S`) on a project
+    - **Then** each project row displays its label, recursive `.md` count, cached word count, and `[SYNC: ON]`/`[SYNC: OFF]` indicator, and toggling persists `sync_enabled` atomically to `.pocketscribe/config.json`.
+  - **Scenario 2: Missing/Corrupt Config Fallback & Nested Project Paths**
+    - **Given** a project folder with no `.pocketscribe/config.json` (or malformed JSON) and nested scene paths such as `Manuscript/01_Act_One/The_Letter.md`
+    - **When** project config is loaded and `project_of_path()` / `project_get_last_file()` are queried
+    - **Then** config defaults safely to `sync_enabled = true` and `manuscript_folder = ""` without crashing, and nested relative paths resolve cleanly inside the project.
+
+### `US-006` — Modal Folder & File Binder (`Alt+B`)
+- **Initiative:** `RD-002` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer organizing chapters and research in user-defined Obsidian folders, I want a keyboard-driven Modal Binder (`Alt+B`) mirroring arbitrary-depth folders in Word-Smith order with rolled-up folder word counts from `.pocketscribe/index.json`, so that I can navigate any vault layout instantly on a 4.3" E-Ink screen without scanning every file on open.
+- **Acceptance Criteria:**
+  - **Scenario 1: Arbitrary-Depth Tree, Word-Smith Order & File Open**
+    - **Given** a project with nested folders (`Manuscript/01_Act_One/`, `Research/Characters/`), `ws-structure.md`, and `.pocketscribe/index.json`
+    - **When** the user opens the Binder (`Alt+B`), expands/collapses folders (`Left`/`Right`/`Enter`), and presses `Enter` on a `.md` file
+    - **Then** folders and files render in `ws-structure.md` order (alphabetical fallback for unlisted items) with aggregated folder word counts and status badges, and `Enter` opens the selected file in the Prose Editor.
+  - **Scenario 2: Unlisted Folders, Spaces in Filenames & Escape Cancel**
+    - **Given** deeply nested folders with spaces in names (e.g., `Bricked Up/Manuscript/Test 2.md`) and items absent from `ws-structure.md`
+    - **When** the Binder renders and the user presses `Esc`
+    - **Then** unlisted items sort case-insensitively alphabetically after ordered items without crashing, and `Esc` closes the Binder leaving the active editor document unchanged.
+
+### `US-007` — Scene Outliner & Atomic Word-Smith Reordering (`Alt+O`)
+- **Initiative:** `RD-002` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a novel writer structuring scenes in Word-Smith, I want a keyboard-driven Scene Outliner (`Alt+O`) displaying Word-Smith order, frontmatter synopses, flags, and `words/target` progress with `Alt+Up`/`Alt+Down` reordering and inline synopsis (`E`) / flag (`S`) editing, so that I can reshape chapters on the X4 with atomic write-back to `ws-structure.md` and YAML frontmatter.
+- **Acceptance Criteria:**
+  - **Scenario 1: Outliner Cards & Atomic `Alt+Up`/`Alt+Down` Reordering**
+    - **Given** a manuscript folder with scenes ordered in `ws-structure.md` and cached in `.pocketscribe/index.json`
+    - **When** the user opens the Outliner (`Alt+O`), presses `Alt+Up` or `Alt+Down` on a scene, and closes the Outliner
+    - **Then** the scene moves in the list and `ws-structure.md` is written atomically preserving `<!-- wordsmith:structure:start/end -->` markers and all untouched sections verbatim.
+  - **Scenario 2: Boundary Bounds, Inline Synopsis/Flag Edits & Responsive Layout**
+    - **Given** the Outliner is open at either `800×480` landscape or `480×800` portrait resolution
+    - **When** the user presses `Alt+Up` on the first scene, `Alt+Down` on the last scene, or edits a synopsis (`E`) / flag (`S`)
+    - **Then** out-of-bounds moves are safe no-ops, synopsis edits write back YAML frontmatter with strict `---` fences and update `.pocketscribe/index.json` incrementally, flag edits update `ws-structure.md` goals atomically, and card rows adapt cleanly to both orientations.
+
+### `US-008` — Instant `Tab` / `Alt+B` / `Alt+O` Modal Navigation & Build Integration
+- **Initiative:** `RD-002` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer switching fluidly between folder navigation, scene outlining, and prose drafting, I want instant `Tab` flipping between Binder and Outliner preserving the highlighted folder/scene context and global `Alt+B`/`Alt+O` shortcuts from the Editor, so that moving between macro structure and micro drafting feels effortless with zero added keystroke latency.
+- **Acceptance Criteria:**
+  - **Scenario 1: Context-Preserving `Tab` / `Alt+B` / `Alt+O` Transitions**
+    - **Given** the Editor is open on a scene inside a project folder
+    - **When** the user presses `Alt+B` to open Binder, `Tab` (or `Alt+O`) to flip to Outliner, and `Tab` (or `Alt+B`) to flip back to Binder
+    - **Then** the Outliner opens scoped to the Binder's highlighted folder/scene, flipping back selects the same scene in the Binder, and `Enter` opens the scene in the Editor.
+  - **Scenario 2: Zero Keystroke-Path Overhead & Clean Build Integration**
+    - **Given** the isolated Phase 2 modules (`project_config.cpp`, `binder_ui.cpp`, `outliner_ui.cpp`, `pocketscribe_nav.cpp`) registered in `CMakeLists.txt` and `linux/draftling.mk`
+    - **When** all host ASan/UBSan test suites and `editor.cpp` typing tests run
+    - **Then** `editor.cpp`'s keystroke insertion path remains completely untouched, and all Phase 1 and Phase 2 host test suites pass with zero memory or sanitizer errors.
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-001`)
 
 ### `US-001` — Markdown-Only Firmware Base & Legacy Format Removal
 - **Initiative:** `RD-001` | **Target KR:** `OKR-02.1` | **Status:** `Done`

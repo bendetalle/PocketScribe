@@ -23,14 +23,14 @@ A pocket-sized, distraction-free E-Ink writerdeck on the **Xteink X4 v2** with *
 | Key Result | Verb | Metric | Baseline | Target | Current | Score | Paired Quality Guardrail | Linked Initiative |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
 | **OKR-01.1** | Achieve | keystroke-to-glass E-Ink typing latency | Unmeasured Draftling baseline | ≤ 100 ms (XType parity) | Quick driver verified in upstream | 0.25 | Zero background work (word counts, SD writes, frontmatter parsing) on the keystroke path | `RD-004` |
-| **OKR-01.2** | Deliver | keyboard-driven Binder, Outliner, and 2-pane Reference workflow | 0 views | 100% core views verified | Architecture locked | 0.15 | 0 ms added typing latency when secondary pane is open | `RD-002`, `RD-003` |
+| **OKR-01.2** | Deliver | keyboard-driven Binder, Outliner, and 2-pane Reference workflow | 0 views | 100% core views verified | Phase 2 (`RD-002`) delivered (`v0.2.0`, 6 ASan/UBSan suites passing); `RD-003` next | 0.55 | 0 ms added typing latency when secondary pane is open | `RD-002`, `RD-003` |
 
 ### `OKR-02` (Bet 2 — Committed)
 **Objective:** Establish seamless two-way continuity between Obsidian Word-Smith and the Xteink X4.
 
 | Key Result | Verb | Metric | Baseline | Target | Current | Score | Paired Quality Guardrail | Linked Initiative |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
-| **OKR-02.1** | Achieve | lossless round-trip sync of nested Obsidian Markdown folders, YAML frontmatter, and `ws-structure.md` | 0% (flat-only sync) | 100% host-verified 3-way merge | Audits complete, ready for Phase 1 | 0.15 | Zero corrupted `ws-structure.md` markers or broken frontmatter word counts (`---` fence only) | `RD-001` |
+| **OKR-02.1** | Achieve | lossless round-trip sync of nested Obsidian Markdown folders, YAML frontmatter, and `ws-structure.md` | 0% (flat-only sync) | 100% host-verified 3-way merge | `RD-001` shipped (`v0.1.0`), 5 ASan/UBSan suites passing | 1.00 | Zero corrupted `ws-structure.md` markers or broken frontmatter word counts (`---` fence only) | `RD-001` |
 
 ### `OKR-03` (Bet 3 — Committed)
 **Objective:** Provide effortless dual-boot hardware switching and zero-power sleep visibility.

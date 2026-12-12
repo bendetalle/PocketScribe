@@ -228,6 +228,21 @@ int main(void)
     }
     assert(counts(&total, &unignored) == 0 && unignored == 2);   /* other, third */
 
+    /* Nested Obsidian folder paths: project_of_path, project_get_last_file, project_stats. */
+    assert(sd_card_mkdir(at("Work/Manuscript").c_str()) == ESP_OK);
+    touch("Work/Manuscript/Scene1.md");
+    char proj_out[PROJECT_NAME_MAX + 1] = "";
+    assert(project_of_path(at("Work/Manuscript/Scene1.md").c_str(), proj_out, sizeof(proj_out)));
+    assert(strcmp(proj_out, "Work") == 0);
+    project_set_last_file("Work", "Manuscript/Scene1.md");
+    char last_out[128] = "";
+    project_get_last_file("Work", last_out, sizeof(last_out));
+    assert(strcmp(last_out, "Manuscript/Scene1.md") == 0);
+    int pfiles = 0;
+    uint64_t pbytes = 0;
+    project_stats("Work", &pfiles, &pbytes);
+    assert(pfiles == 3); /* notes.md + newspaper-clippings.md + Manuscript/Scene1.md */
+
     std::string cmd = "rm -rf '" + s_root + "'";
     if (system(cmd.c_str()) != 0) return 1;
     printf("projects host test: OK\n");

@@ -1,0 +1,163 @@
+#pragma once
+
+/* pocketscribe_nav.h -- Phase 2 Modal Navigation State Machine & LVGL Overlay
+ * (Homescreen, Modal Binder Alt+B, Scene Outliner Alt+O, Tab flipping) (US-008).
+ *
+ * Strictly isolated from editor.cpp's keystroke path (0 ms typing overhead).
+ */
+
+#include <stdbool.h>
+#include <stddef.h>
+
+#ifdef __cplusplus
+#include "binder_ui.h"
+#include "outliner_ui.h"
+#include "project_config.h"
+
+#include <string>
+#include <vector>
+
+namespace pocketscribe {
+
+enum class NavMode {
+    None,
+    Homescreen,
+    Binder,
+    Outliner,
+};
+
+enum class NavKeyCode {
+    None,
+    Up,
+    Down,
+    Left,
+    Right,
+    Enter,
+    Escape,
+    Tab,
+    Space,
+    Backspace,
+    Char,
+};
+
+struct NavKey {
+    NavKeyCode code = NavKeyCode::None;
+    char       ch   = 0;
+    bool       alt  = false;
+    bool       ctrl = false;
+};
+
+enum class NavAction {
+    None,
+    Redraw,
+    Close,
+    OpenFile,
+    OpenProject,
+};
+
+struct NavResult {
+    NavAction   action = NavAction::None;
+    std::string project_name;
+    std::string rel_path;
+    std::string abs_path;
+};
+
+struct NavScreenBuffer {
+    int                      cols = 58;
+    bool                     portrait = false;
+    std::string              header;
+    std::vector<std::string> body;
+    std::string              footer;
+};
+
+class NavController {
+public:
+    NavMode mode() const { return mode_; }
+    bool    is_open() const { return mode_ != NavMode::None; }
+    bool    editing_synopsis() const { return editing_synopsis_; }
+    const std::string &synopsis_draft() const { return synopsis_draft_; }
+
+    const HomeScreenModel &homescreen() const { return home_; }
+    const BinderModel     &binder() const { return binder_; }
+    const OutlinerModel   &outliner() const { return outliner_; }
+
+    void open_homescreen(const std::string &sd_root,
+                         const std::string &current_project = "");
+
+    void open_binder(const std::string &project_root,
+                     const std::string &project_name,
+                     const std::string &active_rel_file = "");
+
+    void open_outliner(const std::string &project_root,
+                       const std::string &project_name,
+                       const std::string &folder_rel_path = "",
+                       const std::string &active_rel_file = "");
+
+    void close();
+
+    NavResult handle_key(const NavKey &key);
+
+    /* Render current modal into responsive text lines for any E-Ink resolution
+     * (e.g. 800x480 landscape or 480x800 portrait). */
+    NavScreenBuffer render(int width_px, int height_px) const;
+
+private:
+    NavResult handle_homescreen_key(const NavKey &key);
+    NavResult handle_binder_key(const NavKey &key);
+    NavResult handle_outliner_key(const NavKey &key);
+    NavResult handle_synopsis_edit_key(const NavKey &key);
+
+    void flip_binder_to_outliner();
+    void flip_outliner_to_binder();
+
+    NavMode         mode_ = NavMode::None;
+    std::string     sd_root_;
+    std::string     project_root_;
+    std::string     project_name_;
+    HomeScreenModel home_;
+    BinderModel     binder_;
+    OutlinerModel   outliner_;
+
+    bool            editing_synopsis_ = false;
+    std::string     synopsis_draft_;
+};
+
+} /* namespace pocketscribe */
+#endif /* __cplusplus */
+
+#ifdef __cplusplus
+extern "C" {
+#endif
+
+typedef void (*pocketscribe_open_file_cb_t)(const char *abs_path,
+                                            const char *project_name,
+                                            const char *rel_path);
+typedef void (*pocketscribe_open_project_cb_t)(const char *project_name,
+                                               const char *last_rel_file);
+
+bool pocketscribe_modal_is_open(void);
+
+void pocketscribe_modal_open_homescreen(const char *sd_root,
+                                        const char *current_project,
+                                        pocketscribe_open_file_cb_t on_open_file,
+                                        pocketscribe_open_project_cb_t on_open_project);
+
+void pocketscribe_modal_open_binder(const char *project_root,
+                                    const char *project_name,
+                                    const char *active_rel_file,
+                                    pocketscribe_open_file_cb_t on_open_file,
+                                    pocketscribe_open_project_cb_t on_open_project);
+
+void pocketscribe_modal_open_outliner(const char *project_root,
+                                      const char *project_name,
+                                      const char *folder_rel_path,
+                                      const char *active_rel_file,
+                                      pocketscribe_open_file_cb_t on_open_file,
+                                      pocketscribe_open_project_cb_t on_open_project);
+
+void pocketscribe_modal_handle_key(const void *kb_event);
+void pocketscribe_modal_close(void);
+
+#ifdef __cplusplus
+}
+#endif
