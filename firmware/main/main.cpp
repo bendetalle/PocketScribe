@@ -251,7 +251,10 @@ static void pre_sleep_autosave(void)
      * flush path, which is slower than the unrotated one. Only wipe
      * without the lock if the LVGL task is genuinely wedged. */
     bool locked = draftling_lvgl_port_lock(5000);
-    display_clear(0xFF);
+    editor_ui_render_sleep_stats(DISPLAY_LOGICAL_WIDTH, DISPLAY_LOGICAL_HEIGHT,
+                                 DISPLAY_ROTATE_EFFECTIVE,
+                                 battery_read_percent(),
+                                 display_clear, display_set_pixel);
     display_full_refresh();
     if (locked) {
         draftling_lvgl_port_unlock();

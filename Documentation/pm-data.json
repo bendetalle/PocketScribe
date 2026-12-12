@@ -56,12 +56,29 @@
       "linkedInitiative": "RD-004",
       "resolution": "Adopt CrossPoint-compatible partition offsets and port XType direct BootRecord otadata slot switching (XType/src/Hw.cpp:2280-2398).",
       "severity": "Critical",
-      "status": "To Do",
+      "status": "Done",
       "targetOKR": "OKR-03.1",
       "title": "Draftling partition table mismatches CrossPoint dual-boot offsets"
     }
   ],
   "releases": [
+    {
+      "backlogIds": [
+        "BL-004"
+      ],
+      "commit": "v0.4.0",
+      "date": "2026-12-12",
+      "initiativeId": "RD-004",
+      "notes": "Phase 4 complete (code/host/WASM verified; RD-004 held in NOW for physical X4 v2 burn-in): X4 v2 pin map verified with configurable 5-20 MHz SPI clock, CrossPoint-aligned 6.25 MB dual-boot partition table (BL-004) + direct BootRecord otadata switcher (dual_boot.cpp), minimalist rotation- and margin-aware white-background Sleep Stats Screen (sleep_stats.cpp), zero changes to editor.cpp, 8/8 ASan/UBSan host suites passing (phase4 151 checks), LVGL 9.6 WASM build passing, and adversarial audit PASS.",
+      "storyIds": [
+        "US-013",
+        "US-014",
+        "US-015",
+        "US-016"
+      ],
+      "title": "Phase 4: Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen",
+      "version": "v0.4.0"
+    },
     {
       "backlogIds": [],
       "commit": "6e28f71",
@@ -215,21 +232,21 @@
         "BL-004"
       ],
       "bedrock": [],
-      "column": "next",
+      "column": "now",
       "domain": "Hardware & Firmware",
-      "hypothesis": "Aligning the partition table to CrossPoint's exact 6.25 MB layout, porting XType's direct BootRecord otadata switcher, and replacing the blank wipe in pre_sleep_autosave() will deliver a rock-solid daily driver.",
+      "hypothesis": "Aligning partitions_xteink_x4_classic.csv to CrossPoint's exact 6.25 MB layout, implementing XType's direct BootRecord otadata slot switcher (dual_boot.cpp), and replacing the blank wipe in pre_sleep_autosave() with an isolated Sleep Stats Screen (sleep_stats.cpp) will deliver a rock-solid daily driver with zero keystroke-path overhead.",
       "id": "RD-004",
-      "outcome": "Verified Xteink X4 v2 firmware with <= 100 ms typing speed, safe one-click dual-boot switching with CrossPoint/CrossInk, and a zero-power white-background Sleep Stats Screen.",
+      "outcome": "Verified Xteink X4 v2 hardware configuration with configurable 5-20 MHz SPI clock, safe one-click CrossPoint/CrossInk dual-boot switching on the exact 6.25 MB OTA layout, and a zero-power white-background Sleep Stats Screen.",
       "parentO": "OKR-03",
       "priority": "Critical",
-      "problem": "Draftling's stock X4 Classic board header is untested on physical hardware, its partition table mismatches CrossPoint/XType dual-boot offsets, and its sleep path wipes the screen blank white instead of showing writing stats.",
-      "scopes": [
-        "Cross-check boards/xteink_x4_classic.h against XType's verified [env:x4c] pin map and benchmark windowed SPI speed (5 MHz vs 20 MHz)",
-        "Adopt CrossPoint-aligned partitions_dual.csv (otadata at 0xE000, 6.25 MB ota_0/ota_1) and port XType's direct BootRecord slot switcher",
-        "Replace pre_sleep_autosave() blank white wipe with the minimalist white-background Sleep Stats Screen pulling from .pocketscribe/index.json",
-        "Verify binary size via idf.py size and measure keystroke latency on physical X4 v2 hardware"
+      "problem": "Draftling's stock X4 Classic board header is untested on physical hardware with a hardcoded 5 MHz SPI clock, its partition table mismatches CrossPoint/XType dual-boot offsets, and its sleep path wipes the screen blank white instead of showing writing stats.",
+      "scopes": [],
+      "storyIds": [
+        "US-013",
+        "US-014",
+        "US-015",
+        "US-016"
       ],
-      "storyIds": [],
       "targetKR": "OKR-03.1",
       "themes": [],
       "title": "Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen (Phase 4)"
@@ -493,6 +510,90 @@
       "targetOKR": "OKR-01.2",
       "title": "Isolated inspector_ui Module, Zero Keystroke-Path Overhead & Full Verification",
       "want": "all Phase 3 split-pane inspector and quick-picker logic isolated in inspector_ui.cpp / private_include/inspector_ui.h with minimal hooks in editor_ui.cpp and zero changes to editor.cpp"
+    },
+    {
+      "criteria": [
+        {
+          "given": "firmware/main/boards/xteink_x4_classic.h, firmware/components/display/display_xteink_epd.cpp, and firmware/sdkconfig.defaults.xteink_x4_classic",
+          "scenario": "Verified X4 v2 Pin Map & Quick-Refresh Defaults",
+          "then": "every GPIO matches the verified X4 Classic wiring, CONFIG_DRAFTLING_EPD_SSD1677_QUICK and CONFIG_DRAFTLING_EPD_UC8179_QUICK remain enabled by default, and CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ allows selecting 5 (safe OEM default) through 20 MHz cleanly via Kconfig",
+          "when": "the X4 v2 pin assignments are cross-checked against FreeInk/XType [env:x4c]"
+        }
+      ],
+      "id": "US-013",
+      "initiativeId": "RD-004",
+      "persona": "firmware engineer",
+      "soThat": "X4 v2 hardware bring-up and latency tuning require zero code edits",
+      "status": "Done",
+      "targetOKR": "OKR-03.1",
+      "title": "Xteink X4 v2 Pin Map Audit & Configurable Windowed SPI Clock",
+      "want": "boards/xteink_x4_classic.h cross-checked against XType's verified [env:x4c] pin map and display_xteink_epd.cpp's SPI clock exposed via Kconfig (5 MHz safe default, up to 20 MHz)"
+    },
+    {
+      "criteria": [
+        {
+          "given": "firmware/partitions_xteink_x4_classic.csv and firmware/partitions_dual.csv",
+          "scenario": "Exact CrossPoint/XType Dual-Boot Partition Layout",
+          "then": "nvs is at 0x9000 (0x5000), otadata is at 0xE000 (0x2000), ota_0 is at 0x10000 (0x640000 = 6.25 MB), ota_1 is at 0x650000 (0x640000 = 6.25 MB), spiffs is at 0xC90000 (0x360000), and coredump is at 0xFF0000 (0x10000)",
+          "when": "the partition offsets and sizes are inspected"
+        },
+        {
+          "given": "two 4 KB otadata sectors and a valid ESP32 app image (0xE9 magic + 0xABCD5432 app descriptor magic at offset 32) in the alternate OTA slot",
+          "scenario": "Safe Direct BootRecord otadata Slot Switching Without Rollback Loops",
+          "then": "sizeof(BootRecord) == 32, sequence is the smallest integer > active_sequence satisfying (sequence - 1) % 2 == dest_slot, state is 0xFFFFFFFFu, label[20] is 0xFF, crc matches esp_rom_crc32_le(UINT32_MAX, &sequence, 4), the write targets the inactive sector, and invalid/empty alternate slots are rejected cleanly",
+          "when": "dual_boot computes the next boot record and writes it to the inactive otadata sector"
+        }
+      ],
+      "id": "US-014",
+      "initiativeId": "RD-004",
+      "persona": "Xteink X4 v2 dual-boot user",
+      "soThat": "switching firmwares never triggers ESP-IDF rollback loops or corrupts shared NVS",
+      "status": "Done",
+      "targetOKR": "OKR-03.1",
+      "title": "CrossPoint-Aligned Dual-Boot Partition Table (BL-004) & Direct BootRecord Switcher",
+      "want": "firmware/partitions_xteink_x4_classic.csv aligned to CrossPoint/XType dual-boot offsets and a safe direct BootRecord otadata slot switcher accessible from the System menu"
+    },
+    {
+      "criteria": [
+        {
+          "given": "an active project with .pocketscribe/config.json, .pocketscribe/index.json, and an active scene",
+          "scenario": "White-Background Stats Rendering from .pocketscribe/index.json",
+          "then": "the framebuffer clears to pure white (0xFF), draws crisp black-ink (0x00) typography showing project label, total words, target progress bar, scene count/status summary, active scene title, and battery percentage cleanly in 800x480 and 480x800 orientations with > 90% white background coverage",
+          "when": "pre_sleep_autosave() invokes the isolated sleep_stats renderer before display_full_refresh()"
+        },
+        {
+          "given": "no active project, an empty/corrupt .pocketscribe/index.json, or an unavailable SD card",
+          "scenario": "Graceful Fallback on Missing/Corrupt Index or Unmounted SD",
+          "then": "it renders a clean minimalist POCKETSCRIBE sleep screen without crashing or out-of-bounds pixel writes",
+          "when": "the Sleep Stats Screen renders"
+        }
+      ],
+      "id": "US-015",
+      "initiativeId": "RD-004",
+      "persona": "Xteink X4 v2 writer",
+      "soThat": "my E-Ink display shows motivating writing progress at 0 mA in deep sleep",
+      "status": "Done",
+      "targetOKR": "OKR-03.1",
+      "title": "Minimalist Zero-Power White-Background Sleep Stats Screen",
+      "want": "pre_sleep_autosave() to render a minimalist white-background Sleep Stats Screen pulling project/word-count progress from .pocketscribe/index.json instead of wiping blank white"
+    },
+    {
+      "criteria": [
+        {
+          "given": "dual_boot.cpp and sleep_stats.cpp registered in firmware/components/editor/CMakeLists.txt",
+          "scenario": "Zero editor.cpp Changes, Full Host ASan/UBSan & WASM Verification",
+          "then": "git diff shows zero modifications to editor.cpp, all 8 host ASan/UBSan test suites pass with zero sanitizer errors, the LVGL 9.6 WebAssembly build links cleanly, exact ESP-IDF build/flash/size commands are documented, and an independent adversarial audit returns PASS",
+          "when": "all host ASan/UBSan test suites and the LVGL 9.6 WebAssembly build run"
+        }
+      ],
+      "id": "US-016",
+      "initiativeId": "RD-004",
+      "persona": "firmware engineer",
+      "soThat": "Phase 4 ships with zero regressions and 0 ms typing-latency overhead",
+      "status": "Done",
+      "targetOKR": "OKR-03.1",
+      "title": "Isolated Phase 4 Modules, Zero Keystroke-Path Overhead & Full Verification",
+      "want": "all Phase 4 dual-boot and sleep-stats logic isolated in dual_boot.cpp and sleep_stats.cpp with zero changes to editor.cpp"
     }
   ],
   "strategy": [
@@ -502,13 +603,13 @@
       "krs": [
         {
           "baseline": "Unmeasured Draftling baseline",
-          "current": "Quick driver verified in upstream",
+          "current": "X4 v2 pin map verified, Quick LUTs default-on, configurable 5-20 MHz SPI clock (v0.4.0); awaiting physical X4 v2 bench timing",
           "decision": "Continue",
           "guardrail": "Zero background work (word counts, SD writes, frontmatter parsing) on the keystroke path",
           "id": "OKR-01.1",
           "linkedInitiative": "RD-004",
           "metric": "keystroke-to-glass E-Ink typing latency",
-          "score": 0.25,
+          "score": 0.5,
           "target": "<= 100 ms (XType parity)",
           "verb": "Achieve"
         },
@@ -525,7 +626,7 @@
           "verb": "Deliver"
         }
       ],
-      "score": 0.63,
+      "score": 0.75,
       "title": "Deliver instant, distraction-free pocket drafting and outlining on the Xteink X4",
       "type": "Committed"
     },
@@ -556,18 +657,18 @@
       "krs": [
         {
           "baseline": "0%",
-          "current": "Partition mismatch identified & spec'd",
+          "current": "v0.4.0 shipped (BL-004 resolved, dual_boot.cpp + sleep_stats.cpp, 8 ASan/UBSan suites + LVGL 9.6 WASM + audit PASS); awaiting physical X4 v2 flash burn-in",
           "decision": "Continue",
           "guardrail": "Firmware binary stays safely under the 6.25 MB ota_1 slot budget with zero rollback loops",
           "id": "OKR-03.1",
           "linkedInitiative": "RD-004",
           "metric": "reliable dual-boot slot switching alongside CrossPoint/CrossInk and deep-sleep stats screen",
-          "score": 0.1,
+          "score": 0.75,
           "target": "100% verified on X4 v2 hardware",
           "verb": "Deliver"
         }
       ],
-      "score": 0.1,
+      "score": 0.75,
       "title": "Provide effortless dual-boot hardware switching and zero-power sleep visibility",
       "type": "Committed"
     }

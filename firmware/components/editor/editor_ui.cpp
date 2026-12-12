@@ -36,6 +36,7 @@
 #include "projects.h"
 #include "pocketscribe_nav.h"
 #include "inspector_ui.h"
+#include "dual_boot.h"
 #include "ble_keyboard.h"
 #if defined(CONFIG_DRAFTLING_HAS_USB_HOST)
 #include "usb_kbd.h"
@@ -1361,6 +1362,7 @@ enum menu_item_t {
     MENU_ITEM_ROOT_DOCS,     /* only when documents lie in the root */
     MENU_ITEM_FW_UPDATE,     /* CONFIG_DRAFTLING_HAS_FW_UPDATE, spare OTA slot */
     MENU_ITEM_FW_UPDATE_NET, /* the same, over WiFi */
+    MENU_ITEM_DUAL_BOOT_SWITCH, /* US-014: direct BootRecord otadata slot switch */
     /* Every level below the top one ends with it */
     MENU_ITEM_BACK,
 };
@@ -6503,6 +6505,7 @@ static char menu_item_hotkey(menu_item_t id)
     case MENU_ITEM_ROOT_DOCS:   return 'o';  /* "Files outside projects..." */
     case MENU_ITEM_FW_UPDATE:   return 'w';  /* "Update firmware from SD card..." */
     case MENU_ITEM_FW_UPDATE_NET: return 'v'; /* "Update firmware over WiFi..." */
+    case MENU_ITEM_DUAL_BOOT_SWITCH: return 's'; /* "Switch to <CrossPoint/Other>" */
     default:                    return 0;
     }
 }
@@ -6815,6 +6818,14 @@ static void refresh_menu_items(void)
 #if !defined(CONFIG_DRAFTLING_NETWORK_HOST_MANAGED)
             menu_add(MENU_ITEM_FW_UPDATE_NET, "Update firmware over WiFi...");
 #endif
+        }
+#endif
+#if defined(ESP_PLATFORM)
+        if (dual_boot_other_app_present()) {
+            char other_name[36];
+            dual_boot_other_app_label(other_name, sizeof(other_name));
+            snprintf(buf, sizeof(buf), "Switch to %s", other_name);
+            menu_add(MENU_ITEM_DUAL_BOOT_SWITCH, buf);
         }
 #endif
         menu_add(MENU_ITEM_BACK, "Back (Esc)");
@@ -10773,6 +10784,17 @@ static void menu_activate_item(int row)
         open_fwu_net();
         break;
 #endif
+    case MENU_ITEM_DUAL_BOOT_SWITCH:
+        close_menu();
+        editor_ui_save_all_docs();
+        editor_ui_save_session();
+        if (dual_boot_switch_to_other_app()) {
+            sd_card_deinit();
+            esp_restart();
+        } else {
+            editor_ui_set_status("Dual-boot switch failed");
+        }
+        break;
     case MENU_ITEM_BOOKS:
         open_books_picker();
         break;

@@ -2,6 +2,7 @@
 
 #include <stdbool.h>
 #include <stddef.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -31,6 +32,17 @@ void editor_ui_save_session(void);
  * cursor sidecar. For the pre-sleep / quit hooks and before a restart.
  * Returns the number of documents that could not be saved. */
 int editor_ui_save_all_docs(void);
+
+/* Render the minimalist zero-power white-background Sleep Stats Screen
+ * (pulling active project and word-count progress from .pocketscribe/index.json)
+ * directly to the display framebuffer before display_full_refresh() in
+ * pre_sleep_autosave() (US-015). phys_w / phys_h are the margin-shrunk
+ * logical display dimensions (DISPLAY_LOGICAL_WIDTH x DISPLAY_LOGICAL_HEIGHT)
+ * and rotate_deg is DISPLAY_ROTATE_EFFECTIVE (0, 90, 180, or 270). */
+void editor_ui_render_sleep_stats(int phys_w, int phys_h, int rotate_deg,
+                                  int battery_pct,
+                                  void (*clear_fn)(uint8_t color),
+                                  void (*set_pixel_fn)(uint16_t x, uint16_t y, uint8_t color));
 
 /* Display a persistent (non-auto-clearing) status message. Used for
  * fatal boot-time errors where the firmware halts and the message
