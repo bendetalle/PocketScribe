@@ -6,6 +6,7 @@
 
 ## `v0.2.1` — LVGL 9.6 / WASM Full-Build Cleanup (`RD-002`)
 - **Date:** 2026-12-12
+- **Commit:** `c0ae661`
 - **Initiative:** `RD-002` (`OKR-01.2`)
 - **Highlights:**
   - Removed 7 leftover Fountain (`scan_ck_ftn` / `ftn_state_t`) references in `editor_ui.cpp` uncovered by full Emscripten + LVGL 9.6 WebAssembly compilation.
