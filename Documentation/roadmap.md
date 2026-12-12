@@ -17,6 +17,7 @@
   - `US-018`: Tight Zero-Gap XType-Inspired Card Grammar (Homescreen & Outliner)
   - `US-019`: Distinct Folder Binder (1-Line Vault Tree) vs. Scene Outliner (2-Line Story Cards)
   - `US-020`: X4 Button Rail, Consistent Headers/Footers & Zero Keystroke-Path Overhead
+  - `US-021`: Binder In-Place File (`N`) & Folder (`F`) Creation
 - **Design Artifact:** `phase5_ui_design.md` (approved UI mockups & Mermaid flow)
 - **Grounded Backlog Items:** —
 

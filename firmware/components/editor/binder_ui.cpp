@@ -456,9 +456,71 @@ std::string BinderModel::format_row(size_t idx, int cols) const
 std::string BinderModel::format_footer(int cols)
 {
     if (cols >= 46) {
-        return "[Ent] Open  [L/R] Fold  [Tab] Outliner  [Esc] Home";
+        return "[Ent] Open  [L/R] Fold  [N] File  [F] Dir  [Tab] Outliner  [Esc] Home";
     }
-    return "[Ent] Open [Tab] Out [Esc] Home";
+    return "[Ent] Open [N] File [F] Dir [Tab] Out";
+}
+
+static bool valid_single_segment_name(const std::string &name)
+{
+    if (name.empty() || name == "." || name == "..") return false;
+    return name.find('/') == std::string::npos && name.find('\\') == std::string::npos;
+}
+
+bool BinderModel::create_file(const std::string &title)
+{
+    if (project_root_.empty() || !valid_single_segment_name(title)) return false;
+
+    std::string target_dir;
+    if (const BinderRow *sel = selected()) {
+        target_dir = sel->is_dir ? sel->rel_path : sel->parent_folder;
+    }
+
+    std::string fname = title;
+    size_t n = fname.size();
+    bool has_md = (n >= 3 && strcasecmp(fname.c_str() + n - 3, ".md") == 0);
+    if (!has_md) fname += ".md";
+
+    std::string rel = target_dir.empty() ? fname : (target_dir + "/" + fname);
+    std::string abs_path = project_root_ + "/" + rel;
+
+    struct stat st{};
+    if (stat(abs_path.c_str(), &st) == 0) return false;
+
+    std::string clean_title = has_md ? fname.substr(0, fname.size() - 3) : title;
+    std::string content = "---\ntitle: " + clean_title + "\n---\n\n";
+    FILE *f = fopen(abs_path.c_str(), "wb");
+    if (!f) return false;
+    size_t nw = fwrite(content.data(), 1, content.size(), f);
+    fclose(f);
+    if (nw != content.size()) return false;
+
+    if (!target_dir.empty()) expanded_.insert(target_dir);
+    load(project_root_, project_name_, rel);
+    select_path(rel);
+    return true;
+}
+
+bool BinderModel::create_folder(const std::string &name)
+{
+    if (project_root_.empty() || !valid_single_segment_name(name)) return false;
+
+    std::string target_dir;
+    if (const BinderRow *sel = selected()) {
+        target_dir = sel->is_dir ? sel->rel_path : sel->parent_folder;
+    }
+
+    std::string rel = target_dir.empty() ? name : (target_dir + "/" + name);
+    std::string abs_path = project_root_ + "/" + rel;
+
+    struct stat st{};
+    if (stat(abs_path.c_str(), &st) == 0) return false;
+    if (mkdir(abs_path.c_str(), 0755) != 0) return false;
+
+    if (!target_dir.empty()) expanded_.insert(target_dir);
+    load(project_root_, project_name_, "");
+    select_path(rel);
+    return true;
 }
 
 } /* namespace pocketscribe */

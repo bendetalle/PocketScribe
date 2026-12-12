@@ -4,9 +4,26 @@
 
 ---
 
+## `v0.5.2` — Binder In-Place File (`N`) & Folder (`F`) Creation (`RD-005`)
+- **Date:** 2026-12-12
+- **Commit:** `HEAD` *(Phase 5 Binder create release)*
+- **Initiative:** `RD-005` (`OKR-01.2`)
+- **Stories:** `US-021`
+- **Highlights:**
+  - Added `BinderModel::create_file()` (`N`) and `BinderModel::create_folder()` (`F`) in `binder_ui.cpp` and `pocketscribe_nav.cpp` with inline prompts, parent-folder scoping, strict `---` YAML frontmatter on new `.md` files, and path-traversal rejection.
+  - Updated `BinderModel::format_footer()` with `[N] File  [F] Dir` hints, expanded `phase5_test` to `59` checks (`PASS`), and rebuilt `web_client/dist/draftling.wasm`.
+
+## `v0.5.1` — Split-Pane File Browser Routed to PocketScribe Homescreen (`RD-005`)
+- **Date:** 2026-12-12
+- **Commit:** `e0a0ec4`
+- **Initiative:** `RD-005` (`OKR-01.2`)
+- **Stories:** `US-017`
+- **Highlights:**
+  - Replaced `show_inpane_browser()` inside `editor_ui_show_file_browser()`'s `s_pane_count > 1` branch (`firmware/components/editor/editor_ui.cpp`) with `ps_open_modal('h')` so split-pane mode (`Ctrl+2`/`Ctrl+3` or NVS-restored split) also lands on PocketScribe's Project Homescreen instead of Draftling's legacy `"Open into pane: projects"` list.
+
 ## `v0.5.0` — Phase 5: X4-Native E-Ink Homescreen, Card UI & Guided User Flows (`RD-005`)
 - **Date:** 2026-12-12
-- **Commit:** `HEAD` *(Phase 5 release commit)*
+- **Commit:** `18923d8`
 - **Initiative:** `RD-005` (`OKR-01.2`)
 - **Stories Delivered:** `US-017`, `US-018`, `US-019`, `US-020`
 - **Highlights:**

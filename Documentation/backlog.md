@@ -60,6 +60,15 @@
     - **When** `git diff` is inspected, all ASan/UBSan host test suites (including new Phase 5 tests) run, `EM_CACHE=/tmp/em_cache gmake -C web_client -j8` builds, and the simulator is inspected visually in the browser
     - **Then** `editor.cpp` has zero modifications, all 9+ host ASan/UBSan suites pass, the WebAssembly simulator renders cleanly with zero console errors, and an independent Context-Free Adversarial Subagent Audit returns `PASS`.
 
+### `US-021` — Binder In-Place File (`N`) & Folder (`F`) Creation
+- **Initiative:** `RD-005` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer organizing my manuscript and research in the Folder Binder (`Alt+B`), I want `N` (New file) and `F` (New folder) shortcuts right inside the Binder, so that I can create nested folders and `.md` notes without leaving the vault tree.
+- **Acceptance Criteria:**
+  - **Scenario 1: Create `.md` File (`N`) and Folder (`F`) in Selected Binder Scope**
+    - **Given** the Folder Binder is open on a project (with a folder, a file inside a folder, or an empty project)
+    - **When** the user presses `N` (New file) or `F` (New folder), types a valid name, and presses `Enter`
+    - **Then** `N` creates a `.md` file with strict `---` YAML frontmatter inside the target folder (or project root), `F` creates the subdirectory, the Binder reloads with the new item selected, and path-traversal names (`/`, `\`, `.`, `..`) are rejected safely.
+
 ---
 
 ## ✅ Completed User Stories (`DONE` — `RD-004`)

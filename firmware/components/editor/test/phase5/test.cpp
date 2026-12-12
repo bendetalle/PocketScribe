@@ -171,6 +171,50 @@ static void test_us018_us019_cards_binder_outliner_and_new_scene(const std::stri
     CHECK(nav.mode() == NavMode::Homescreen);
 }
 
+static void test_us021_binder_create_file_and_folder(const std::string &sd_root)
+{
+    std::string proj = sd_root + "/Novel_One";
+    NavController nav;
+    nav.set_has_active_editor(false);
+    nav.open_binder(proj, "Novel_One", "");
+    CHECK(nav.mode() == NavMode::Binder);
+
+    /* Press F -> type "Research" -> Enter creates Research/ folder and selects it. */
+    NavResult r = nav.handle_key(NavKey{NavKeyCode::Char, 'f', false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(nav.creating_binder_folder());
+    for (const char *p = "Research"; *p; p++) {
+        nav.handle_key(NavKey{NavKeyCode::Char, *p, false, false});
+    }
+    r = nav.handle_key(NavKey{NavKeyCode::Enter, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(!nav.creating_binder_folder());
+    CHECK(nav.binder().selected() != nullptr);
+    CHECK(nav.binder().selected()->rel_path == "Manuscript/Research");
+    CHECK(nav.binder().selected()->is_dir);
+
+    /* Press N while Manuscript/Research/ is selected -> type "Characters" -> Enter creates Manuscript/Research/Characters.md. */
+    r = nav.handle_key(NavKey{NavKeyCode::Char, 'n', false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(nav.creating_binder_file());
+    for (const char *p = "Characters"; *p; p++) {
+        nav.handle_key(NavKey{NavKeyCode::Char, *p, false, false});
+    }
+    r = nav.handle_key(NavKey{NavKeyCode::Enter, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(!nav.creating_binder_file());
+    CHECK(nav.binder().selected() != nullptr);
+    CHECK(nav.binder().selected()->rel_path == "Manuscript/Research/Characters.md");
+    std::string created = read_text(proj + "/Manuscript/Research/Characters.md");
+    CHECK(created.find("---\ntitle: Characters\n---\n") == 0);
+
+    /* Reject path traversal in Binder create_file/create_folder. */
+    BinderModel bm;
+    bm.load(proj, "Novel_One", "");
+    CHECK(!bm.create_file("../bad"));
+    CHECK(!bm.create_folder("a/b"));
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/pocketscribe_phase5.XXXXXX";
@@ -179,6 +223,7 @@ int main(void)
 
     test_us017_cold_boot_and_esc_routing(sd_root);
     test_us018_us019_cards_binder_outliner_and_new_scene(sd_root);
+    test_us021_binder_create_file_and_folder(sd_root);
 
     std::string cmd = "rm -rf '" + sd_root + "'";
     assert(system(cmd.c_str()) == 0);

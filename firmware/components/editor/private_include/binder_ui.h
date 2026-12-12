@@ -67,6 +67,11 @@ public:
     /* Context passed when flipping to Outliner via Tab or Alt+O. */
     void outliner_context(std::string &out_folder, std::string &out_scene) const;
 
+    /* Create a new .md file or subfolder inside the selected folder (or
+     * project root) and select it. Returns true on success. */
+    bool create_file(const std::string &title);
+    bool create_folder(const std::string &name);
+
     /* Responsive E-Ink line formatting (landscape ~58 cols, portrait ~34 cols). */
     std::string format_header(int cols) const;
     std::string format_row(size_t idx, int cols) const;
