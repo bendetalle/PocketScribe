@@ -6256,6 +6256,10 @@ static void editor_default_status(char *buf, size_t n)
     char prefix[PROJECT_NAME_MAX + 4] = "";
     if (p[0]) snprintf(prefix, sizeof(prefix), "%s | ", p);
     fit_status_text(buf, n, prefix, hints, 4);
+    int avail = status_avail_width() / char_width_for_font(FONT_11);
+    if (utf8_cells_in_bytes(buf, strlen(buf)) > avail) {
+        snprintf(buf, n, "F1:Menu");
+    }
 }
 
 /* Restore the status bar of both screens to its standard, no-message
@@ -15552,9 +15556,16 @@ static void ps_sync_inspector_for_pane0(void)
         }
     }
     if (s_pane_count >= 2) {
-        pocketscribe_inspector_refresh_pane(s_panes[1].cont,
-                                            s_panes[1].w, s_panes[1].h,
-                                            s_focus == 1);
+        if (!pocketscribe_inspector_is_linked_active() && !pinned_abs[0]) {
+            pocketscribe_inspector_on_split_changed((int)s_split_mode,
+                                                    s_panes[1].cont,
+                                                    s_panes[1].w, s_panes[1].h,
+                                                    s_focus == 1);
+        } else {
+            pocketscribe_inspector_refresh_pane(s_panes[1].cont,
+                                                s_panes[1].w, s_panes[1].h,
+                                                s_focus == 1);
+        }
     }
 }
 
