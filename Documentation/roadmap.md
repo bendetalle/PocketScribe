@@ -12,7 +12,17 @@
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
-*Ready to scope Phase 5 (e.g., physical Xteink X4 v2 hardware latency & dual-boot burn-in, or new PocketScribe capabilities).*
+### `RD-005` — X4-Native E-Ink Homescreen, Card UI & Guided User Flows *(Phase 5)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
+- **Domain:** Pocket Writing UX | **Priority:** High
+- **Problem:** Cold boot currently drops writers into Draftling's legacy flat file browser while PocketScribe's Project Homescreen is hidden behind `Alt+H`, making navigation flows and available actions unclear without memorizing shortcuts.
+- **Outcome:** A self-explanatory, XType-inspired 1-bit E-Ink card UI that lands directly on PocketScribe's Project Homescreen on cold boot (or `Esc` from editor), with clear status badges, left-bar selection, and consistent shortcut footers across Homescreen, Binder, Outliner, and Split-Pane Inspector.
+- **Hypothesis:** Making `pocketscribe_nav`'s Project Homescreen the default cold-boot/`Esc` destination and unifying all navigation views under a crisp 1px card + footer-hint grammar will eliminate navigation confusion with zero keystroke-path overhead.
+- **Candidate Scope:**
+  - Route cold boot (when not restoring an active session) and `Esc` from editor to PocketScribe's Project Homescreen instead of Draftling's legacy flat file browser
+  - Upgrade Homescreen, Binder (`Alt+B`), and Outliner (`Alt+O`) to XType-inspired 1-bit card rows (1px border, thick left selection bar, `+ New project` / `+ New scene`, word/sync metadata) with optional X4 button-rail cues
+  - Add consistent breadcrumb headers and shortcut footer bars across all PocketScribe views and Split-Pane Inspector (`Ctrl+2`/`Ctrl+3`) with zero `editor.cpp` changes
+- **Grounded Backlog Items:** —
 
 ---
 
