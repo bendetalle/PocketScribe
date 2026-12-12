@@ -6,30 +6,17 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-001` — Seamless Obsidian Word-Smith Data Model & Nested Git Sync *(Phase 1)*
-- **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1`
-- **Domain:** Obsidian Sync & Data | **Priority:** Critical
-- **Problem:** Upstream Draftling only tracks flat `.md`/`.fountain`/`.txt` files, has no YAML frontmatter awareness, and cannot read or write Word-Smith's `ws-structure.md` order, targets, or flags—preventing 1:1 syncing with real Obsidian projects.
-- **Outcome:** A stripped, Markdown-only PocketScribe core that parses/writes Word-Smith's `ws-structure.md` and YAML frontmatter safely, caches outline metadata in `.pocketscribe/index.json` for instant rendering, and 3-way merges nested Obsidian folders over Git.
-- **Hypothesis:** Extending Draftling's existing `git_odb.c` nested-tree engine and adding isolated `frontmatter.cpp` + `ws_structure.cpp` modules will achieve 100% host-verified round-trip fidelity in ~1–2 days without touching the keystroke path.
-- **Constituent Stories:** `US-001`, `US-002`, `US-003`, `US-004`
-- **Grounded Backlog Items:** `BL-001`, `BL-002`, `BL-003`
-
----
-
-## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
-
 ### `RD-002` — Minimalist Project Homescreen, Folder Binder & Scene Outliner *(Phase 2)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
 - **Domain:** Pocket Writing UX | **Priority:** High
 - **Problem:** Writers on a 4.3" E-Ink screen need an uncluttered way to pick which Obsidian projects to sync, browse arbitrary user-defined folders (`Manuscript/`, `Research/Characters/`, etc.), view scene synopses, and reorder chapters without leaving the keyboard.
-- **Outcome:** Fast, keyboard-first Project Homescreen, Modal Binder (`Alt+B`), and Outliner (`Alt+O`) with instant `Tab` flipping between Binder and Outliner, verified on Linux/WASM simulators in both `800×480` and `480×800`.
-- **Hypothesis:** Rendering the Binder and Outliner directly from `.pocketscribe/index.json` inside isolated LVGL modules (`binder_ui.cpp`, `outliner_ui.cpp`) keeps navigation instant and avoids bloating `editor_ui.cpp`.
-- **Candidate Scope:**
-  - Project Homescreen listing labeled Obsidian projects with selective sync toggle
-  - Modal Folder/File Binder (`Alt+B`) mirroring user-defined folders at any depth
-  - Scene Outliner (`Alt+O`) displaying Word-Smith order, frontmatter synopses, flags, targets, and `Alt+Up/Down` atomic reordering
-  - Seamless `Tab` / `Alt+B` / `Alt+O` navigation between Binder and Outliner, verified in Linux/WASM simulators
+- **Outcome:** Fast, keyboard-first Project Homescreen, Modal Binder (`Alt+B`), and Outliner (`Alt+O`) with instant `Tab` flipping between Binder and Outliner, verified across `800×480` landscape and `480×800` portrait layouts.
+- **Hypothesis:** Rendering the Homescreen, Binder, and Outliner directly from `.pocketscribe/index.json` inside isolated LVGL modules (`project_config.cpp`, `binder_ui.cpp`, `outliner_ui.cpp`, `pocketscribe_nav.cpp`) keeps navigation instant and avoids bloating `editor_ui.cpp`.
+- **Constituent Stories:** `US-005`, `US-006`, `US-007`, `US-008`
+
+---
+
+## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
 ### `RD-003` — Split-Pane Frontmatter Inspector & Pinned Research Reference *(Phase 3)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
@@ -66,4 +53,13 @@
 
 ## 🟢 DONE (Shipped Capabilities)
 
-*No releases shipped yet.*
+### `RD-001` — Seamless Obsidian Word-Smith Data Model & Nested Git Sync *(Phase 1 — `v0.1.0`)*
+- **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1` (Score: `1.00`)
+- **Domain:** Obsidian Sync & Data | **Priority:** Critical | **Release:** `v0.1.0` (`7d0b688`)
+- **Shipped Capabilities (Production Bedrock):**
+  - Markdown-only Draftling firmware base with `.fountain`, `.txt`, and EPUB reader removed (`US-001`).
+  - Word-Smith-safe YAML frontmatter parser/writer (`frontmatter.cpp`) with strict `---` fences and prose-offset hiding (`US-002`, `BL-002`).
+  - Word-Smith `ws-structure.md` parser/atomic writer and `.pocketscribe/index.json` incremental cache (`ws_structure.cpp`), verified against the real `Sample Novel` fixture (`US-003`, `BL-003`).
+  - Recursive nested-folder Git sync & 3-way merge (`git_sync.cpp`, `git_merge.c`) with `.pocketscribe/` exclusion (`US-004`, `BL-001`).
+- **Delivered Stories:** `US-001`, `US-002`, `US-003`, `US-004`
+- **Resolved Backlog Items:** `BL-001`, `BL-002`, `BL-003`

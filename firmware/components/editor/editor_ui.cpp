@@ -34,6 +34,7 @@
 #include "md_parser.h"
 #include "editor_format.h"
 #include "projects.h"
+#include "pocketscribe_nav.h"
 #include "ble_keyboard.h"
 #if defined(CONFIG_DRAFTLING_HAS_USB_HOST)
 #include "usb_kbd.h"
@@ -15313,6 +15314,63 @@ static void epd_ctrl_r_refresh(void)
 }
 #endif
 
+static void ps_open_modal(char ak)
+{
+    const char *mp = sd_card_get_mount_point();
+    const char *ap = editor_get_file_path();
+    project_name_t proj = "";
+    std::string rel_file;
+    if (ap && project_of_path(ap, proj, sizeof(proj))) {
+        char pdir[256];
+        project_dir(proj, pdir, sizeof(pdir));
+        size_t pl = strlen(pdir);
+        if (strncmp(ap, pdir, pl) == 0 && ap[pl] == '/') {
+            rel_file = ap + pl + 1;
+        }
+    } else if (s_cur_project[0]) {
+        snprintf(proj, sizeof(proj), "%s", s_cur_project);
+    } else if (s_last_project[0]) {
+        snprintf(proj, sizeof(proj), "%s", s_last_project);
+    }
+    auto on_file = [](const char *abs_path, const char *pname, const char *rpath) {
+        if (pname && pname[0]) {
+            snprintf(s_cur_project, sizeof(s_cur_project), "%s", pname);
+            snprintf(s_last_project, sizeof(s_last_project), "%s", pname);
+            projects_set_last(pname);
+            if (rpath && rpath[0]) project_set_last_file(pname, rpath);
+        }
+        open_path_in_editor(abs_path);
+    };
+    auto on_proj = [](const char *pname, const char *last_rel) {
+        if (!pname || !pname[0]) return;
+        snprintf(s_cur_project, sizeof(s_cur_project), "%s", pname);
+        snprintf(s_last_project, sizeof(s_last_project), "%s", pname);
+        projects_set_last(pname);
+        char pdir[256];
+        project_dir(pname, pdir, sizeof(pdir));
+        if (last_rel && last_rel[0]) {
+            char abs_p[512];
+            snprintf(abs_p, sizeof(abs_p), "%s/%s", pdir, last_rel);
+            if (sd_card_file_exists(abs_p)) {
+                open_path_in_editor(abs_p);
+                return;
+            }
+        }
+        editor_ui_show_file_browser();
+    };
+    if (ak == 'h' || !proj[0]) {
+        pocketscribe_modal_open_homescreen(mp, proj, on_file, on_proj);
+    } else {
+        char pdir[256];
+        project_dir(proj, pdir, sizeof(pdir));
+        if (ak == 'b') {
+            pocketscribe_modal_open_binder(pdir, proj, rel_file.c_str(), on_file, on_proj);
+        } else {
+            pocketscribe_modal_open_outliner(pdir, proj, "", rel_file.c_str(), on_file, on_proj);
+        }
+    }
+}
+
 static void handle_editor_key_main(const kb_event_t *ev)
 {
     bool ctrl  = (ev->modifier & (KB_MOD_LCTRL | KB_MOD_RCTRL)) != 0;
@@ -15379,11 +15437,17 @@ static void handle_editor_key_main(const kb_event_t *ev)
      * i-acute on the UK layout), so only Left Alt is Alt there. */
     uint8_t alt_mask = kb_layout_has_altgr() ? KB_MOD_LALT
                                              : (KB_MOD_LALT | KB_MOD_RALT);
-    if ((ev->modifier & alt_mask) && !ctrl &&
-        kb_layout_shortcut_char(ev->keycode) == 'i') {
-        /* Alt+I: file information for the focused document. */
-        show_editor_fileinfo();
-        return;
+    if ((ev->modifier & alt_mask) && !ctrl) {
+        char ak = kb_layout_shortcut_char(ev->keycode);
+        if (ak == 'i') {
+            /* Alt+I: file information for the focused document. */
+            show_editor_fileinfo();
+            return;
+        }
+        if (ak == 'b' || ak == 'o' || ak == 'h') {
+            ps_open_modal(ak);
+            return;
+        }
     }
 
     /* Defense-in-depth, not the primary guard: commit_usb_msc_pending_mode()
@@ -16162,6 +16226,17 @@ static void handle_browser_key(const kb_event_t *ev)
         show_help(HELP_FROM_BROWSER);
         return;
     }
+    {
+        uint8_t alt_mask = kb_layout_has_altgr() ? KB_MOD_LALT
+                                                 : (KB_MOD_LALT | KB_MOD_RALT);
+        if ((ev->modifier & alt_mask) && !ctrl) {
+            char ak = kb_layout_shortcut_char(ev->keycode);
+            if (ak == 'b' || ak == 'o' || ak == 'h') {
+                ps_open_modal(ak);
+                return;
+            }
+        }
+    }
 
     /* While the SD card is handed to a USB host or the Kermit server,
      * refuse anything that would touch it from the firmware side --
@@ -16606,6 +16681,8 @@ static void process_key_event(const kb_event_t *ev)
          * (s_editor_screen_active stays true), so it must be checked
          * before handle_editor_key. */
         handle_inpane_browser_key(e);
+    } else if (pocketscribe_modal_is_open()) {
+        pocketscribe_modal_handle_key(e);
     } else if (s_editor_screen_active) {
         handle_editor_key(e);
     } else {
@@ -18877,7 +18954,7 @@ extern "C" bool editor_ui_can_relayout(void)
         s_wifi_scan_in_progress || s_wifi_pw_open || s_dbx_open ||
         s_msg_open || s_search_open || s_exit_open || s_newfmt_open ||
         s_del_open || s_help_open || s_pt_open || s_sugg_open ||
-        s_inpane_browser_open || s_drag_active) {
+        s_inpane_browser_open || s_drag_active || pocketscribe_modal_is_open()) {
         return false;
     }
 #if defined(CONFIG_DRAFTLING_HAS_USB_MSC)

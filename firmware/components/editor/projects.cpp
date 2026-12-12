@@ -138,7 +138,9 @@ extern "C" bool project_of_path(const char *path, char *out, size_t out_sz)
     if (strncmp(path, mp, ml) != 0 || path[ml] != '/') return false;
     const char *p = path + ml + 1;
     const char *slash = strchr(p, '/');
-    if (!slash || strchr(slash + 1, '/')) return false;
+    /* Support both direct files (/sdcard/<project>/file.md) and nested
+     * Obsidian folders (/sdcard/<project>/Manuscript/01_Act_One/Scene.md). */
+    if (!slash || !slash[1]) return false;
     size_t n = (size_t)(slash - p);
     if (n == 0 || n > PROJECT_NAME_MAX || n >= out_sz) return false;
     memcpy(out, p, n);
@@ -342,21 +344,33 @@ extern "C" esp_err_t project_migrate_root(const char *name, int *moved)
     return ret;
 }
 
-extern "C" void project_stats(const char *name, int *files, uint64_t *bytes)
+static void project_stats_walk(const std::string &dir, int *files, uint64_t *bytes, int depth)
 {
-    *files = 0;
-    *bytes = 0;
-    char dir[64];
-    project_dir(name, dir, sizeof(dir));
+    if (depth > 16) return;
     int count = 0;
     sd_card_file_entry_t *e = NULL;
-    if (!scan_dir(dir, &e, &count)) return;
+    if (!scan_dir(dir.c_str(), &e, &count)) return;
     for (int i = 0; i < count; i++) {
-        if (e[i].is_dir || !editor_path_format(e[i].name, NULL)) continue;
+        if (e[i].name[0] == '.') continue;
+        if (e[i].is_dir) {
+            project_stats_walk(dir + "/" + e[i].name, files, bytes, depth + 1);
+            continue;
+        }
+        if (strcasecmp(e[i].name, "ws-structure.md") == 0) continue;
+        if (!editor_path_format(e[i].name, NULL)) continue;
         (*files)++;
         *bytes += e[i].size;
     }
     sd_card_free_list(e);
+}
+
+extern "C" void project_stats(const char *name, int *files, uint64_t *bytes)
+{
+    *files = 0;
+    *bytes = 0;
+    char dir[256];
+    project_dir(name, dir, sizeof(dir));
+    project_stats_walk(dir, files, bytes, 0);
 }
 
 /* "last=<value>" metadata files. */
@@ -396,23 +410,25 @@ static void meta_write(const char *path, const char *value)
 
 extern "C" void project_get_last_file(const char *name, char *out, size_t out_sz)
 {
-    char path[96];
+    char path[256];
     snprintf(path, sizeof(path), "%s/%s/" PROJECT_META_NAME, mount(), name);
     meta_read(path, out, out_sz);
-    if (strchr(out, '/')) out[0] = '\0';
+    /* Allow nested relative paths (e.g. "Manuscript/01_Act_One/The_Letter.md"),
+     * but reject absolute paths or parent-directory traversal. */
+    if (out[0] == '/' || strstr(out, "..") != NULL) out[0] = '\0';
 }
 
 extern "C" void project_set_last_file(const char *name, const char *file)
 {
     if (!name || !name[0] || !project_exists(name)) return;
-    char path[96];
+    char path[256];
     snprintf(path, sizeof(path), "%s/%s/" PROJECT_META_NAME, mount(), name);
     meta_write(path, file);
 }
 
 extern "C" void projects_get_last(char *out, size_t out_sz)
 {
-    char path[64];
+    char path[256];
     snprintf(path, sizeof(path), "%s/" ROOT_META_NAME, mount());
     meta_read(path, out, out_sz);
     if (project_name_problem(out)) out[0] = '\0';
@@ -420,7 +436,7 @@ extern "C" void projects_get_last(char *out, size_t out_sz)
 
 extern "C" void projects_set_last(const char *name)
 {
-    char path[64];
+    char path[256];
     snprintf(path, sizeof(path), "%s/" ROOT_META_NAME, mount());
     meta_write(path, name);
 }
