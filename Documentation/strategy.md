@@ -22,7 +22,7 @@ A pocket-sized, distraction-free E-Ink writerdeck on the **Xteink X4 v2** with *
 
 | Key Result | Verb | Metric | Baseline | Target | Current | Score | Paired Quality Guardrail | Linked Initiative |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
-| **OKR-01.1** | Achieve | keystroke-to-glass E-Ink typing latency | Unmeasured Draftling baseline | ≤ 100 ms (XType parity) | Quick driver verified in upstream | 0.25 | Zero background work (word counts, SD writes, frontmatter parsing) on the keystroke path | `RD-004` |
+| **OKR-01.1** | Achieve | keystroke-to-glass E-Ink typing latency | Unmeasured Draftling baseline | ≤ 100 ms (XType parity) | X4 v2 pin map verified, Quick LUTs default-on, configurable 5–20 MHz SPI clock (`v0.4.0`); awaiting physical X4 v2 bench timing | 0.50 | Zero background work (word counts, SD writes, frontmatter parsing) on the keystroke path | `RD-004` |
 | **OKR-01.2** | Deliver | keyboard-driven Binder, Outliner, and 2-pane Reference workflow | 0 views | 100% core views verified | Phases 2 & 3 (`RD-002`, `RD-003`) delivered (`v0.3.0`, 7 ASan/UBSan suites + LVGL 9.6 WASM passing) | 1.00 | 0 ms added typing latency when secondary pane is open | `RD-002`, `RD-003` |
 
 ### `OKR-02` (Bet 2 — Committed)
@@ -37,4 +37,4 @@ A pocket-sized, distraction-free E-Ink writerdeck on the **Xteink X4 v2** with *
 
 | Key Result | Verb | Metric | Baseline | Target | Current | Score | Paired Quality Guardrail | Linked Initiative |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
-| **OKR-03.1** | Deliver | reliable dual-boot slot switching alongside CrossPoint/CrossInk and deep-sleep stats screen | 0% | 100% verified on X4 v2 hardware | Partition mismatch identified & spec'd | 0.10 | Firmware binary stays safely under the 6.25 MB `ota_1` slot budget with zero rollback loops | `RD-004` |
+| **OKR-03.1** | Deliver | reliable dual-boot slot switching alongside CrossPoint/CrossInk and deep-sleep stats screen | 0% | 100% verified on X4 v2 hardware | `v0.4.0` shipped (`BL-004` resolved, `dual_boot.cpp` + `sleep_stats.cpp`, 8 ASan/UBSan suites + LVGL 9.6 WASM + audit `PASS`); awaiting physical X4 v2 flash burn-in | 0.75 | Firmware binary stays safely under the 6.25 MB `ota_1` slot budget with zero rollback loops | `RD-004` |

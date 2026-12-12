@@ -99,15 +99,19 @@ static const char *TAG = "DisplayXteink";
 
 #define XTEINK_SPI_HOST      SPI2_HOST
 /* The OEM firmware clocks this panel at 5 MHz. The SSD1677 is rated
- * for faster serial writes and the FreeInk SDK's own X4 Pro profile
- * runs it at 20 MHz for speed -- but flags that exact tradeoff as
- * "drop back to 5 MHz if artifacts appear". On real hardware, 20 MHz
+ * for faster serial writes and XType / FreeInk SDK run windowed
+ * updates up to 20 MHz -- but flag that exact tradeoff as "drop back
+ * to 5 MHz if artifacts appear". On real X4 Pro hardware, 20 MHz
  * produced a partial/faded differential update over roughly the
- * lower 60% of the panel (rows written later in the bulk RAM-plane
- * transfer, most likely corrupted by marginal SPI signal integrity
- * at that rate), needing several refreshes to converge to full
- * black. 5 MHz matches the OEM and clears it. */
+ * lower 60% of the panel during bulk full-frame RAM-plane transfers.
+ * Configurable via CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ (default 5,
+ * range 5..20) so X4 v2 hardware can benchmark 5 MHz vs 20 MHz
+ * without source edits (US-013). */
+#if defined(CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ)
+#define XTEINK_SPI_CLOCK_HZ  (CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ * 1000 * 1000)
+#else
 #define XTEINK_SPI_CLOCK_HZ  (5 * 1000 * 1000)
+#endif
 
 /* On enclosures whose cover overlaps the panel (user-adjustable via
  * Settings -> Screen margins, zero by default -- see

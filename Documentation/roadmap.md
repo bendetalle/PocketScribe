@@ -6,24 +6,20 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-*Ready to promote `RD-004` (Phase 4) from ⚡ NEXT.*
+### `RD-004` — Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen *(Phase 4)*
+- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-01.1`)*
+- **Domain:** Hardware & Firmware | **Priority:** Critical
+- **Problem:** Draftling's stock X4 Classic board header is untested on physical hardware with a hardcoded 5 MHz SPI clock, its partition table mismatches CrossPoint/XType's dual-boot offsets (`0xd000` vs `0xE000`), and its sleep path wipes the screen blank white instead of surfacing useful writing progress.
+- **Outcome:** Verified Xteink X4 v2 hardware configuration with configurable 5–20 MHz SPI clock, safe one-click CrossPoint/CrossInk dual-boot switching on the exact 6.25 MB OTA layout, and a zero-power white-background Sleep Stats Screen.
+- **Hypothesis:** Aligning `partitions_xteink_x4_classic.csv` to CrossPoint's exact 6.25 MB layout, implementing XType's direct `BootRecord` `otadata` slot switcher (`dual_boot.cpp`), and replacing the blank wipe in `pre_sleep_autosave()` with an isolated Sleep Stats Screen (`sleep_stats.cpp`) will deliver a rock-solid daily driver with zero keystroke-path overhead.
+- **Spec'd User Stories:** `US-013`, `US-014`, `US-015`, `US-016`
+- **Grounded Backlog Items:** `BL-004`
 
 ---
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
-### `RD-004` — Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen *(Phase 4)*
-- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1`
-- **Domain:** Hardware & Firmware | **Priority:** Critical
-- **Problem:** Draftling's stock X4 Classic board header is untested on physical hardware, its partition table mismatches CrossPoint/XType's dual-boot offsets (`0xd000` vs `0xE000`), and its sleep path wipes the screen blank white instead of surfacing useful writing progress.
-- **Outcome:** Verified Xteink X4 v2 firmware with ≤ 100 ms typing speed, safe one-click dual-boot switching with CrossPoint/CrossInk, and a zero-power white-background Sleep Stats Screen.
-- **Hypothesis:** Aligning the partition table to CrossPoint's exact 6.25 MB layout, porting XType's direct `BootRecord` `otadata` switcher (`XType/src/Hw.cpp:2280-2398`), and replacing the blank wipe in `pre_sleep_autosave()` (`main.cpp:254-255`) will deliver a rock-solid daily driver.
-- **Candidate Scope:**
-  - Cross-check `boards/xteink_x4_classic.h` against XType's verified `[env:x4c]` pin map and benchmark windowed SPI speed (5 MHz vs. 20 MHz)
-  - Adopt CrossPoint-aligned `partitions_dual.csv` (`otadata` at `0xE000`, 6.25 MB `ota_0`/`ota_1`) and port XType's direct `BootRecord` slot switcher
-  - Replace `pre_sleep_autosave()` blank white wipe with the minimalist Sleep Stats Screen pulling from `.pocketscribe/index.json`
-  - Verify binary size via `idf.py size` and measure keystroke latency on physical X4 v2 hardware
-- **Grounded Backlog Items:** `BL-004`
+*All Phases 1–4 are now either shipped (`DONE`) or in active execution (`NOW`).*
 
 ---
 

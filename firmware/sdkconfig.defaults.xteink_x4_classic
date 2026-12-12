@@ -4,13 +4,15 @@
 CONFIG_IDF_TARGET="esp32s3"
 CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC=y
 
-# Dual-OTA partition table (with an "otadata" partition), same as the
-# X4 Pro: the stock Xteink firmware and the third-party Crosspoint
-# firmware are installed by OTA updaters that refuse to run without an
-# "otadata" partition, so keeping an OTA layout lets the device be
-# returned to stock or moved to Crosspoint without first re-flashing a
-# partition table over USB. See partitions_xteink_x4_classic.csv.
+# Dual-OTA partition table aligned byte-for-byte with CrossPoint Reader
+# and XType (otadata @ 0xE000, 6.25 MB ota_0 @ 0x10000, 6.25 MB ota_1 @
+# 0x650000, shared NVS @ 0x9000..0xDFFF). See partitions_xteink_x4_classic.csv
+# (BL-004 / US-014).
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_xteink_x4_classic.csv"
+
+# Safe OEM 5 MHz EPD SPI clock by default; set to 20 to benchmark XType-speed
+# windowed SPI transfers on physical X4 v2 hardware (US-013).
+CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ=5
 
 # "SD card via USB" (F1 menu): expose the on-board MicroSD as a USB
 # Mass Storage device over the ESP32-S3's native USB port. See

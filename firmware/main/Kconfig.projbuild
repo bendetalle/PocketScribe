@@ -1247,6 +1247,17 @@ config DRAFTLING_DISPLAY_XTEINK_EPD
     default y if DRAFTLING_MODEL_XTEINK_X4_CLASSIC
     default n
 
+config DRAFTLING_XTEINK_SPI_CLOCK_MHZ
+    int "Xteink X4 EPD SPI clock (MHz)"
+    depends on DRAFTLING_DISPLAY_XTEINK_EPD
+    range 5 20
+    default 5
+    help
+        SPI clock frequency for the Xteink X4 e-paper panel. 5 MHz matches
+        the OEM firmware and avoids full-frame bulk-transfer artifacts; up to
+        20 MHz can be selected to benchmark windowed quick updates (matching
+        XType's rated SSD1677 SPI clock).
+
 # DRAFTLING_MODEL_XTEINK_X4 groups the two Xteink X4 boards
 # (X4 Pro and X4 Classic) that share the display_xteink_epd.cpp
 # backend, the CW2017 gauge, the SDMMC slot and the OTA partition

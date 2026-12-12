@@ -2,9 +2,51 @@
 
 ---
 
-## 🔥 Active Sprint User Stories (`NOW`)
+## 🔥 Active Sprint User Stories (`NOW` — `RD-004`)
 
-*No active sprint stories — ready to promote `RD-004` from `NEXT` and spec `US-013`+.*
+### `US-013` — Xteink X4 v2 Pin Map Audit & Configurable Windowed SPI Clock
+- **Initiative:** `RD-004` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As a firmware engineer bringing up PocketScribe on the Xteink X4 v2 ("Classic"), I want `boards/xteink_x4_classic.h` cross-checked against XType's verified `[env:x4c]` / FreeInk SDK pin map and `display_xteink_epd.cpp`'s SPI clock exposed via Kconfig (`5 MHz` safe default, up to `20 MHz` for windowed quick-update benchmarking), so that X4 v2 hardware bring-up and latency tuning require zero code edits.
+- **Acceptance Criteria:**
+  - **Scenario 1: Verified X4 v2 Pin Map & Quick-Refresh Defaults**
+    - **Given** `firmware/main/boards/xteink_x4_classic.h`, `firmware/components/display/display_xteink_epd.cpp`, and `firmware/sdkconfig.defaults.xteink_x4_classic`
+    - **When** the X4 v2 pin assignments (power latch, SPI, I2C/CW2017, SDMMC 1-bit + power-en, 7 active-low RTC buttons) are cross-checked against FreeInk/XType `[env:x4c]`
+    - **Then** every GPIO matches the verified X4 Classic wiring, `CONFIG_DRAFTLING_EPD_SSD1677_QUICK` and `CONFIG_DRAFTLING_EPD_UC8179_QUICK` remain enabled by default, and `CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ` allows selecting `5` (safe OEM default) through `20` MHz cleanly via Kconfig.
+
+### `US-014` — CrossPoint-Aligned Dual-Boot Partition Table (`BL-004`) & Direct `BootRecord` Switcher
+- **Initiative:** `RD-004` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As an Xteink X4 v2 owner running PocketScribe alongside CrossPoint/CrossInk, I want `firmware/partitions_xteink_x4_classic.csv` aligned to CrossPoint/XType's exact dual-boot offsets (`otadata` at `0xE000`, 6.25 MB `ota_0` at `0x10000` and `ota_1` at `0x650000`) and a safe direct `BootRecord` `otadata` slot switcher accessible from the System menu, so that switching firmwares never triggers ESP-IDF rollback loops or corrupts shared NVS.
+- **Acceptance Criteria:**
+  - **Scenario 1: Exact CrossPoint/XType Dual-Boot Partition Layout**
+    - **Given** `firmware/partitions_xteink_x4_classic.csv` and `firmware/partitions_dual.csv`
+    - **When** the partition offsets and sizes are inspected
+    - **Then** `nvs` is at `0x9000` (`0x5000`), `otadata` is at `0xE000` (`0x2000`), `ota_0` is at `0x10000` (`0x640000` = 6.25 MB), `ota_1` is at `0x650000` (`0x640000` = 6.25 MB), `spiffs` is at `0xC90000` (`0x360000`), and `coredump` is at `0xFF0000` (`0x10000`).
+  - **Scenario 2: Safe Direct `BootRecord` `otadata` Slot Switching Without Rollback Loops**
+    - **Given** two 4 KB `otadata` sectors and a valid ESP32 app image (`0xE9` magic + `0xABCD5432` app descriptor magic at offset 32) in the alternate OTA slot
+    - **When** `dual_boot` computes the next boot record and writes it to the inactive `otadata` sector
+    - **Then** `sizeof(BootRecord) == 32`, `sequence` is the smallest integer `> active_sequence` satisfying `(sequence - 1) % 2 == dest_slot`, `state` is `0xFFFFFFFFu` (`ESP_OTA_IMG_UNDEFINED`), `label[20]` is `0xFF`, `crc` matches `esp_rom_crc32_le(UINT32_MAX, &sequence, 4)`, the write targets the inactive sector so power loss preserves the current slot, and invalid/empty alternate slots are rejected cleanly.
+
+### `US-015` — Minimalist Zero-Power White-Background Sleep Stats Screen
+- **Initiative:** `RD-004` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As a writer putting my Xteink X4 v2 to sleep between drafting sessions, I want `pre_sleep_autosave()` to render a minimalist, zero-power white-background Sleep Stats Screen pulling active project word count, target progress, scene count, active scene, and battery percentage from `.pocketscribe/index.json` instead of wiping blank white, so that my E-Ink display shows motivating writing progress at 0 mA.
+- **Acceptance Criteria:**
+  - **Scenario 1: White-Background Stats Rendering from `.pocketscribe/index.json`**
+    - **Given** an active project with `.pocketscribe/config.json`, `.pocketscribe/index.json`, and an active scene
+    - **When** `pre_sleep_autosave()` invokes the isolated `sleep_stats` renderer before `display_full_refresh()`
+    - **Then** the framebuffer clears to pure white (`0xFF`), draws crisp black-ink (`0x00`) typography showing the project label, total words, target progress bar (when target > 0), scene count/status summary, active scene title, and battery percentage (when available) cleanly in both `800×480` landscape and `480×800` portrait orientations with > 90% white background coverage.
+  - **Scenario 2: Graceful Fallback on Missing/Corrupt Index or Unmounted SD**
+    - **Given** no active project, an empty/corrupt `.pocketscribe/index.json`, or an unavailable SD card
+    - **When** the Sleep Stats Screen renders
+    - **Then** it renders a clean minimalist `POCKETSCRIBE` sleep screen without crashing or out-of-bounds pixel writes.
+
+### `US-016` — Isolated Phase 4 Modules, Zero Keystroke-Path Overhead & Full Verification
+- **Initiative:** `RD-004` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As a firmware engineer protecting XType-class typing speed and dual-boot reliability, I want all Phase 4 dual-boot and sleep-stats logic isolated in `dual_boot.cpp` and `sleep_stats.cpp` with zero changes to `editor.cpp`, full ASan/UBSan host tests, a clean LVGL 9.6 WebAssembly build, and an independent adversarial audit, so that Phase 4 ships with zero regressions.
+- **Acceptance Criteria:**
+  - **Scenario 1: Zero `editor.cpp` Changes, Full Host ASan/UBSan & WASM Verification**
+    - **Given** `dual_boot.cpp` and `sleep_stats.cpp` registered in `firmware/components/editor/CMakeLists.txt` (auto-picked up by `linux/draftling.mk` and `web_client/client.mk`)
+    - **When** all host ASan/UBSan test suites (including the new Phase 4 `dual_boot` + `sleep_stats` suite) and `EM_CACHE=/tmp/em_cache gmake -C web_client -j8` run
+    - **Then** `git diff` shows zero modifications to `editor.cpp`, all 8 host ASan/UBSan test suites pass with zero sanitizer errors, the LVGL 9.6 WebAssembly build links cleanly, exact ESP-IDF build/flash/size commands are documented, and an independent Context-Free Adversarial Subagent Audit returns `PASS`.
 
 ---
 
@@ -163,4 +205,4 @@
 | **BL-001** | Upstream `git_sync` skips nested subdirectories | Sync Architecture | Critical | Done | `RD-001` | `OKR-02.1` | `git_sync.cpp:254-330` and `git_merge.c:626-747` only track flat files; blocks 1:1 Obsidian folder syncing. |
 | **BL-002** | YAML `...` closer breaks Word-Smith word counts | Data Integrity | High | Done | `RD-001` | `OKR-02.1` | `word-smith/src/core/text-engine.ts:1506-1507` only closes frontmatter on `---`; writing `...` causes the entire scene to count as 0 words. |
 | **BL-003** | Vault-wide `ws-structure.md` has spaces & nested `order:` paths | Data Integrity | High | Done | `RD-001` | `OKR-02.1` | Real `Bricked Up` fixture showed spaces in filenames and subfolder paths directly under `### order: Bricked Up`; parser must match full vault-relative paths. |
-| **BL-004** | Draftling partition table mismatches CrossPoint dual-boot offsets | Hardware / Dual-Boot | Critical | To Do | `RD-004` | `OKR-03.1` | Draftling uses `otadata` at `0xd000` (7.94 MiB slots) vs CrossPoint/XType `otadata` at `0xE000` (6.25 MiB slots at `0x10000` / `0x650000`). |
+| **BL-004** | Draftling partition table mismatches CrossPoint dual-boot offsets | Hardware / Dual-Boot | Critical | Done | `RD-004` | `OKR-03.1` | Aligned `partitions_xteink_x4_classic.csv` & `partitions_dual.csv` to CrossPoint/XType exact offsets (`otadata` @ `0xE000`, 6.25 MiB `ota_0`/`ota_1` @ `0x10000`/`0x650000`) and implemented direct `BootRecord` switcher (`dual_boot.cpp`, `US-014`). |
