@@ -6475,14 +6475,14 @@ static void ps_set_card_row_selected(lv_obj_t *row, bool selected)
     lv_obj_t *bar = (lv_obj_t *)lv_obj_get_user_data(row);
     if (!bar) {
         bar = lv_obj_create(row);
-        lv_obj_set_size(bar, 5, 38);
+        lv_obj_set_size(bar, 5, 30);
         lv_obj_set_style_bg_color(bar, lv_color_black(), 0);
         lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(bar, 0, 0);
         lv_obj_set_style_radius(bar, 0, 0);
         lv_obj_remove_flag(bar, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_add_flag(bar, LV_OBJ_FLAG_IGNORE_LAYOUT);
-        lv_obj_align(bar, LV_ALIGN_LEFT_MID, -14, 0);
+        lv_obj_align(bar, LV_ALIGN_LEFT_MID, -12, 0);
         lv_obj_set_user_data(row, bar);
     }
     if (selected) lv_obj_remove_flag(bar, LV_OBJ_FLAG_HIDDEN);
@@ -6506,10 +6506,10 @@ static void apply_list_selection_styles(lv_obj_t *list, int sel)
             if (i == 0) sides = (lv_border_side_t)(sides | LV_BORDER_SIDE_TOP);
             lv_obj_set_style_border_side(child, sides, 0);
             lv_obj_set_style_radius(child, 0, 0);
-            lv_obj_set_style_pad_left(child, 14, 0);
+            lv_obj_set_style_pad_left(child, 12, 0);
             lv_obj_set_style_pad_right(child, 8, 0);
-            lv_obj_set_style_pad_top(child, 7, 0);
-            lv_obj_set_style_pad_bottom(child, 7, 0);
+            lv_obj_set_style_pad_top(child, 5, 0);
+            lv_obj_set_style_pad_bottom(child, 5, 0);
             ps_set_card_row_selected(child, (int)i == sel);
         } else if ((int)i == sel) {
             lv_obj_set_style_bg_color(child, theme_fg(), 0);
@@ -18105,7 +18105,7 @@ static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
     lv_obj_set_pos(hdr_lbl, 10, 6);
     lv_obj_set_width(hdr_lbl, cw - 20);
     lv_label_set_long_mode(hdr_lbl, LV_LABEL_LONG_CLIP);
-    lv_obj_set_style_text_font(hdr_lbl, FONT_14, 0);
+    lv_obj_set_style_text_font(hdr_lbl, LV_FONT_DEFAULT, 0);
     lv_obj_set_style_text_color(hdr_lbl, lv_color_black(), 0);
 
     lv_obj_t *hrule = lv_obj_create(scr);
@@ -18122,7 +18122,7 @@ static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
     lv_obj_set_style_radius(list, 0, 0);
     lv_obj_set_style_pad_all(list, 0, 0);
     lv_obj_set_style_pad_row(list, 0, 0);
-    lv_obj_set_style_text_font(list, FONT_14, 0);
+    lv_obj_set_style_text_font(list, LV_FONT_DEFAULT, 0);
     lv_obj_set_style_bg_color(list, lv_color_white(), 0);
 
     lv_obj_t *frule = lv_obj_create(scr);
@@ -18134,10 +18134,10 @@ static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
     lv_obj_set_style_radius(frule, 0, 0);
 
     lv_obj_t *flbl = lv_label_create(scr);
-    lv_obj_set_pos(flbl, 10, SCR_H - ftr_h + 2);
+    lv_obj_set_pos(flbl, 10, SCR_H - ftr_h + 3);
     lv_obj_set_width(flbl, cw - 20);
     lv_label_set_long_mode(flbl, LV_LABEL_LONG_CLIP);
-    lv_obj_set_style_text_font(flbl, FONT_11, 0);
+    lv_obj_set_style_text_font(flbl, LV_FONT_DEFAULT, 0);
     lv_obj_set_style_text_color(flbl, lv_color_black(), 0);
     lv_label_set_text(flbl, footer_txt);
     if (out_footer_lbl) *out_footer_lbl = flbl;
