@@ -159,7 +159,8 @@ static const char *file_name_problem(const char *name)
         if (*p < 0x20 || strchr("/\\:*?\"<>|", *p))
             return "The file name has a character a memory card does not allow.";
     }
-    if (!is_doc(name)) return "Only .md files can be uploaded.";
+    if (!is_doc(name) && strcasecmp(name, "git.cfg") != 0)
+        return "Only .md or git.cfg files can be uploaded.";
     return NULL;
 }
 
