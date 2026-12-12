@@ -6779,11 +6779,11 @@ static void refresh_menu_items(void)
         menu_add(MENU_ITEM_CONN_MENU, "Connectivity...");
 #endif
         menu_add(MENU_ITEM_SYSTEM_MENU, "System & Storage...");
+        menu_add(MENU_ITEM_HELP, "Help");
         menu_add(MENU_ITEM_SLEEP, "Sleep now");
 #if defined(CONFIG_DRAFTLING_HAS_QUIT)
         menu_add(MENU_ITEM_QUIT, "Quit PocketScribe");
 #endif
-        menu_add(MENU_ITEM_HELP, "Help");
         break;
 
     case MENU_LVL_SYNC:
