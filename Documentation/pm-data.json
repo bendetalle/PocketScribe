@@ -63,6 +63,18 @@
   ],
   "releases": [
     {
+      "backlogIds": [],
+      "commit": "eec0ccf",
+      "date": "2026-12-12",
+      "initiativeId": "RD-004",
+      "notes": "Set Black on white (0x000000 on 0xFFFFFF) as the default theme for CONFIG_DRAFTLING_MODEL_WEB in editor_ui.cpp so the LVGL 9.6 WebAssembly simulator matches the Xteink X4 E-Ink paper aesthetic across editor, file browser, and PocketScribe overlays.",
+      "storyIds": [
+        "US-016"
+      ],
+      "title": "WebAssembly Simulator Black-on-White E-Ink Theme Default",
+      "version": "v0.4.1"
+    },
+    {
       "backlogIds": [
         "BL-004"
       ],

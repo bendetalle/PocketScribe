@@ -4,6 +4,14 @@
 
 ---
 
+## `v0.4.1` — WebAssembly Simulator Black-on-White E-Ink Theme Default (`RD-004`)
+- **Date:** 2026-12-12
+- **Commit:** `eec0ccf`
+- **Initiative:** `RD-004` (`OKR-01.2`)
+- **Highlights:**
+  - Added `"Black on white"` (`0x000000` on `0xFFFFFF`) as the default color theme (`s_theme_idx = 0`) for `CONFIG_DRAFTLING_MODEL_WEB` in `firmware/components/editor/editor_ui.cpp`, unifying the WebAssembly simulator's Prose Editor and File Browser with PocketScribe's E-Ink overlays (`pocketscribe_nav.cpp`, `inspector_ui.cpp`).
+  - Rebuilt and verified `web_client/dist/draftling.wasm` (`b9fb413723ae`) in the browser with zero console or runtime errors.
+
 ## `v0.4.0` — Phase 4: Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen (`RD-004`)
 - **Date:** 2026-12-12
 - **Commit:** `3108f7b`
