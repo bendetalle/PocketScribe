@@ -6789,7 +6789,7 @@ static void refresh_menu_items(void)
             menu_add(MENU_ITEM_GIT_SYNC, buf);
         }
         /* Draftbox one-time password -> <project>/git.cfg */
-        menu_add(MENU_ITEM_DRAFTBOX, "Connect a Draftbox repository...");
+        menu_add(MENU_ITEM_DRAFTBOX, "Connect to a GitHub repo...");
 #if defined(CONFIG_DRAFTLING_HAS_KERMIT)
         /* Sync via browser: Kermit server on the serial console, serving
          * the project the user works in (see kermit_start()). */
@@ -10800,20 +10800,15 @@ static void menu_activate_item(int row)
         start_project_sync();
         break;
     case MENU_ITEM_DRAFTBOX:
-        /* Writes git.cfg on the SD card -- same guard as Git Sync. */
-        if (const char *busy = sd_handed_off_msg()) {
-            editor_ui_set_status(busy);
-            break;
-        }
-        if (wifi_manager_network_up()) {
-            show_dbx_prompt(false);
-        } else {
-            /* Connect first, the same way as Ctrl+W, unless an attempt
-             * is already running -- then just wait for its outcome. */
-            show_dbx_prompt(true);
-            if (wifi_manager_get_state() != WIFI_STATE_CONNECTING)
-                wifi_connect_async();
-        }
+        show_msg_popup(
+            "Connect to a GitHub repo",
+            "Create git.cfg inside your project folder:\n\n"
+            "repo_url=https://github.com/<user>/<repo>\n"
+            "branch=main\n"
+            "token=<fine-grained PAT (Contents: R/W)>\n"
+            "username=x-access-token\n\n"
+            "Then run Menu > Sync > Synchronize.",
+            false);
         break;
     case MENU_ITEM_KB_LAYOUT:
         kb_layout_next();
