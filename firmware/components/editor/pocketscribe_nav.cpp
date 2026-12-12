@@ -317,13 +317,17 @@ NavResult NavController::handle_outliner_key(const NavKey &key)
         flip_outliner_to_binder();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
-    if (key.alt && !key.ctrl && key.code == NavKeyCode::Up) {
+    if ((key.alt && !key.ctrl && key.code == NavKeyCode::Up) ||
+        (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
+         (key.ch == 'u' || key.ch == 'U'))) {
         if (!outliner_new_row_ && outliner_.reorder_selected(-1)) {
             return NavResult{NavAction::Redraw, "", "", ""};
         }
         return NavResult{NavAction::None, "", "", ""};
     }
-    if (key.alt && !key.ctrl && key.code == NavKeyCode::Down) {
+    if ((key.alt && !key.ctrl && key.code == NavKeyCode::Down) ||
+        (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
+         (key.ch == 'd' || key.ch == 'D'))) {
         if (!outliner_new_row_ && outliner_.reorder_selected(1)) {
             return NavResult{NavAction::Redraw, "", "", ""};
         }

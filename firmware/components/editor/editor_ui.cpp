@@ -6783,7 +6783,7 @@ static void refresh_menu_items(void)
 #if defined(CONFIG_DRAFTLING_HAS_QUIT)
         menu_add(MENU_ITEM_QUIT, "Quit PocketScribe");
 #endif
-        menu_add(MENU_ITEM_HELP, "Help (F10)");
+        menu_add(MENU_ITEM_HELP, "Help");
         break;
 
     case MENU_LVL_SYNC:
@@ -11187,13 +11187,15 @@ static void build_help_text(std::string &out, help_origin_t origin, int cols)
     int kc = cols / 2;
     if (kc < 16) kc = 16;
     if (kc > 26) kc = 26;
+    const char *m = s_mac_key_names ? "Cmd+" : "Ctrl+";
+    auto cmd = [m](const char *k) { return std::string(m) + k; };
 
     help_heading(out, "Navigation");
     help_row(out, cols, kc, "Open project / scene", "Enter");
     help_row(out, cols, kc, "Go one level up", "Esc");
     help_row(out, cols, kc, "Flip Binder / Outliner", "Tab");
-    help_row(out, cols, kc, "Open Folder Binder", "Alt+B");
-    help_row(out, cols, kc, "Open Scene Outliner", "Alt+O");
+    help_row(out, cols, kc, "Open Folder Binder", cmd("E").c_str());
+    help_row(out, cols, kc, "Open Scene Outliner", cmd("U").c_str());
     help_row(out, cols, kc, "Collapse folder (Binder)", "Left");
     help_row(out, cols, kc, "Expand folder (Binder)", "Right");
     help_row(out, cols, kc, "New project / scene / file", "N");
@@ -11202,31 +11204,29 @@ static void build_help_text(std::string &out, help_origin_t origin, int cols)
     help_row(out, cols, kc, "Toggle sync (Homescreen)", "Space / S");
     help_row(out, cols, kc, "Cycle flag (Outliner)", "S");
     help_row(out, cols, kc, "Edit synopsis (Outliner)", "E");
-    help_row(out, cols, kc, "Reorder scene (Outliner)", "Alt+Up / Down");
+    help_row(out, cols, kc, "Move scene up (Outliner)", "U");
+    help_row(out, cols, kc, "Move scene down (Outliner)", "D");
 
     help_heading(out, "Editor & Inspector");
-    help_row(out, cols, kc, "Single pane", "Ctrl+1");
-    help_row(out, cols, kc, "50 / 50 split", "Ctrl+2");
-    help_row(out, cols, kc, "2/3 or 1/3 split", "Ctrl+3");
-    help_row(out, cols, kc, "Switch pane focus", "Ctrl+Tab");
-    help_row(out, cols, kc, "Pin research .md note", "Alt+P");
-    help_row(out, cols, kc, "Save", "Ctrl+S");
-    help_row(out, cols, kc, "Find", "Ctrl+F");
-    help_row(out, cols, kc, "Find & replace", "Ctrl+H");
-    help_row(out, cols, kc, "Undo", "Ctrl+Z");
-    help_row(out, cols, kc, "Redo", "Ctrl+Y");
-    help_row(out, cols, kc, "Git sync", "Ctrl+G");
-    help_row(out, cols, kc, "Writing sprint timer", "Ctrl+T");
-    help_row(out, cols, kc, "Sleep", "Ctrl+P");
-    help_row(out, cols, kc, "Menu", "F1");
-    help_row(out, cols, kc, "This help", "F10");
+    help_row(out, cols, kc, "Single pane", cmd("1").c_str());
+    help_row(out, cols, kc, "50 / 50 split", cmd("2").c_str());
+    help_row(out, cols, kc, "2/3 or 1/3 split", cmd("3").c_str());
+    help_row(out, cols, kc, "Switch pane focus", cmd("Tab").c_str());
+    help_row(out, cols, kc, "Pin research .md note", cmd("K").c_str());
+    help_row(out, cols, kc, "Save", cmd("S").c_str());
+    help_row(out, cols, kc, "Find", cmd("F").c_str());
+    help_row(out, cols, kc, "Find & replace", cmd("H").c_str());
+    help_row(out, cols, kc, "Undo", cmd("Z").c_str());
+    help_row(out, cols, kc, "Redo", cmd("Y").c_str());
+    help_row(out, cols, kc, "Git sync", cmd("G").c_str());
+    help_row(out, cols, kc, "Writing sprint timer", cmd("T").c_str());
+    help_row(out, cols, kc, "Sleep", cmd("P").c_str());
+    help_row(out, cols, kc, "Menu", cmd("M").c_str());
+    help_row(out, cols, kc, "This help", cmd("/").c_str());
 #if defined(CONFIG_DRAFTLING_WEB_PAGE)
     help_heading(out, "Web Simulator");
-    help_row(out, cols, kc, "Files (upload / download)", "F9");
-    help_row(out, cols, kc, "Full screen", "F11");
-    if (s_mac_key_names) {
-        help_row(out, cols, kc, "Ctrl / Alt on Mac", "Cmd / Opt");
-    }
+    help_row(out, cols, kc, "Files (upload / download)", cmd("D").c_str());
+    help_row(out, cols, kc, "Full screen", cmd("\\").c_str());
 #endif
 }
 
@@ -15859,6 +15859,22 @@ static void handle_editor_key_main(const kb_event_t *ev)
             /* Ctrl+M: menu, equivalent to F1 */
             show_menu();
             return;
+        case 'e':
+            /* Ctrl+E: open Folder Binder (same as Alt+B) */
+            ps_open_modal('b');
+            return;
+        case 'u':
+            /* Ctrl+U: open Scene Outliner (same as Alt+O) */
+            ps_open_modal('o');
+            return;
+        case 'k':
+            /* Ctrl+K: open Pin Reference picker (same as Alt+P) */
+            ps_open_pin_picker();
+            return;
+        case '/':
+            /* Ctrl+/: Help (same as F10) */
+            show_help(HELP_FROM_EDITOR);
+            return;
         case 'p':
             /* Ctrl+P: enter deep sleep. With unsaved changes in the
              * active document, ask first (save / discard / cancel);
@@ -16871,8 +16887,14 @@ static void process_key_event(const kb_event_t *ev)
     } else if (pocketscribe_inspector_is_picker_open()) {
         pocketscribe_inspector_handle_picker_key(e);
     } else if (pocketscribe_modal_is_open()) {
-        if (e->keycode == KB_KEY_F1 && !e->modifier) {
+        bool ctrl = (e->modifier & (KB_MOD_LCTRL | KB_MOD_RCTRL)) != 0;
+        char sc = kb_layout_shortcut_char(e->keycode);
+        if ((e->keycode == KB_KEY_F1 && !e->modifier) ||
+            (ctrl && !(e->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) && sc == 'm')) {
             show_menu();
+        } else if ((e->keycode == KB_KEY_F10 && !e->modifier) ||
+                   (ctrl && !(e->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) && sc == '/')) {
+            show_help(HELP_FROM_BROWSER);
         } else {
             pocketscribe_modal_handle_key(e);
         }

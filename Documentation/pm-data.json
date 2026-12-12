@@ -67,6 +67,18 @@
       "commit": "HEAD",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
+      "notes": "Replaced Fx and Alt/Opt shortcuts in Help, footers, and handlers with letter / Cmd+Ctrl bindings (Ctrl+M Menu, Ctrl+/ Help, Ctrl+E Binder, Ctrl+U Outliner, Ctrl+K Pin Note, U/D Outliner reorder, Ctrl+D Web Files, Ctrl+\\ Full screen). phase2/3/5 ASan tests and LVGL 9.6 WASM build d1b6d4a35b27 passing.",
+      "storyIds": [
+        "US-020"
+      ],
+      "title": "Letter & Cmd/Ctrl Shortcuts Replacing Fx & Opt/Alt",
+      "version": "v0.5.9"
+    },
+    {
+      "backlogIds": [],
+      "commit": "1696a7e",
+      "date": "2026-12-12",
+      "initiativeId": "RD-005",
       "notes": "Updated build_help_text() in editor_ui.cpp to list Action -> Key with one action per line (no batched shortcuts). LVGL 9.6 WASM build 5393d9eb9034 passing.",
       "storyIds": [
         "US-020"

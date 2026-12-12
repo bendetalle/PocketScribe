@@ -468,7 +468,7 @@ std::string HomeScreenModel::format_header(size_t project_count, int cols)
 std::string HomeScreenModel::format_footer(int cols)
 {
     if (cols >= 46) {
-        return "[Ent] Binder  [Space/S] Sync  [N] New  [F1] Menu";
+        return "[Ent] Binder  [Space/S] Sync  [N] New  [Ctrl+M] Menu";
     }
     return "[Ent] Bind [S] Sync [N] New";
 }

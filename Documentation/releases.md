@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.5.9` — Letter & `Cmd`/`Ctrl` Shortcuts Replacing `Fx` & `Opt`/`Alt` (`RD-005`)
+- **Date:** 2026-12-12
+- **Commit:** `HEAD` *(Phase 5 shortcut ergonomics release)*
+- **Initiative:** `RD-005` (`OKR-01.2`)
+- **Stories:** `US-020`
+- **Highlights:**
+  - Replaced `Fx` and `Alt`/`Opt` shortcuts in Help, footers, and handlers with letter / `Cmd`/`Ctrl` bindings (while keeping legacy `Fx`/`Alt` aliases working):
+    - Menu: `Ctrl+M` (works from modals too); Help: `Ctrl+/`; Binder: `Ctrl+E`; Outliner: `Ctrl+U`; Pin Note: `Ctrl+K`; Outliner reorder: `U` / `D`; Web Files: `Ctrl+D`; Full screen: `Ctrl+\`.
+  - Updated `build_help_text()` (`editor_ui.cpp`) to display `Cmd+` on Mac / `Ctrl+` elsewhere with zero `Fx` or `Opt`/`Alt` entries.
+  - Verified `phase5`, `phase3`, and `phase2` ASan/UBSan suites (`PASS`), LVGL 9.6 WASM build (`d1b6d4a35b27`), and `editor.cpp` untouched.
+
 ## `v0.5.8` — Help Page Action-First Format (`RD-005`)
 - **Date:** 2026-12-12
 - **Commit:** `HEAD` *(Phase 5 Help formatting release)*

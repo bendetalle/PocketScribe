@@ -566,9 +566,9 @@ InspectorScreenBuffer FrontmatterInspectorModel::render(int width_px, int height
     if (editing_) {
         buf.footer = clamp_text("Enter:Save  Esc:Cancel", cols);
     } else if (focused) {
-        buf.footer = clamp_text("Enter:Edit  S:Flag  Alt+P:Pin  Ctrl+Tab:Prose", cols);
+        buf.footer = clamp_text("Enter:Edit  S:Flag  Ctrl+K:Pin  Ctrl+Tab:Prose", cols);
     } else {
-        buf.footer = clamp_text("Ctrl+Tab:Focus  Alt+P:Pin Note  Ctrl+1:Close", cols);
+        buf.footer = clamp_text("Ctrl+Tab:Focus  Ctrl+K:Pin Note  Ctrl+1:Close", cols);
     }
     return buf;
 }
@@ -761,7 +761,7 @@ InspectorScreenBuffer QuickPinPickerModel::render(int width_px, int height_px) c
     int cols = buf.portrait ? 34 : 58;
     buf.cols = cols;
 
-    buf.header = clamp_text("PIN REFERENCE (Alt+P) > " + query_ + "_", cols);
+    buf.header = clamp_text("PIN REFERENCE (Ctrl+K) > " + query_ + "_", cols);
 
     int max_rows = buf.portrait ? 16 : 12;
     if (filtered_.empty()) {
@@ -1006,8 +1006,10 @@ InspectorResult InspectorController::handle_pane_key(const InspectorKey &key)
         return res;
     }
 
-    if (key.alt && key.code == InspectorKeyCode::Char &&
-        (key.ch == 'p' || key.ch == 'P')) {
+    if ((key.alt && key.code == InspectorKeyCode::Char &&
+         (key.ch == 'p' || key.ch == 'P')) ||
+        (key.ctrl && !key.alt && key.code == InspectorKeyCode::Char &&
+         (key.ch == 'k' || key.ch == 'K'))) {
         open_picker();
         res.action = InspectorAction::OpenPicker;
         return res;
@@ -1300,7 +1302,7 @@ static pocketscribe::InspectorKey translate_kb_event(const kb_event_t *ev)
     }
 
     char sc = kb_layout_shortcut_char(ev->keycode);
-    if (k.alt && sc) {
+    if ((k.alt || k.ctrl) && sc) {
         k.code = pocketscribe::InspectorKeyCode::Char;
         k.ch = sc;
         return k;
