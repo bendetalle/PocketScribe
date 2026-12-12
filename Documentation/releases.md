@@ -4,6 +4,15 @@
 
 ---
 
+## `v0.5.7` — PocketScribe-Native Help Page (`RD-005`)
+- **Date:** 2026-12-12
+- **Commit:** `HEAD` *(Phase 5 Help page release)*
+- **Initiative:** `RD-005` (`OKR-01.2`)
+- **Stories:** `US-020`
+- **Highlights:**
+  - Replaced 150+ lines of legacy Draftling EPUB Reader, Book Browser, Table of Contents, and flat file browser help text in `editor_ui.cpp` with a concise PocketScribe-native Help page covering Homescreen, Binder (`N`/`F`/`M`), Outliner (`Tab`/`E`/`S`), Split-Pane Inspector (`Ctrl+1/2/3`, `Ctrl+Tab`, `Alt+P`), and Web Simulator shortcuts.
+  - Styled `s_scr_help` with PocketScribe's Phase 5 1-bit chrome (`POCKETSCRIBE > Help`, `LV_FONT_DEFAULT`, right-hand X4 button rail, and `[Up/Dn/PgUp/PgDn] Scroll  [Esc] Close` footer). LVGL 9.6 WASM build `2124a3545f78` passing.
+
 ## `v0.5.6` — Streamlined `F1` Menu & Settings (`RD-005`)
 - **Date:** 2026-12-12
 - **Commit:** `HEAD` *(Phase 5 menu streamline release)*

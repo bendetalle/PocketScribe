@@ -11181,167 +11181,36 @@ static void help_heading(std::string &out, const char *title)
     out += '\n';
 }
 
-/* Shortcuts that work both in the editor and in the file browser. */
-static void help_common_rows(std::string &out, int cols, int kc)
-{
-    help_row(out, cols, kc, "F1, Ctrl+M", "Menu");
-    help_row(out, cols, kc, "F10", "This help");
-    help_row(out, cols, kc, "Ctrl+1", "Single pane");
-    help_row(out, cols, kc, "Ctrl+2", "Split into two equal panes");
-    help_row(out, cols, kc, "Ctrl+3", "Split with a wide first pane; again to make it narrow");
-    help_row(out, cols, kc, "Ctrl+4", "Swap the documents of the two panes (when split)");
-    help_row(out, cols, kc, "Ctrl+G", "Git sync of the current project");
-#if !defined(CONFIG_DRAFTLING_NETWORK_HOST_MANAGED)
-    help_row(out, cols, kc, "Ctrl+W", "WiFi connect / disconnect");
-#endif
-    help_row(out, cols, kc, "Ctrl+P", "Sleep");
-#if defined(CONFIG_DRAFTLING_DISPLAY_SWITCHABLE)
-    help_row(out, cols, kc, "Ctrl+Alt+D", "Next display type (saves and restarts)");
-#endif
-#if defined(CONFIG_DRAFTLING_DISPLAY_HAS_BACKLIGHT) && !defined(CONFIG_DRAFTLING_DISPLAY_BACKLIGHT_BINARY)
-#if defined(CONFIG_DRAFTLING_WEB_PAGE)
-    help_row(out, cols, kc, "Ctrl+B", "Brightness");
-#else
-    help_row(out, cols, kc, "Ctrl+B", "Backlight brightness");
-#endif
-#endif
-#if defined(CONFIG_DRAFTLING_DISPLAY_EPD)
-    help_row(out, cols, kc, "Ctrl+R", "Full screen refresh (clears ghosting)");
-#endif
-    help_row(out, cols, kc, "Ctrl+Q", "Same as Esc, for keyboards without one");
-    help_row(out, cols, kc, "Ctrl+T", "Writing sprint: timer (15, 25, 50 min) or word goal, shown as a line on the right edge; optional word count in the top bar");
-}
-
-/* The book browser (B in the file browser, F1 -> "Open a book..."). */
-static void help_book_browser_rows(std::string &out, int cols, int kc)
-{
-    help_heading(out, "Book browser (B, F1 -> Open a book)");
-    help_row(out, cols, kc, "Up / Down", "Select a folder or a book; every folder of the card is shown, also those that are not projects");
-    help_row(out, cols, kc, "Enter", "Open the folder (\"../\" goes up) or read the book");
-    help_row(out, cols, kc, "Backspace", "Up one folder");
-    help_row(out, cols, kc, "Esc", "Close the book browser: back to the file browser, or to the menu it was opened from");
-#if defined(CONFIG_DRAFTLING_TOUCHSCREEN)
-    help_row(out, cols, kc, "Tap", "Select a row; tap it again to open it");
-#endif
-    help_row(out, cols, kc, "Note", "Not while the document in the editor has unsaved changes: the book replaces it");
-}
-
 static void build_help_text(std::string &out, help_origin_t origin, int cols)
 {
+    (void)origin;
     int kc = cols / 3;
-    if (kc < 11) kc = 11;
-    if (kc > 16) kc = 16;
+    if (kc < 12) kc = 12;
+    if (kc > 18) kc = 18;
 
-    pane_bind_focus();
-    if (origin == HELP_FROM_EDITOR && editor_is_read_only()) {
-        help_heading(out, "Reading a book");
-        help_row(out, cols, kc, "PgDn, Space, Right, Ctrl+Down", "Next page; on the last page of a chapter, the next chapter");
-        help_row(out, cols, kc, "PgUp, Shift+Space, Left, Ctrl+Up", "Previous page; on the first page of a chapter, the last page of the previous one");
-        help_row(out, cols, kc, "Down / Up", "Scroll one line of text, on into the next / previous chapter");
-        help_row(out, cols, kc, "Home / End", "Start / last page of the chapter");
-        help_row(out, cols, kc, "N, Ctrl+PgDn", "Next chapter");
-        help_row(out, cols, kc, "P, Ctrl+PgUp", "Previous chapter");
-        help_row(out, cols, kc, "C", "Contents: the list of chapters (see below)");
-        help_row(out, cols, kc, "Ctrl+F", "Find in the chapter (Enter: next match, from the top again after the last; Esc: close)");
-        help_row(out, cols, kc, "Alt+I", "Book information: title, folder, size, chapters, the chapter being read");
-        help_row(out, cols, kc, "Ctrl+O", "Open another file or book");
-        help_row(out, cols, kc, "Ctrl+Tab", "Switch pane (when split; each pane can show a book or a document)");
-        help_row(out, cols, kc, "Esc", "Close the book");
-        help_row(out, cols, kc, "Top bar", "The book's title, the chapter (N of M) and how far into it the page is");
-        help_row(out, cols, kc, "Bottom bar", "The chapter's name and these keys");
-        help_row(out, cols, kc, "Other keys", "Typing, Enter, Backspace, Delete, paste, replace and save do nothing: a book is read only, with no cursor");
-        help_row(out, cols, kc, "Position", "Kept when the book is closed, at every chapter change and before sleep; the book opens there next time");
-#if defined(CONFIG_DRAFTLING_TOUCHSCREEN)
-        help_row(out, cols, kc, "Swipe up/down", "Scroll within the chapter (change chapter with N / P or the contents)");
-#endif
+    help_heading(out, "Navigation (Homescreen / Binder / Outliner)");
+    help_row(out, cols, kc, "Enter", "Open project -> Binder, or open scene -> Editor");
+    help_row(out, cols, kc, "Esc", "One level up (Editor -> Binder -> Homescreen)");
+    help_row(out, cols, kc, "Tab", "Flip between Binder (Alt+B) and Outliner (Alt+O)");
+    help_row(out, cols, kc, "Left / Right", "Collapse / expand folder in Binder");
+    help_row(out, cols, kc, "N / F / M", "New file / New folder / Move file (Binder)");
+    help_row(out, cols, kc, "Space / S", "Toggle project sync (Home) or cycle flag (Outliner)");
+    help_row(out, cols, kc, "E / Alt+Up/Dn", "Edit synopsis / Reorder scenes (Outliner)");
 
-        help_heading(out, "Contents (C)");
-        help_row(out, cols, kc, "Up / Down", "Select a chapter (the current one is selected first)");
-        help_row(out, cols, kc, "PgUp / PgDn", "Ten chapters up / down");
-        help_row(out, cols, kc, "Enter", "Go to the chapter");
-        help_row(out, cols, kc, "Esc", "Back to the book, where you were");
-#if defined(CONFIG_DRAFTLING_TOUCHSCREEN)
-        help_row(out, cols, kc, "Tap", "Select a chapter; tap it again to go there");
-#endif
-        help_book_browser_rows(out, cols, kc);
-        help_common_rows(out, cols, kc);
-    } else if (origin == HELP_FROM_EDITOR) {
-        help_heading(out, "Editor");
-        help_row(out, cols, kc, "Esc", "Back to the file browser (asks to save changes)");
-        help_row(out, cols, kc, "Ctrl+S", "Save / save as");
-        help_row(out, cols, kc, "Ctrl+O", "Open another file");
-        help_row(out, cols, kc, "Ctrl+F", "Find");
-        help_row(out, cols, kc, "Ctrl+H", "Find and replace (Tab: switch field, Ctrl+Enter: replace)");
-        help_row(out, cols, kc, "Shift+arrows", "Select text");
-        help_row(out, cols, kc, "Ctrl+A", "Select all");
-        help_row(out, cols, kc, "Ctrl+C / X / V", "Copy / cut / paste");
-        help_row(out, cols, kc, "Ctrl+Z", "Undo (the last 10 actions)");
-        help_row(out, cols, kc, "Ctrl+Y", "Redo (also Ctrl+Shift+Z)");
-        help_row(out, cols, kc, "Ctrl+Left/Right", "Previous / next word");
-        help_row(out, cols, kc, "Ctrl+Backspace", "Delete the word before the cursor");
-        help_row(out, cols, kc, "Ctrl+Delete", "Delete the word after the cursor");
-        help_row(out, cols, kc, "Home / End", "Start / end of the line on screen");
-        help_row(out, cols, kc, "Ctrl+Home/End", "Start / end of paragraph");
-        help_row(out, cols, kc, "PgUp / PgDn", "Page up / down");
-        help_row(out, cols, kc, "Ctrl+Up/Down", "Page up / down, same as PgUp / PgDn");
-        help_row(out, cols, kc, "Ctrl+PgUp/PgDn", "Start / end of the document");
-        help_row(out, cols, kc, "Ctrl+Tab", "Switch pane (when split)");
-        help_row(out, cols, kc, "Ctrl+L", "Next keyboard layout (also Win+Space)");
-        help_row(out, cols, kc, "Alt+I", "File and project information: words, size, Git status");
-        help_common_rows(out, cols, kc);
-
-        pane_bind_focus();
-        const editor_format_t *fmt = editor_format_active();
-        help_heading(out, fmt->help_title);
-        for (const fmt_help_row_t *r = fmt->help; r->syntax; r++)
-            help_row(out, cols, kc, r->syntax, r->meaning);
-    } else {
-        help_heading(out, "Projects");
-        help_row(out, cols, kc, "Up / Down", "Select a project");
-        help_row(out, cols, kc, "Enter", "Open the project");
-        help_row(out, cols, kc, "N, Ctrl+N", "New project");
-        help_row(out, cols, kc, "F2, Alt+R", "Rename the project");
-        help_row(out, cols, kc, "Del, Alt+D", "Delete the project (only when synchronized with Git)");
-        help_row(out, cols, kc, "Alt+I", "Project information: files, size, Git status");
-        help_row(out, cols, kc, "Ctrl+G", "Git sync of the selected project");
-        help_row(out, cols, kc, "Books", "Books (.epub) in the root folder are listed after the projects: Enter reads one; F2, Del, Alt+I rename, delete, describe it");
-        help_row(out, cols, kc, "B", "Book browser: books in any folder (see below)");
-        if (origin == HELP_FROM_INPANE)
-            help_row(out, cols, kc, "Ctrl+Tab", "Back to the editor, in the other pane");
-
-        help_heading(out, "Files of a project");
-        help_row(out, cols, kc, "Up / Down", "Select a file");
-        help_row(out, cols, kc, "Enter", "Open the file");
-        help_row(out, cols, kc, "Esc, Backspace", "Back to the list of projects");
-        help_row(out, cols, kc, "N, Ctrl+N", "New file: Markdown, Fountain or plain text");
-        help_row(out, cols, kc, "F2, Alt+R", "Rename the file");
-        help_row(out, cols, kc, "Del, Alt+D", "Delete the file (only once it is pushed with Git sync)");
-        help_row(out, cols, kc, "Alt+M", "Move the file to another project");
-        help_row(out, cols, kc, "Alt+C", "Copy the file to a project (also this one, under a new name)");
-        help_row(out, cols, kc, "Alt+I", "File and project information: words, size, Git status");
-        help_row(out, cols, kc, "Ctrl+G", "Git sync of this project");
-        help_row(out, cols, kc, "Books", "Books (.epub) are listed with the files: Enter reads one; F2 renames it, Del deletes it (no Git check), Alt+M / Alt+C move / copy it, Alt+I describes it");
-        help_row(out, cols, kc, "B", "Book browser: books in any folder (see below)");
-        if (origin == HELP_FROM_INPANE)
-            help_row(out, cols, kc, "Ctrl+Tab", "Switch to the other pane");
-        help_book_browser_rows(out, cols, kc);
-        help_common_rows(out, cols, kc);
-    }
-
+    help_heading(out, "Prose Editor & Split-Pane Inspector");
+    help_row(out, cols, kc, "Ctrl+1 / 2 / 3", "Single pane / 50-50 split / 2:1-1:2 split");
+    help_row(out, cols, kc, "Ctrl+Tab", "Switch focus between Prose and Inspector");
+    help_row(out, cols, kc, "Alt+P", "Pin research .md note to Pane 2 (or unpin)");
+    help_row(out, cols, kc, "Ctrl+S / F / H", "Save / Find / Find & replace");
+    help_row(out, cols, kc, "Ctrl+Z / Y", "Undo / Redo");
+    help_row(out, cols, kc, "Ctrl+G / T / P", "Git sync / Writing sprint timer / Sleep");
+    help_row(out, cols, kc, "F1 / F10", "Menu / This help");
 #if defined(CONFIG_DRAFTLING_WEB_PAGE)
-    /* Keys the web client's page handles itself (web_client/web/client.js). */
-    help_heading(out, "Web browser");
-    help_row(out, cols, kc, "F9", "Files: download a document or book, a project or everything (ZIP); upload documents and EPUB books into a project. Saves the open documents first");
-    help_row(out, cols, kc, "F11", "Full screen; in Chrome and Edge, hold Esc to leave it");
-    help_row(out, cols, kc, "Ctrl+C / X / V", "Copy / cut / paste with the system clipboard");
+    help_heading(out, "Web Simulator");
+    help_row(out, cols, kc, "F9 / F11", "Files (upload/download) / Full screen");
     if (s_mac_key_names) {
-        help_row(out, cols, kc, "Cmd, Opt", "Command and Option, for Ctrl and Alt; Control works as Ctrl too");
-        help_row(out, cols, kc, "Ctrl+Q/W/M/H/N/T", "macOS and the browser keep these with Command: press Control");
-    } else {
-        help_row(out, cols, kc, "Command", "Works as Ctrl on a Mac");
-        help_row(out, cols, kc, "Ctrl+W/N/T/Tab", "Kept by the browser outside full screen: use full screen (or N in the file browser for a new file)");
+        help_row(out, cols, kc, "Cmd / Opt", "Work as Ctrl / Alt (or use Control)");
     }
-    help_row(out, cols, kc, "Storage", "Documents stay in this browser; Git sync or F9 keeps copies elsewhere");
 #endif
 }
 
@@ -18597,26 +18466,13 @@ static void build_screens(void)
 
     /* ---- Help screen (F10) ---- */
     s_scr_help = lv_obj_create(NULL);
-    lv_obj_set_style_bg_color(s_scr_help, theme_bg(), 0);
-
     s_lbl_help_hdr = lv_label_create(s_scr_help);
-    lv_obj_set_pos(s_lbl_help_hdr, 2 + HDR_IN_L, HDR_TEXT_Y);
-    lv_obj_set_width(s_lbl_help_hdr, SCR_W - 4 - HDR_IN_L - HDR_IN_R);
-    lv_label_set_long_mode(s_lbl_help_hdr, LV_LABEL_LONG_CLIP);
-    lv_obj_set_style_text_font(s_lbl_help_hdr, FONT_11, 0);
-    lv_obj_set_style_text_color(s_lbl_help_hdr, theme_fg(), 0);
-    lv_label_set_text(s_lbl_help_hdr,
-                      "Help - Up/Down/PgUp/PgDn to scroll, Esc or Enter to close");
-
+    lv_label_set_text(s_lbl_help_hdr, "POCKETSCRIBE > Help");
     s_help_cont = lv_obj_create(s_scr_help);
-    lv_obj_set_pos(s_help_cont, 0, HEADER_H);
-    lv_obj_set_size(s_help_cont, SCR_W, LIST_PANEL_H);
-    lv_obj_set_style_border_width(s_help_cont, 0, 0);
-    lv_obj_set_style_radius(s_help_cont, 0, 0);
-    lv_obj_set_style_pad_all(s_help_cont, 0, 0);
+    ps_add_screen_chrome(s_scr_help, s_lbl_help_hdr, s_help_cont,
+                         "[Up/Dn/PgUp/PgDn] Scroll  [Esc] Close", NULL);
     lv_obj_set_style_pad_left(s_help_cont, 4, 0);
     lv_obj_set_style_pad_right(s_help_cont, 4, 0);
-    lv_obj_set_style_bg_color(s_help_cont, theme_bg(), 0);
     lv_obj_set_scroll_dir(s_help_cont, LV_DIR_VER);
 #if defined(CONFIG_DRAFTLING_TOUCHSCREEN)
     lv_obj_add_event_cb(s_help_cont, help_touch_cb, LV_EVENT_CLICKED, NULL);
