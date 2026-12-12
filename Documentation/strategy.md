@@ -23,7 +23,7 @@ A pocket-sized, distraction-free E-Ink writerdeck on the **Xteink X4 v2** with *
 | Key Result | Verb | Metric | Baseline | Target | Current | Score | Paired Quality Guardrail | Linked Initiative |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
 | **OKR-01.1** | Achieve | keystroke-to-glass E-Ink typing latency | Unmeasured Draftling baseline | ≤ 100 ms (XType parity) | X4 v2 pin map verified, Quick LUTs default-on, configurable 5–20 MHz SPI clock (`v0.4.0`); awaiting physical X4 v2 bench timing | 0.50 | Zero background work (word counts, SD writes, frontmatter parsing) on the keystroke path | `RD-004` |
-| **OKR-01.2** | Deliver | keyboard-driven Binder, Outliner, and 2-pane Reference workflow | 0 views | 100% core views verified | Phases 2 & 3 (`RD-002`, `RD-003`) delivered (`v0.3.0`, 7 ASan/UBSan suites + LVGL 9.6 WASM passing) | 1.00 | 0 ms added typing latency when secondary pane is open | `RD-002`, `RD-003` |
+| **OKR-01.2** | Deliver | keyboard-driven Binder, Outliner, and 2-pane Reference workflow | 0 views | 100% core views verified | Phases 2, 3 & 5 (`RD-002`, `RD-003`, `RD-005`) delivered (`v0.5.9`, 9 ASan/UBSan suites + LVGL 9.6 WASM passing) | 1.00 | 0 ms added typing latency when secondary pane is open | `RD-002`, `RD-003`, `RD-005` |
 
 ### `OKR-02` (Bet 2 — Committed)
 **Objective:** Establish seamless two-way continuity between Obsidian Word-Smith and the Xteink X4.

@@ -6,27 +6,38 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-005` — X4-Native E-Ink Homescreen, Card UI & Guided User Flows *(Phase 5)*
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
-- **Domain:** Pocket Writing UX | **Priority:** High
-- **Problem:** Cold boot currently drops writers into Draftling's legacy flat file browser while PocketScribe's Project Homescreen is hidden behind `Alt+H`, and the Binder/Outliner share identical styling with wasted vertical gaps, making navigation flows and available actions unclear without memorizing shortcuts.
-- **Outcome:** A self-explanatory, XType-inspired 1-bit E-Ink UI that lands directly on PocketScribe's Project Homescreen on cold boot (or `Esc` from Binder), opens the **Folder Binder** on `Enter`, distinguishes **Binder** (compact 1-line vault tree) from **Outliner** (2-line story cards), stacks cards tightly with zero vertical gap, and renders the X4 button rail (`▲ ▼ ✓ ↩`) on X4 Classic and the Web Simulator.
-- **Hypothesis:** Making `pocketscribe_nav`'s Project Homescreen the default cold-boot/`Esc` destination, tightening card density to 0 px vertical gap, and giving Binder vs. Outliner distinct visual roles with consistent shortcut footers will eliminate navigation confusion with zero keystroke-path overhead.
-- **User Stories (`NOW`):**
-  - `US-017`: Default Cold-Boot Project Homescreen & `Esc` Routing
-  - `US-018`: Tight Zero-Gap XType-Inspired Card Grammar (Homescreen & Outliner)
-  - `US-019`: Distinct Folder Binder (1-Line Vault Tree) vs. Scene Outliner (2-Line Story Cards)
-  - `US-020`: X4 Button Rail, Consistent Headers/Footers & Zero Keystroke-Path Overhead
-  - `US-021`: Binder In-Place File (`N`) & Folder (`F`) Creation
-  - `US-022`: Binder Move File to Folder (`M`)
-- **Design Artifact:** `phase5_ui_design.md` (approved UI mockups & Mermaid flow)
-- **Grounded Backlog Items:** —
+*No active initiative in `NOW` — Phases 1–5 (`RD-001` through `RD-005`) are all graduated to `DONE`.*
 
 ---
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
-*No candidate initiatives queued in `NEXT`.*
+### `RD-007` — Physical Xteink X4 v2 Hardware Bring-Up, Latency Bench & Dual-Boot Verification *(Phase 6)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(also completes `OKR-03.1`)*
+- **Domain:** Hardware & Firmware | **Priority:** Critical
+- **Problem:** Phase 4 verified the X4 v2 pin map, CrossPoint-aligned 6.25 MB dual-boot partition table, and Sleep Stats Screen on host/WASM, and Phase 5 delivered the X4-native 1-bit UI, but none of it has been flashed, bench-timed, or burn-in tested on physical Xteink X4 v2 ("Classic") hardware yet.
+- **Outcome:** PocketScribe runs on physical Xteink X4 v2 hardware alongside CrossPoint/CrossInk with verified `≤ 100 ms` keystroke-to-glass E-Ink latency, reliable bidirectional dual-boot slot switching, working CW2017 battery/SDMMC/7-button/BLE hardware, and crisp physical Sleep Stats rendering.
+- **Hypothesis:** Building with `sdkconfig.defaults.xteink_x4_classic`, flashing to the CrossPoint-aligned `ota_0`/`ota_1` layout (`docs/xteink-x4-v2-bringup.md`), and benchmarking `CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ` (`5–20 MHz`) with Quick LUTs will hit XType-class typing speed and rock-solid dual-boot reliability on real silicon.
+- **Candidate Scope:**
+  - **ESP-IDF Build & 6.25 MB Slot Budget:** Compile `idf.py -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;sdkconfig.defaults.xteink_x4_classic" build` and verify `idf.py size` stays safely under the `6.25 MB` (`0x640000`) `ota_0`/`ota_1` budget.
+  - **Physical Flash & Dual-Boot Verification:** Flash `bootloader.bin`, `partition-table.bin`, and `draftling.bin` alongside CrossPoint/CrossInk per `docs/xteink-x4-v2-bringup.md` (`partitions_xteink_x4_classic.csv` / `partitions_dual.csv`) and verify bidirectional `F1 -> System & Storage -> Switch to <CrossPoint>` `BootRecord` `otadata` slot switching with zero rollback loops.
+  - **Keystroke-to-Glass Latency Bench (`≤ 100 ms`):** Measure physical E-Ink keystroke latency and tune `CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ` (`5..20 MHz`, default `5`) with `SSD1677`/`UC8179` Quick LUTs while verifying zero regressions to `editor.cpp`.
+  - **Hardware Peripherals & Sleep Burn-In:** Verify CW2017 I2C fuel gauge (`0x63`), 1-bit SDMMC (`GPIO40/41/42`, `SD_POWER_EN=6`), 7 active-low RTC buttons + BLE keyboard pairing, and the zero-power white-background Sleep Stats Screen (`sleep_stats.cpp`) on physical E-Ink glass.
+- **Reference Artifacts:** `docs/xteink-x4-v2-bringup.md`, `firmware/main/boards/xteink_x4_classic.h`, `firmware/partitions_xteink_x4_classic.csv`
+- **Grounded Backlog Items:** —
+
+### `RD-008` — Live GitHub + Obsidian Word-Smith Two-Way Vault Sync
+- **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1`
+- **Domain:** Obsidian Sync & Data | **Priority:** High
+- **Problem:** Nested-folder 3-way merge is verified against a local host Git HTTP server (`git_sync/test/host/run.sh`) and a local CORS server in the WebAssembly simulator, but live HTTPS syncing against a real private GitHub repository and desktop Obsidian + Word-Smith has not been end-to-end validated yet.
+- **Outcome:** Seamless, lossless two-way syncing between PocketScribe (native `linux/` simulator and physical Xteink X4 v2 over WiFi) and a real private GitHub repository bridged to desktop Obsidian + Word-Smith.
+- **Hypothesis:** Testing `git.cfg` (`repo_url`, `branch=main`, fine-grained PAT `token`, `username=x-access-token`) against a real private GitHub repository with concurrent desktop Obsidian + Word-Smith edits will confirm 1:1 vault continuity and surface any real-world TLS, auth, or merge edge cases.
+- **Candidate Scope:**
+  - **Real GitHub Repo & Auth Validation:** Configure `<project>/git.cfg` with a real private GitHub repo + fine-grained PAT (`Contents: Read & Write`) and verify HTTPS push/pull/rebase via both the `linux/` native simulator and X4 WiFi (`F1 -> Synchronize` / `Cmd+G`).
+  - **Obsidian + Word-Smith Round-Trip Continuity:** Verify nested folders, spaces in filenames, YAML frontmatter `---` fences, `ws-structure.md` order/goals, and `.pocketscribe/` exclusion stay 100% lossless between desktop Obsidian Word-Smith and PocketScribe.
+  - **Two-Device Concurrent Edit & Conflict Handling:** Edit the same scene and `ws-structure.md` concurrently on desktop Obsidian and PocketScribe, verifying lossless 3-way merge, conflict handling, and `.pocketscribe/index.json` cache refresh after pull.
+  - **Sync UX & Selective Sync Polish:** Verify `HomeScreenModel` `[SYNC: ON]`/`[SYNC: OFF]` behavior, clear progress/error status reporting, and `Menu > Sync > Connect to a GitHub repo...` onboarding clarity.
+- **Grounded Backlog Items:** —
 
 ---
 
@@ -46,6 +57,16 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-005` — X4-Native E-Ink Homescreen, Card UI & Guided User Flows *(Phase 5 — `v0.5.0`–`v0.5.9`)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.5.0` (`18923d8`) .. `v0.5.9` (`74092dc`)
+- **Shipped Capabilities (Production Bedrock):**
+  - Default cold-boot routing to PocketScribe's Project Homescreen (`pocketscribe_nav.cpp` / `editor_ui.cpp`), `Enter` on project -> Folder Binder, one-level-up `Esc` (`Editor -> Binder -> Homescreen`), and wake-from-sleep direct Editor resume (`US-017`).
+  - Tight `0 px` vertical-gap XType-inspired 1-bit cards with `5 px` solid black left selection bars, `+ New project` / `+ New scene` action rows, and distinct 1-line Binder tree (`22 px`) vs. 2-line Outliner story cards (`46 px`) with `Tab` header cues (`US-018`, `US-019`).
+  - Binder in-place file (`N`), folder (`F`), and destination-picker move (`M`) actions with path-traversal protection and atomic `.pocketscribe/index.json` key migration (`US-021`, `US-022`).
+  - Right-hand clickable X4 button rail (`▲ ▼ ✓ ↩`), unified 1-bit card styling across `F1` Menu & Settings (`LV_FONT_DEFAULT`, `Quit PocketScribe`, GitHub `git.cfg` setup prompt), streamlined Action -> Key Help page, and letter/`Cmd`/`Ctrl` shortcuts (`US-020`), with zero changes to `editor.cpp`, `phase5_test` (`77` checks `PASS`), and `origin/main` pushed.
+- **Delivered Stories:** `US-017`, `US-018`, `US-019`, `US-020`, `US-021`, `US-022`
 
 ### `RD-004` — Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen *(Phase 4 — `v0.4.0`)*
 - **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-01.1`)*
