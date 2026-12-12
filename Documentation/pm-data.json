@@ -1,0 +1,332 @@
+{
+  "backlog": [
+    {
+      "category": "Sync Architecture",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-001",
+      "impact": "Upstream Draftling git_sync.cpp:254-330 and git_merge.c:626-747 only scan and merge flat files directly inside /sdcard/<project>/, blocking 1:1 syncing of nested Obsidian folders.",
+      "linkedInitiative": "RD-001",
+      "resolution": "Extend build_worktree_subtree(), checkout, status, and git_merge_trees_flat() to recurse subdirectories using existing git_odb.c tree primitives (US-004).",
+      "severity": "Critical",
+      "status": "To Do",
+      "targetOKR": "OKR-02.1",
+      "title": "Upstream git_sync skips nested Obsidian subdirectories"
+    },
+    {
+      "category": "Data Integrity",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-002",
+      "impact": "Word-Smith scanNonProseLines (src/core/text-engine.ts:1506-1507) only closes YAML frontmatter on ---; writing a YAML ... closer causes the entire prose body to count as 0 words.",
+      "linkedInitiative": "RD-001",
+      "resolution": "Enforce strict --- opening and closing fences in frontmatter.cpp and cover with ASan unit tests (US-002).",
+      "severity": "High",
+      "status": "To Do",
+      "targetOKR": "OKR-02.1",
+      "title": "YAML ... closer breaks Word-Smith prose word counts"
+    },
+    {
+      "category": "Data Integrity",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-003",
+      "impact": "Real Word-Smith ws-structure.md (Bricked Up fixture) uses spaces in folder/file names and lists subfolder paths directly inside ### order: <folder> sections; naive immediate-child or whitespace-delimited parsing would drop order.",
+      "linkedInitiative": "RD-001",
+      "resolution": "Match by full vault-relative POSIX path preserving spaces verbatim, preserve start/end markers and untouched sections atomically, and test against the Bricked Up fixture (US-003).",
+      "severity": "High",
+      "status": "To Do",
+      "targetOKR": "OKR-02.1",
+      "title": "Vault-wide ws-structure.md contains spaces and nested order paths"
+    },
+    {
+      "category": "Hardware / Dual-Boot",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-004",
+      "impact": "Draftling stock partitions_xteink_x4_classic.csv places otadata at 0xd000 with 7.94 MiB slots, conflicting with CrossPoint/XType partitions_dual.csv (otadata at 0xE000, 6.25 MiB slots at 0x10000 and 0x650000).",
+      "linkedInitiative": "RD-004",
+      "resolution": "Adopt CrossPoint-compatible partition offsets and port XType direct BootRecord otadata slot switching (XType/src/Hw.cpp:2280-2398).",
+      "severity": "Critical",
+      "status": "To Do",
+      "targetOKR": "OKR-03.1",
+      "title": "Draftling partition table mismatches CrossPoint dual-boot offsets"
+    }
+  ],
+  "releases": [],
+  "roadmap": [
+    {
+      "backlogIds": [
+        "BL-001",
+        "BL-002",
+        "BL-003"
+      ],
+      "bedrock": [],
+      "column": "now",
+      "domain": "Obsidian Sync & Data",
+      "hypothesis": "Extending Draftling's existing git_odb.c nested-tree engine and adding isolated frontmatter.cpp and ws_structure.cpp modules will achieve 100% host-verified round-trip fidelity without touching the keystroke path.",
+      "id": "RD-001",
+      "outcome": "A lean Markdown-only PocketScribe core that parses/writes Word-Smith ws-structure.md and YAML frontmatter safely, caches outline metadata in .pocketscribe/index.json, and 3-way merges nested Obsidian folders over Git.",
+      "parentO": "OKR-02",
+      "priority": "Critical",
+      "problem": "Upstream Draftling only tracks flat .md/.fountain/.txt files, has no YAML frontmatter awareness, and cannot read or write Word-Smith's ws-structure.md order, targets, or flags.",
+      "scopes": [],
+      "storyIds": [
+        "US-001",
+        "US-002",
+        "US-003",
+        "US-004"
+      ],
+      "targetKR": "OKR-02.1",
+      "themes": [],
+      "title": "Seamless Obsidian Word-Smith Data Model & Nested Git Sync (Phase 1)"
+    },
+    {
+      "backlogIds": [],
+      "bedrock": [],
+      "column": "next",
+      "domain": "Pocket Writing UX",
+      "hypothesis": "Rendering the Project Homescreen, Modal Binder, and Scene Outliner directly from .pocketscribe/index.json inside isolated LVGL modules keeps navigation instant and avoids bloating editor_ui.cpp.",
+      "id": "RD-002",
+      "outcome": "Fast, keyboard-first Project Homescreen, Modal Binder (Alt+B), and Outliner (Alt+O) with instant Tab flipping between Binder and Outliner, verified on Linux/WASM simulators in 800x480 and 480x800.",
+      "parentO": "OKR-01",
+      "priority": "High",
+      "problem": "Writers on a 4.3-inch E-Ink screen need an uncluttered way to pick which Obsidian projects to sync, browse user-defined folders, view scene synopses, and reorder chapters without leaving the keyboard.",
+      "scopes": [
+        "Project Homescreen listing labeled Obsidian projects with selective sync toggle",
+        "Modal Folder/File Binder (Alt+B) mirroring user-defined folders at any depth",
+        "Scene Outliner (Alt+O) displaying Word-Smith order, frontmatter synopses, flags, targets, and Alt+Up/Down atomic reordering",
+        "Seamless Tab / Alt+B / Alt+O navigation between Binder and Outliner, verified in Linux/WASM simulators"
+      ],
+      "storyIds": [],
+      "targetKR": "OKR-01.2",
+      "themes": [],
+      "title": "Minimalist Project Homescreen, Folder Binder & Scene Outliner (Phase 2)"
+    },
+    {
+      "backlogIds": [],
+      "bedrock": [],
+      "column": "next",
+      "domain": "Pocket Writing UX",
+      "hypothesis": "Driving Draftling's existing s_panes[1] and 2-doc pool (EDITOR_MAX_DOCS=2) through an isolated inspector_ui.cpp module delivers Scrivener-style reference drafting with zero keystroke-path overhead.",
+      "id": "RD-003",
+      "outcome": "An optional secondary pane (50/50 via Ctrl+2 or 2/3:1/3 via Ctrl+3) that defaults to the active scene's YAML frontmatter and lets writers pin any research/character note via Alt+P quick picker with 0 ms typing-latency overhead.",
+      "parentO": "OKR-01",
+      "priority": "High",
+      "problem": "Drafting long-form prose on a pocket deck requires glancing at a scene's synopsis or consulting book/character research notes without losing typing flow or clicking fragile hyperlinks.",
+      "scopes": [
+        "Linked Frontmatter Inspector mode auto-following the active scene's YAML properties",
+        "Keyboard-only Pinned Reference mode (Alt+P quick file picker with recent files first, Ctrl+Tab pane focus switch)",
+        "Reuse Draftling's 50/50 and 2/3:1/3 split ratios along the screen's long edge, remembered per project",
+        "Verify 0 ms added typing latency when secondary pane is open"
+      ],
+      "storyIds": [],
+      "targetKR": "OKR-01.2",
+      "themes": [],
+      "title": "Split-Pane Frontmatter Inspector & Pinned Research Reference (Phase 3)"
+    },
+    {
+      "backlogIds": [
+        "BL-004"
+      ],
+      "bedrock": [],
+      "column": "next",
+      "domain": "Hardware & Firmware",
+      "hypothesis": "Aligning the partition table to CrossPoint's exact 6.25 MB layout, porting XType's direct BootRecord otadata switcher, and replacing the blank wipe in pre_sleep_autosave() will deliver a rock-solid daily driver.",
+      "id": "RD-004",
+      "outcome": "Verified Xteink X4 v2 firmware with <= 100 ms typing speed, safe one-click dual-boot switching with CrossPoint/CrossInk, and a zero-power white-background Sleep Stats Screen.",
+      "parentO": "OKR-03",
+      "priority": "Critical",
+      "problem": "Draftling's stock X4 Classic board header is untested on physical hardware, its partition table mismatches CrossPoint/XType dual-boot offsets, and its sleep path wipes the screen blank white instead of showing writing stats.",
+      "scopes": [
+        "Cross-check boards/xteink_x4_classic.h against XType's verified [env:x4c] pin map and benchmark windowed SPI speed (5 MHz vs 20 MHz)",
+        "Adopt CrossPoint-aligned partitions_dual.csv (otadata at 0xE000, 6.25 MB ota_0/ota_1) and port XType's direct BootRecord slot switcher",
+        "Replace pre_sleep_autosave() blank white wipe with the minimalist white-background Sleep Stats Screen pulling from .pocketscribe/index.json",
+        "Verify binary size via idf.py size and measure keystroke latency on physical X4 v2 hardware"
+      ],
+      "storyIds": [],
+      "targetKR": "OKR-03.1",
+      "themes": [],
+      "title": "Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen (Phase 4)"
+    }
+  ],
+  "stories": [
+    {
+      "criteria": [
+        {
+          "given": "the forked Draftling firmware workspace",
+          "scenario": "Clean Markdown-Only Build",
+          "then": "the Linux simulator and host unit tests compile with zero errors and only .md files are listed or synced",
+          "when": ".fountain, .txt, epub.cpp, book_image.cpp, and book_jpeg.c are removed from components/editor and git_sync is_doc()"
+        }
+      ],
+      "id": "US-001",
+      "initiativeId": "RD-001",
+      "persona": "Obsidian writer",
+      "soThat": "the firmware binary stays lean for the 6.25 MB dual-boot slot and the UI stays minimalist",
+      "status": "To Do",
+      "targetOKR": "OKR-02.1",
+      "title": "Markdown-Only Firmware Base & Legacy Format Removal",
+      "want": "PocketScribe to fork Draftling with .fountain, .txt, and the built-in EPUB reader cleanly removed"
+    },
+    {
+      "criteria": [
+        {
+          "given": "a Markdown scene starting with --- YAML frontmatter on line 1",
+          "scenario": "Prose Offset Hiding & Strict --- Fence",
+          "then": "the Prose Editor starts at body_offset below the closing ---, preserves unknown keys verbatim, deletes cleared keys instead of writing empty strings, and always closes with --- (never ...)",
+          "when": "frontmatter.cpp parses and writes back an edited synopsis property"
+        }
+      ],
+      "id": "US-002",
+      "initiativeId": "RD-001",
+      "persona": "Word-Smith outliner",
+      "soThat": "I draft clean prose without ever breaking Word-Smith word counts",
+      "status": "To Do",
+      "targetOKR": "OKR-02.1",
+      "title": "YAML Frontmatter Splitter & Word-Smith Safe Writer",
+      "want": "PocketScribe to parse and update YAML frontmatter (synopsis, tags, custom properties) while hiding the frontmatter block in the Prose Editor"
+    },
+    {
+      "criteria": [
+        {
+          "given": "the real Bricked Up ws-structure.md fixture containing spaces in paths, nested paths under ### order: Bricked Up, ### columns: user, and ### goals: notes",
+          "scenario": "Real-World Bricked Up Fixture Round-Trip",
+          "then": "both wordsmith:structure start/end markers and all untouched sections are preserved verbatim, no empty sections are emitted, and .pocketscribe/index.json updates only modified entries under ASan host tests",
+          "when": "ws_structure.cpp parses, reorders a scene, and writes back atomically"
+        }
+      ],
+      "id": "US-003",
+      "initiativeId": "RD-001",
+      "persona": "Word-Smith writer",
+      "soThat": "opening the Binder or Outliner is instant without freezing the ESP32",
+      "status": "To Do",
+      "targetOKR": "OKR-02.1",
+      "title": "Word-Smith Structure Parser & Instant Index Cache",
+      "want": "PocketScribe to parse ws-structure.md (order, targets, flags, custom columns) and maintain .pocketscribe/index.json"
+    },
+    {
+      "criteria": [
+        {
+          "given": "two simulated devices sharing a bare Git repo with nested folders and spaces in filenames (e.g. Bricked Up/Manuscript/Test 2.md)",
+          "scenario": "Two-Device Nested Folder 3-Way Merge",
+          "then": "the ASan host test passes with both changes cleanly merged and .pocketscribe/ ignored",
+          "when": "Device A edits Test 2.md and Device B edits Research/Timeline.md and both sync via git_sync"
+        }
+      ],
+      "id": "US-004",
+      "initiativeId": "RD-001",
+      "persona": "Obsidian writer",
+      "soThat": "my X4 syncs 1:1 with Obsidian Git and GitHub",
+      "status": "To Do",
+      "targetOKR": "OKR-02.1",
+      "title": "Recursive Nested-Folder Git Sync & 3-Way Merge",
+      "want": "PocketScribe's git_sync engine to recursively scan, commit, pull, and 3-way merge subdirectories"
+    }
+  ],
+  "strategy": [
+    {
+      "bet": "Bet 1: Zero-Friction Pocket Drafting",
+      "id": "OKR-01",
+      "krs": [
+        {
+          "baseline": "Unmeasured Draftling baseline",
+          "current": "Quick driver verified in upstream",
+          "decision": "Continue",
+          "guardrail": "Zero background work (word counts, SD writes, frontmatter parsing) on the keystroke path",
+          "id": "OKR-01.1",
+          "linkedInitiative": "RD-004",
+          "metric": "keystroke-to-glass E-Ink typing latency",
+          "score": 0.25,
+          "target": "<= 100 ms (XType parity)",
+          "verb": "Achieve"
+        },
+        {
+          "baseline": "0 views",
+          "current": "Architecture locked",
+          "decision": "Continue",
+          "guardrail": "0 ms added typing latency when secondary pane is open",
+          "id": "OKR-01.2",
+          "linkedInitiative": "RD-002, RD-003",
+          "metric": "keyboard-driven Binder, Outliner, and 2-pane Reference workflow",
+          "score": 0.15,
+          "target": "100% core views verified",
+          "verb": "Deliver"
+        }
+      ],
+      "score": 0.2,
+      "title": "Deliver instant, distraction-free pocket drafting and outlining on the Xteink X4",
+      "type": "Committed"
+    },
+    {
+      "bet": "Bet 2: Obsidian & Word-Smith Native Continuity",
+      "id": "OKR-02",
+      "krs": [
+        {
+          "baseline": "0% (flat-only sync)",
+          "current": "Audits complete, ready for Phase 1",
+          "decision": "Continue",
+          "guardrail": "Zero corrupted ws-structure.md markers or broken frontmatter word counts (--- fence only)",
+          "id": "OKR-02.1",
+          "linkedInitiative": "RD-001",
+          "metric": "lossless round-trip sync of nested Obsidian Markdown folders, YAML frontmatter, and ws-structure.md",
+          "score": 0.15,
+          "target": "100% host-verified 3-way merge",
+          "verb": "Achieve"
+        }
+      ],
+      "score": 0.15,
+      "title": "Establish seamless two-way continuity between Obsidian Word-Smith and the Xteink X4",
+      "type": "Committed"
+    },
+    {
+      "bet": "Bet 3: Dual-Purpose Hardware Freedom",
+      "id": "OKR-03",
+      "krs": [
+        {
+          "baseline": "0%",
+          "current": "Partition mismatch identified & spec'd",
+          "decision": "Continue",
+          "guardrail": "Firmware binary stays safely under the 6.25 MB ota_1 slot budget with zero rollback loops",
+          "id": "OKR-03.1",
+          "linkedInitiative": "RD-004",
+          "metric": "reliable dual-boot slot switching alongside CrossPoint/CrossInk and deep-sleep stats screen",
+          "score": 0.1,
+          "target": "100% verified on X4 v2 hardware",
+          "verb": "Deliver"
+        }
+      ],
+      "score": 0.1,
+      "title": "Provide effortless dual-boot hardware switching and zero-power sleep visibility",
+      "type": "Committed"
+    }
+  ],
+  "strategyMeta": {
+    "bets": [
+      {
+        "desc": "Sub-100 ms E-Ink typing speed and minimalist Scrivener-style outlining on the Xteink X4 v2 without visual clutter.",
+        "focus": "Zero-Friction Pocket Drafting",
+        "id": "Bet 1"
+      },
+      {
+        "desc": "Lossless 2-way GitHub/iCloud sync of nested Markdown folders, YAML frontmatter, and ws-structure.md with zero proprietary formats.",
+        "focus": "Obsidian & Word-Smith Native Continuity",
+        "id": "Bet 2"
+      },
+      {
+        "desc": "Clean dual-boot alongside CrossPoint/CrossInk in 6.25 MB OTA slots and a zero-power writing stats screen in deep sleep.",
+        "focus": "Dual-Purpose Hardware Freedom",
+        "id": "Bet 3"
+      }
+    ],
+    "northStar": "A pocket-sized, distraction-free E-Ink writerdeck on the Xteink X4 v2 with XType-class typing speed that stays 100% native to Obsidian + Word-Smith and dual-boots cleanly alongside CrossPoint/CrossInk."
+  }
+}

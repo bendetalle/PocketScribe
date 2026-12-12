@@ -1,0 +1,10 @@
+#!/usr/bin/env sh
+# Automated Story Verification Hook (RD-007 / US-005)
+# Validates that commit messages cite active US-XXX stories in NOW
+
+SCRIPT_DIR="$(dirname "$0")/../scripts"
+if [ -f "$SCRIPT_DIR/verify-story.cjs" ]; then
+  node "$SCRIPT_DIR/verify-story.cjs" "$1"
+elif [ -f "$SCRIPT_DIR/verify-story.js" ]; then
+  node "$SCRIPT_DIR/verify-story.js" "$1"
+fi
