@@ -4,6 +4,14 @@
 
 ---
 
+## `v0.5.8` — Help Page Action-First Format (`RD-005`)
+- **Date:** 2026-12-12
+- **Commit:** `HEAD` *(Phase 5 Help formatting release)*
+- **Initiative:** `RD-005` (`OKR-01.2`)
+- **Stories:** `US-020`
+- **Highlights:**
+  - Updated `build_help_text()` in `editor_ui.cpp` to list **Action → Key** (e.g., `Files (upload / download)    F9`) with one action per line instead of batched shortcuts. LVGL 9.6 WASM build `5393d9eb9034` passing.
+
 ## `v0.5.7` — PocketScribe-Native Help Page (`RD-005`)
 - **Date:** 2026-12-12
 - **Commit:** `HEAD` *(Phase 5 Help page release)*
