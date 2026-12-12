@@ -69,6 +69,15 @@
     - **When** the user presses `N` (New file) or `F` (New folder), types a valid name, and presses `Enter`
     - **Then** `N` creates a `.md` file with strict `---` YAML frontmatter inside the target folder (or project root), `F` creates the subdirectory, the Binder reloads with the new item selected, and path-traversal names (`/`, `\`, `.`, `..`) are rejected safely.
 
+### `US-022` — Binder Move File to Folder (`M`)
+- **Initiative:** `RD-005` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer organizing scenes and notes in the Folder Binder (`Alt+B`), I want an `M` (Move file) shortcut that lets me pick any destination folder (including Project Root) and move the selected `.md` file atomically, so that I can reorganize my vault directly on the X4.
+- **Acceptance Criteria:**
+  - **Scenario 1: Move Selected `.md` File to Chosen Destination Folder**
+    - **Given** a `.md` file is selected in the Folder Binder
+    - **When** the user presses `M`, picks a destination folder (`(Project Root)` or any project subdirectory), and presses `Enter`
+    - **Then** the file is moved via `rename()` without clobbering existing files, `.pocketscribe/index.json` updates its key atomically, and the Binder reloads with the moved file selected in its new folder.
+
 ---
 
 ## ✅ Completed User Stories (`DONE` — `RD-004`)

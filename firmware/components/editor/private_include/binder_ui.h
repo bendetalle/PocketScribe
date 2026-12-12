@@ -72,6 +72,14 @@ public:
     bool create_file(const std::string &title);
     bool create_folder(const std::string &name);
 
+    /* List all destination folders in tree order ("" = project root first). */
+    std::vector<std::string> list_folders() const;
+
+    /* Move the currently selected .md file into dest_folder_rel ("" = root)
+     * and select it. Returns false if no file selected, target exists, or
+     * rename fails. */
+    bool move_selected_file(const std::string &dest_folder_rel);
+
     /* Responsive E-Ink line formatting (landscape ~58 cols, portrait ~34 cols). */
     std::string format_header(int cols) const;
     std::string format_row(size_t idx, int cols) const;

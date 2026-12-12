@@ -456,9 +456,9 @@ std::string BinderModel::format_row(size_t idx, int cols) const
 std::string BinderModel::format_footer(int cols)
 {
     if (cols >= 46) {
-        return "[Ent] Open  [L/R] Fold  [N] File  [F] Dir  [Tab] Outliner  [Esc] Home";
+        return "[Ent] Open  [N] File  [F] Dir  [M] Move  [Tab] Outliner  [Esc] Home";
     }
-    return "[Ent] Open [N] File [F] Dir [Tab] Out";
+    return "[Ent] Open [N/F] New [M] Move [Tab] Out";
 }
 
 static bool valid_single_segment_name(const std::string &name)
@@ -520,6 +520,77 @@ bool BinderModel::create_folder(const std::string &name)
     if (!target_dir.empty()) expanded_.insert(target_dir);
     load(project_root_, project_name_, "");
     select_path(rel);
+    return true;
+}
+
+static void collect_dirs_rec(const std::string &abs_dir,
+                             const std::string &rel_dir,
+                             std::vector<std::string> &out)
+{
+    DIR *dp = opendir(abs_dir.c_str());
+    if (!dp) return;
+    std::vector<std::string> subdirs;
+    struct dirent *ent;
+    while ((ent = readdir(dp)) != nullptr) {
+        if (ent->d_name[0] == '.') continue;
+        std::string name(ent->d_name);
+        std::string abs_child = abs_dir + "/" + name;
+        struct stat st{};
+        if (stat(abs_child.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
+            subdirs.push_back(name);
+        }
+    }
+    closedir(dp);
+    std::sort(subdirs.begin(), subdirs.end(), [](const std::string &a, const std::string &b) {
+        return strcasecmp(a.c_str(), b.c_str()) < 0;
+    });
+    for (const std::string &sub : subdirs) {
+        std::string rel_child = rel_dir.empty() ? sub : (rel_dir + "/" + sub);
+        out.push_back(rel_child);
+        collect_dirs_rec(abs_dir + "/" + sub, rel_child, out);
+    }
+}
+
+std::vector<std::string> BinderModel::list_folders() const
+{
+    std::vector<std::string> out;
+    out.push_back(""); /* Project root */
+    if (!project_root_.empty()) {
+        collect_dirs_rec(project_root_, "", out);
+    }
+    return out;
+}
+
+bool BinderModel::move_selected_file(const std::string &dest_folder_rel)
+{
+    const BinderRow *sel = selected();
+    if (!sel || sel->is_dir || project_root_.empty()) return false;
+    if (dest_folder_rel == sel->parent_folder) return false;
+    if (!dest_folder_rel.empty() &&
+        (dest_folder_rel.find("..") != std::string::npos || dest_folder_rel[0] == '/')) {
+        return false;
+    }
+
+    size_t slash = sel->rel_path.rfind('/');
+    std::string fname = (slash == std::string::npos) ? sel->rel_path : sel->rel_path.substr(slash + 1);
+    std::string new_rel = dest_folder_rel.empty() ? fname : (dest_folder_rel + "/" + fname);
+    std::string old_abs = project_root_ + "/" + sel->rel_path;
+    std::string new_abs = project_root_ + "/" + new_rel;
+
+    if (file_exists_stat(new_abs)) return false;
+    if (rename(old_abs.c_str(), new_abs.c_str()) != 0) return false;
+
+    auto it = index_.entries.find(sel->rel_path);
+    if (it != index_.entries.end()) {
+        IndexEntry entry = it->second;
+        index_.entries.erase(it);
+        index_.entries[new_rel] = entry;
+        index_save(project_root_, index_);
+    }
+
+    if (!dest_folder_rel.empty()) expanded_.insert(dest_folder_rel);
+    load(project_root_, project_name_, new_rel);
+    select_path(new_rel);
     return true;
 }
 

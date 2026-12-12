@@ -35,6 +35,8 @@ void NavController::open_homescreen(const std::string &sd_root,
     creating_scene_         = false;
     creating_binder_file_   = false;
     creating_binder_folder_ = false;
+    moving_binder_file_     = false;
+    move_targets_.clear();
     from_homescreen_  = false;
     outliner_new_row_ = false;
     sd_root_ = sd_root;
@@ -53,6 +55,8 @@ void NavController::open_binder(const std::string &project_root,
     creating_scene_         = false;
     creating_binder_file_   = false;
     creating_binder_folder_ = false;
+    moving_binder_file_     = false;
+    move_targets_.clear();
     outliner_new_row_ = false;
     if (mode_ != NavMode::Homescreen) {
         from_homescreen_ = false;
@@ -95,6 +99,8 @@ void NavController::close()
     creating_scene_         = false;
     creating_binder_file_   = false;
     creating_binder_folder_ = false;
+    moving_binder_file_     = false;
+    move_targets_.clear();
     home_new_row_     = false;
     outliner_new_row_ = false;
     from_homescreen_  = false;
@@ -135,6 +141,7 @@ NavResult NavController::handle_key(const NavKey &key)
 {
     if (mode_ == NavMode::None) return NavResult{NavAction::None, "", "", ""};
     if (editing_synopsis_) return handle_synopsis_edit_key(key);
+    if (moving_binder_file_) return handle_move_file_key(key);
     if (creating_project_ || creating_scene_ ||
         creating_binder_file_ || creating_binder_folder_) {
         return handle_name_create_key(key);
@@ -264,6 +271,16 @@ NavResult NavController::handle_binder_key(const NavKey &key)
         creating_binder_folder_ = true;
         name_draft_.clear();
         return NavResult{NavAction::Redraw, "", "", ""};
+    }
+    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
+        (key.ch == 'm' || key.ch == 'M')) {
+        if (const BinderRow *sel = binder_.selected(); sel && !sel->is_dir) {
+            move_targets_ = binder_.list_folders();
+            move_cursor_ = 0;
+            moving_binder_file_ = true;
+            return NavResult{NavAction::Redraw, "", "", ""};
+        }
+        return NavResult{NavAction::None, "", "", ""};
     }
     if (key.code == NavKeyCode::Enter) {
         std::string rel_file;
@@ -454,6 +471,32 @@ NavResult NavController::handle_name_create_key(const NavKey &key)
     return NavResult{NavAction::None, "", "", ""};
 }
 
+NavResult NavController::handle_move_file_key(const NavKey &key)
+{
+    if (key.code == NavKeyCode::Escape) {
+        moving_binder_file_ = false;
+        move_targets_.clear();
+        return NavResult{NavAction::Redraw, "", "", ""};
+    }
+    if (key.code == NavKeyCode::Up) {
+        if (move_cursor_ > 0) move_cursor_--;
+        return NavResult{NavAction::Redraw, "", "", ""};
+    }
+    if (key.code == NavKeyCode::Down) {
+        if (move_cursor_ + 1 < move_targets_.size()) move_cursor_++;
+        return NavResult{NavAction::Redraw, "", "", ""};
+    }
+    if (key.code == NavKeyCode::Enter) {
+        if (move_cursor_ < move_targets_.size()) {
+            binder_.move_selected_file(move_targets_[move_cursor_]);
+        }
+        moving_binder_file_ = false;
+        move_targets_.clear();
+        return NavResult{NavAction::Redraw, "", "", ""};
+    }
+    return NavResult{NavAction::None, "", "", ""};
+}
+
 NavScreenBuffer NavController::render(int width_px, int height_px) const
 {
     NavScreenBuffer buf;
@@ -486,6 +529,16 @@ NavScreenBuffer NavController::render(int width_px, int height_px) const
 
     if (mode_ == NavMode::Binder) {
         buf.header = binder_.format_header(buf.cols);
+        if (moving_binder_file_) {
+            buf.footer = "[Up/Dn] Folder  [Enter] Move Here  [Esc] Cancel";
+            for (size_t i = 0; i < move_targets_.size(); i++) {
+                std::string lbl = move_targets_[i].empty()
+                                      ? "(Project Root)"
+                                      : (move_targets_[i] + "/");
+                buf.body.push_back(std::string(i == move_cursor_ ? "> " : "  ") + lbl);
+            }
+            return buf;
+        }
         if (creating_binder_file_ || creating_binder_folder_) {
             buf.footer = creating_binder_folder_
                              ? "[Enter] Create Folder  [Esc] Cancel"
@@ -619,7 +672,7 @@ static void on_card_click(lv_event_t *e)
         }
         dispatch_nav_key({pocketscribe::NavKeyCode::Enter, 0, false, false});
     } else if (s_nav.mode() == pocketscribe::NavMode::Binder) {
-        int delta = (int)idx - (int)s_nav.binder().cursor();
+        int delta = (int)idx - (int)(s_nav.moving_binder_file() ? s_nav.move_cursor() : s_nav.binder().cursor());
         while (delta < 0) {
             s_nav.handle_key({pocketscribe::NavKeyCode::Up, 0, false, false});
             delta++;
@@ -930,6 +983,48 @@ static void paint_overlay(void)
         lv_label_set_text(nl, "+ New project");
         lv_obj_set_style_text_color(nl, lv_color_black(), 0);
         lv_obj_align(nl, LV_ALIGN_LEFT_MID, 12, 0);
+    } else if (s_nav.mode() == pocketscribe::NavMode::Binder && s_nav.moving_binder_file()) {
+        const auto &targets = s_nav.move_targets();
+        const pocketscribe::BinderRow *sel_row = s_nav.binder().selected();
+        std::string title = sel_row ? ("Move \"" + sel_row->name + "\" to:") : "Move file to:";
+        lv_obj_t *tl = lv_label_create(body);
+        lv_label_set_text(tl, title.c_str());
+        lv_obj_set_style_text_color(tl, lv_color_black(), 0);
+        lv_obj_set_pos(tl, 4, 2);
+
+        const int row_h = 24;
+        int max_rows = std::max(1, (body_h - 34) / row_h);
+        size_t start = (s_nav.move_cursor() >= (size_t)max_rows)
+                           ? (s_nav.move_cursor() - (size_t)max_rows + 1)
+                           : 0;
+        size_t end = std::min(targets.size(), start + (size_t)max_rows);
+        int y = 26;
+        for (size_t i = start; i < end; i++) {
+            bool sel = (i == s_nav.move_cursor());
+            lv_obj_t *row_obj = make_1bit_box(body, 0, y, inner_w, row_h);
+            lv_obj_add_flag(row_obj, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_add_event_cb(row_obj, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)i);
+            lv_obj_set_style_border_width(row_obj, 1, 0);
+            lv_obj_set_style_border_color(row_obj, lv_color_black(), 0);
+            lv_border_side_t sides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
+            if (i == start) sides = (lv_border_side_t)(sides | LV_BORDER_SIDE_TOP);
+            lv_obj_set_style_border_side(row_obj, sides, 0);
+            if (sel) add_left_selection_bar(row_obj, row_h);
+
+            std::string lbl_txt = targets[i].empty()
+                                      ? "(Project Root)"
+                                      : (targets[i] + "/");
+            if (sel_row && targets[i] == sel_row->parent_folder) {
+                lbl_txt += "  (current)";
+            }
+            lv_obj_t *ll = lv_label_create(row_obj);
+            lv_label_set_text(ll, lbl_txt.c_str());
+            lv_label_set_long_mode(ll, LV_LABEL_LONG_CLIP);
+            lv_obj_set_width(ll, inner_w - 20);
+            lv_obj_set_style_text_color(ll, lv_color_black(), 0);
+            lv_obj_align(ll, LV_ALIGN_LEFT_MID, 12, 0);
+            y += row_h;
+        }
     } else if (s_nav.mode() == pocketscribe::NavMode::Binder) {
         const auto &rows = s_nav.binder().rows();
         if (rows.empty()) {

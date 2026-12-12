@@ -215,6 +215,32 @@ static void test_us021_binder_create_file_and_folder(const std::string &sd_root)
     CHECK(!bm.create_folder("a/b"));
 }
 
+static void test_us022_binder_move_file(const std::string &sd_root)
+{
+    std::string proj = sd_root + "/Novel_One";
+    NavController nav;
+    nav.set_has_active_editor(false);
+    nav.open_binder(proj, "Novel_One", "Manuscript/Research/Characters.md");
+    CHECK(nav.mode() == NavMode::Binder);
+    CHECK(nav.binder().selected() != nullptr);
+    CHECK(nav.binder().selected()->rel_path == "Manuscript/Research/Characters.md");
+
+    /* Press M -> opens move picker -> move to (Project Root) (index 0) -> Enter. */
+    NavResult r = nav.handle_key(NavKey{NavKeyCode::Char, 'm', false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(nav.moving_binder_file());
+    CHECK(!nav.move_targets().empty());
+    CHECK(nav.move_targets()[0].empty());
+
+    r = nav.handle_key(NavKey{NavKeyCode::Enter, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(!nav.moving_binder_file());
+    CHECK(nav.binder().selected() != nullptr);
+    CHECK(nav.binder().selected()->rel_path == "Characters.md");
+    std::string moved = read_text(proj + "/Characters.md");
+    CHECK(moved.find("---\ntitle: Characters\n---\n") == 0);
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/pocketscribe_phase5.XXXXXX";
@@ -224,6 +250,7 @@ int main(void)
     test_us017_cold_boot_and_esc_routing(sd_root);
     test_us018_us019_cards_binder_outliner_and_new_scene(sd_root);
     test_us021_binder_create_file_and_folder(sd_root);
+    test_us022_binder_move_file(sd_root);
 
     std::string cmd = "rm -rf '" + sd_root + "'";
     assert(system(cmd.c_str()) == 0);
