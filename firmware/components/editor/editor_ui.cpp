@@ -554,6 +554,17 @@ static const color_theme_t COLOR_THEMES[] = {
     { "White on black",       0xFFFFFF, 0x000000 },
     { "Black on white",       0x000000, 0xFFFFFF },
 };
+#elif defined(CONFIG_DRAFTLING_MODEL_WEB)
+static const color_theme_t COLOR_THEMES[] = {
+    /* PocketScribe web simulator defaults to E-Ink paper (black on white)
+     * to match the Xteink X4 v2 display and PocketScribe overlays. */
+    { "Black on white",       0x000000, 0xFFFFFF },
+    { "Green on black",       0x00FF00, 0x000000 },
+    { "Amber on dark-red",    0xCC6600, 0x400000 },
+    { "Amber on black",       0xCC6600, 0x000000 },
+    { "White on black",       0xFFFFFF, 0x000000 },
+    { "Black on beige",       0x000000, 0xDAA06D },
+};
 #else
 static const color_theme_t COLOR_THEMES[] = {
     /* Color themes that look nice to the eye on most LCD panels.  */
