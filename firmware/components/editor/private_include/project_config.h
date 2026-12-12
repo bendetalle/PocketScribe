@@ -73,6 +73,10 @@ public:
      * .pocketscribe/config.json. Returns true if toggled & saved. */
     bool toggle_selected_sync();
 
+    /* Create a new Obsidian project folder under sd_root with default
+     * .pocketscribe/config.json. Returns true on success. */
+    static bool create_project(const std::string &sd_root, const std::string &name);
+
     /* Format a single homescreen row for an E-Ink display of `cols` characters
      * (landscape ~58 cols, portrait ~34 cols). */
     static std::string format_row(const HomeProjectRow &row, bool selected, int cols);

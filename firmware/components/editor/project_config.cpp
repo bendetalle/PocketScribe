@@ -398,6 +398,27 @@ bool HomeScreenModel::toggle_selected_sync()
     return true;
 }
 
+bool HomeScreenModel::create_project(const std::string &sd_root, const std::string &name)
+{
+    if (sd_root.empty() || name.empty()) return false;
+    if (name == "." || name == "..") return false;
+    if (name.find('/') != std::string::npos || name.find('\\') != std::string::npos) {
+        return false;
+    }
+    std::string proj_dir = sd_root + "/" + name;
+    struct stat st{};
+    if (stat(proj_dir.c_str(), &st) == 0) {
+        return false; /* already exists */
+    }
+    if (mkdir(proj_dir.c_str(), 0755) != 0) {
+        return false;
+    }
+    ProjectConfig cfg;
+    cfg.sync_enabled = true;
+    cfg.label = name;
+    return project_config_save(proj_dir, cfg);
+}
+
 std::string HomeScreenModel::format_row(const HomeProjectRow &row, bool selected, int cols)
 {
     if (cols < 24) cols = 24;
@@ -438,7 +459,7 @@ std::string HomeScreenModel::format_header(size_t project_count, int cols)
     char right[32];
     snprintf(right, sizeof(right), "[%zu %s]",
              project_count, project_count == 1 ? "project" : "projects");
-    std::string left = (cols >= 46) ? "POCKETSCRIBE: Projects" : "PROJECTS";
+    std::string left = (cols >= 46) ? "POCKETSCRIBE > Projects" : "PROJECTS";
     int pad = cols - (int)left.size() - (int)strlen(right);
     if (pad < 1) pad = 1;
     return left + std::string((size_t)pad, ' ') + right;
@@ -447,9 +468,9 @@ std::string HomeScreenModel::format_header(size_t project_count, int cols)
 std::string HomeScreenModel::format_footer(int cols)
 {
     if (cols >= 46) {
-        return "[Enter] Open  [Space/S] Sync  [Alt+B] Binder  [Esc] Close";
+        return "[Ent] Binder  [Space/S] Sync  [N] New  [F1] Menu";
     }
-    return "[Ent] Open [S] Sync [Esc] Close";
+    return "[Ent] Bind [S] Sync [N] New";
 }
 
 } /* namespace pocketscribe */

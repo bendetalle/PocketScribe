@@ -4,6 +4,18 @@
 
 ---
 
+## `v0.5.0` — Phase 5: X4-Native E-Ink Homescreen, Card UI & Guided User Flows (`RD-005`)
+- **Date:** 2026-12-12
+- **Commit:** `HEAD` *(Phase 5 release commit)*
+- **Initiative:** `RD-005` (`OKR-01.2`)
+- **Stories Delivered:** `US-017`, `US-018`, `US-019`, `US-020`
+- **Highlights:**
+  - **Default Cold-Boot & `Esc` Routing (`US-017`):** Cold boot (when not restoring a sleep session) and single-pane `Esc` land directly on PocketScribe's Project Homescreen (`pocketscribe_nav.cpp` / `editor_ui.cpp`) instead of Draftling's legacy flat file browser; `Enter` on a project card opens the Folder Binder, `Esc` from Binder returns to Homescreen, and wake from sleep still resumes directly into the Prose Editor.
+  - **Tight Zero-Gap XType-Inspired Card Grammar (`US-018`):** Project Homescreen and Scene Outliner (`Alt+O`) render as shared-border (`0 px` vertical gap) 1-bit cards with a `5 px` solid black left selection bar, `+ New project` / `+ New scene` action rows, and word/target/sync metadata.
+  - **Distinct Binder vs. Outliner Visual Density (`US-019`):** Folder Binder (`Alt+B`) renders compact 1-line tree rows (`22 px` height, `▾`/`▸` chevrons, indent, flag, rolled-up word counts) vs. Scene Outliner's 2-line story cards (`46 px` height, title, `[DRAFT]`/`[REVISE]`/`[DONE]` badge, `words/target`, synopsis quote), with `[Tab: Outliner]` / `[Tab: Binder]` cues in both headers.
+  - **X4 Button Rail & Unified Chrome (`US-020`):** Right-hand `▲ ▼ ✓ ↩` clickable button rail (`LV_SYMBOL_UP`/`DOWN`/`OK`/`LEFT`) rendered on `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC` and `CONFIG_DRAFTLING_MODEL_WEB` across Homescreen, Binder, Outliner, and Split-Pane Inspector (`inspector_ui.cpp`), with consistent top breadcrumb headers and bottom shortcut footers.
+  - **Verification:** Zero changes to `editor.cpp` (0 ms typing overhead), all 9 ASan/UBSan host test suites passing (`phase5_test` 42 checks), LVGL 9.6 WebAssembly simulator (`web_client/dist/draftling.wasm`) built and visually verified in browser with zero console errors, and Context-Free Adversarial Subagent Audit `PASS`.
+
 ## `v0.4.1` — WebAssembly Simulator Black-on-White E-Ink Theme Default (`RD-004`)
 - **Date:** 2026-12-12
 - **Commit:** `eec0ccf`

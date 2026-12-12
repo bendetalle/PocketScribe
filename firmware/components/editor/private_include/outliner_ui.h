@@ -59,6 +59,10 @@ public:
      * strict `---` fences and update .pocketscribe/index.json incrementally. */
     bool set_selected_synopsis(const std::string &new_synopsis);
 
+    /* Create a new .md scene in folder_rel_path with strict --- YAML
+     * frontmatter and select it. Returns true on success. */
+    bool create_scene(const std::string &title);
+
     /* Atomically flush pending ws-structure.md and .pocketscribe/index.json
      * changes on Outliner close. Returns true on success (or nothing dirty). */
     bool flush();

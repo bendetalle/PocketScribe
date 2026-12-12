@@ -1127,31 +1127,95 @@ static void paint_inspector_panel(lv_obj_t *pane1_cont, int w, int h, bool focus
         lv_obj_set_style_bg_opa(s_insp_panel, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(s_insp_panel, 0, 0);
         lv_obj_set_style_radius(s_insp_panel, 0, 0);
-        lv_obj_set_style_pad_all(s_insp_panel, 8, 0);
+        lv_obj_set_style_pad_all(s_insp_panel, 0, 0);
         lv_obj_clear_flag(s_insp_panel, LV_OBJ_FLAG_SCROLLABLE);
-
-        s_insp_header = lv_label_create(s_insp_panel);
-        lv_obj_set_style_text_color(s_insp_header, lv_color_black(), 0);
-        lv_obj_align(s_insp_header, LV_ALIGN_TOP_LEFT, 0, 0);
-
-        s_insp_body = lv_label_create(s_insp_panel);
-        lv_obj_set_style_text_color(s_insp_body, lv_color_black(), 0);
-        lv_obj_align(s_insp_body, LV_ALIGN_TOP_LEFT, 0, 24);
-
-        s_insp_footer = lv_label_create(s_insp_panel);
-        lv_obj_set_style_text_color(s_insp_footer, lv_color_black(), 0);
-        lv_obj_align(s_insp_footer, LV_ALIGN_BOTTOM_LEFT, 0, 0);
     }
 
     lv_obj_set_pos(s_insp_panel, 0, 0);
     lv_obj_set_size(s_insp_panel, w, h);
-    int inner_w = (w > 16) ? (w - 16) : w;
+    lv_obj_clean(s_insp_panel);
+    s_insp_header = nullptr;
+    s_insp_body   = nullptr;
+    s_insp_footer = nullptr;
+
+#if defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC) || defined(CONFIG_DRAFTLING_MODEL_WEB)
+    const int rail_w = (w >= 120) ? 24 : 0;
+#else
+    const int rail_w = 0;
+#endif
+    const int content_w = w - rail_w;
+    const int inner_w = (content_w > 16) ? (content_w - 16) : content_w;
+
+    if (rail_w > 0) {
+        lv_obj_t *rail = lv_obj_create(s_insp_panel);
+        lv_obj_set_pos(rail, content_w, 0);
+        lv_obj_set_size(rail, rail_w, h);
+        lv_obj_set_style_bg_color(rail, lv_color_white(), 0);
+        lv_obj_set_style_bg_opa(rail, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_width(rail, 1, 0);
+        lv_obj_set_style_border_color(rail, lv_color_black(), 0);
+        lv_obj_set_style_border_side(rail, LV_BORDER_SIDE_LEFT, 0);
+        lv_obj_set_style_radius(rail, 0, 0);
+        lv_obj_set_style_pad_all(rail, 0, 0);
+        lv_obj_clear_flag(rail, LV_OBJ_FLAG_SCROLLABLE);
+
+        static const char *const syms[4] = {
+            LV_SYMBOL_UP, LV_SYMBOL_DOWN, LV_SYMBOL_OK, LV_SYMBOL_LEFT
+        };
+        int cell_h = h / 4;
+        for (int i = 0; i < 4; i++) {
+            lv_obj_t *cell = lv_obj_create(rail);
+            lv_obj_set_pos(cell, 1, i * cell_h);
+            lv_obj_set_size(cell, rail_w - 1, cell_h);
+            lv_obj_set_style_bg_color(cell, lv_color_white(), 0);
+            lv_obj_set_style_bg_opa(cell, LV_OPA_COVER, 0);
+            lv_obj_set_style_border_width(cell, i > 0 ? 1 : 0, 0);
+            lv_obj_set_style_border_color(cell, lv_color_black(), 0);
+            lv_obj_set_style_border_side(cell, LV_BORDER_SIDE_TOP, 0);
+            lv_obj_set_style_radius(cell, 0, 0);
+            lv_obj_set_style_pad_all(cell, 0, 0);
+            lv_obj_clear_flag(cell, LV_OBJ_FLAG_SCROLLABLE);
+
+            lv_obj_t *lbl = lv_label_create(cell);
+            lv_label_set_text(lbl, syms[i]);
+            lv_obj_set_style_text_color(lbl, lv_color_black(), 0);
+            lv_obj_center(lbl);
+        }
+    }
+
+    s_insp_header = lv_label_create(s_insp_panel);
+    lv_obj_set_style_text_color(s_insp_header, lv_color_black(), 0);
     lv_obj_set_width(s_insp_header, inner_w);
+    lv_obj_set_pos(s_insp_header, 8, 4);
+
+    lv_obj_t *hdr_rule = lv_obj_create(s_insp_panel);
+    lv_obj_set_pos(hdr_rule, 0, 22);
+    lv_obj_set_size(hdr_rule, content_w, 1);
+    lv_obj_set_style_bg_color(hdr_rule, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(hdr_rule, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(hdr_rule, 0, 0);
+    lv_obj_set_style_radius(hdr_rule, 0, 0);
+
+    s_insp_body = lv_label_create(s_insp_panel);
+    lv_obj_set_style_text_color(s_insp_body, lv_color_black(), 0);
     lv_obj_set_width(s_insp_body, inner_w);
+    lv_obj_set_pos(s_insp_body, 8, 28);
+
+    lv_obj_t *ftr_rule = lv_obj_create(s_insp_panel);
+    lv_obj_set_pos(ftr_rule, 0, h - 22);
+    lv_obj_set_size(ftr_rule, content_w, 1);
+    lv_obj_set_style_bg_color(ftr_rule, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(ftr_rule, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(ftr_rule, 0, 0);
+    lv_obj_set_style_radius(ftr_rule, 0, 0);
+
+    s_insp_footer = lv_label_create(s_insp_panel);
+    lv_obj_set_style_text_color(s_insp_footer, lv_color_black(), 0);
     lv_obj_set_width(s_insp_footer, inner_w);
+    lv_obj_set_pos(s_insp_footer, 8, h - 18);
 
     pocketscribe::InspectorScreenBuffer screen =
-        s_insp_ctrl.inspector().render(w, h, focused);
+        s_insp_ctrl.inspector().render(content_w, h, focused);
 
     lv_label_set_text(s_insp_header, screen.header.c_str());
     std::string body_text;

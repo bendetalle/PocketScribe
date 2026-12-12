@@ -75,7 +75,15 @@ public:
     NavMode mode() const { return mode_; }
     bool    is_open() const { return mode_ != NavMode::None; }
     bool    editing_synopsis() const { return editing_synopsis_; }
+    bool    creating_project() const { return creating_project_; }
+    bool    creating_scene() const { return creating_scene_; }
+    bool    home_new_row_selected() const { return home_new_row_; }
+    bool    outliner_new_row_selected() const { return outliner_new_row_; }
+    bool    from_homescreen() const { return from_homescreen_; }
+    void    set_has_active_editor(bool has_editor) { has_active_editor_ = has_editor; }
+    bool    has_active_editor() const { return has_active_editor_; }
     const std::string &synopsis_draft() const { return synopsis_draft_; }
+    const std::string &name_draft() const { return name_draft_; }
 
     const HomeScreenModel &homescreen() const { return home_; }
     const BinderModel     &binder() const { return binder_; }
@@ -106,6 +114,7 @@ private:
     NavResult handle_binder_key(const NavKey &key);
     NavResult handle_outliner_key(const NavKey &key);
     NavResult handle_synopsis_edit_key(const NavKey &key);
+    NavResult handle_name_create_key(const NavKey &key);
 
     void flip_binder_to_outliner();
     void flip_outliner_to_binder();
@@ -118,8 +127,15 @@ private:
     BinderModel     binder_;
     OutlinerModel   outliner_;
 
-    bool            editing_synopsis_ = false;
+    bool            has_active_editor_ = true;
+    bool            from_homescreen_   = false;
+    bool            home_new_row_      = false;
+    bool            outliner_new_row_  = false;
+    bool            editing_synopsis_  = false;
+    bool            creating_project_  = false;
+    bool            creating_scene_    = false;
     std::string     synopsis_draft_;
+    std::string     name_draft_;
 };
 
 } /* namespace pocketscribe */
@@ -136,6 +152,8 @@ typedef void (*pocketscribe_open_project_cb_t)(const char *project_name,
                                                const char *last_rel_file);
 
 bool pocketscribe_modal_is_open(void);
+void pocketscribe_modal_set_has_active_editor(bool has_editor);
+void pocketscribe_modal_repaint(void);
 
 void pocketscribe_modal_open_homescreen(const char *sd_root,
                                         const char *current_project,

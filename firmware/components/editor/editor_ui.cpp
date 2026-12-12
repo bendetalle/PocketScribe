@@ -6053,6 +6053,8 @@ extern "C" void editor_ui_save_session(void)
     nvs_close(h);
 }
 
+static void ps_open_modal(char ak);
+
 extern "C" void editor_ui_show_file_browser(void)
 {
     /* The row to highlight: the file the editor had open, or on the
@@ -6155,6 +6157,12 @@ extern "C" void editor_ui_show_file_browser(void)
     lv_scr_load(s_scr_browser);
     check_project_setup();
     resume_book_once();
+    /* Phase 5 (RD-005 / US-017): Cold boot (when not restoring a sleep
+     * session) and single-pane Esc land directly on PocketScribe's Project
+     * Homescreen rather than Draftling's legacy flat file browser. */
+    if (!s_editor_screen_active && sd_card_is_ready()) {
+        ps_open_modal('h');
+    }
 }
 
 extern "C" void editor_ui_show_editor(void)
@@ -7035,10 +7043,14 @@ static void commit_usb_msc_pending_mode(void)
 static void close_menu(void)
 {
     s_menu_open = false;
-    if (s_editor_screen_active)
+    if (s_editor_screen_active) {
         editor_ui_show_editor();
-    else
+        if (pocketscribe_modal_is_open()) {
+            pocketscribe_modal_repaint();
+        }
+    } else {
         editor_ui_show_file_browser();
+    }
 }
 
 /* ---- Settings screen ---- */
@@ -15374,6 +15386,7 @@ static void epd_ctrl_r_refresh(void)
 
 static void ps_open_modal(char ak)
 {
+    pocketscribe_modal_set_has_active_editor(s_editor_screen_active);
     const char *mp = sd_card_get_mount_point();
     const char *ap = editor_get_file_path();
     project_name_t proj = "";
@@ -16888,7 +16901,11 @@ static void process_key_event(const kb_event_t *ev)
     } else if (pocketscribe_inspector_is_picker_open()) {
         pocketscribe_inspector_handle_picker_key(e);
     } else if (pocketscribe_modal_is_open()) {
-        pocketscribe_modal_handle_key(e);
+        if (e->keycode == KB_KEY_F1 && !e->modifier) {
+            show_menu();
+        } else {
+            pocketscribe_modal_handle_key(e);
+        }
     } else if (s_editor_screen_active) {
         handle_editor_key(e);
     } else {
