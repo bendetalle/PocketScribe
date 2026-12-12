@@ -6,13 +6,7 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-003` — Split-Pane Frontmatter Inspector & Pinned Research Reference *(Phase 3)*
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
-- **Domain:** Pocket Writing UX | **Priority:** High
-- **Problem:** Drafting long-form prose on a pocket deck requires glancing at a scene's synopsis or consulting book/character research notes without losing typing flow or clicking fragile hyperlinks.
-- **Outcome:** An optional secondary pane (`50/50` via `Ctrl+2` or `2/3:1/3` via `Ctrl+3`) that defaults to the active scene's YAML frontmatter and lets writers pin any research/character note via `Alt+P` quick picker with 0 ms typing-latency overhead.
-- **Hypothesis:** Driving Draftling's existing `s_panes[1]` and 2-doc pool (`EDITOR_MAX_DOCS=2`) through an isolated `inspector_ui.cpp` module delivers Scrivener-style reference drafting with zero keystroke-path overhead.
-- **Spec'd User Stories:** `US-009`, `US-010`, `US-011`, `US-012`
+*Ready to promote `RD-004` (Phase 4) from ⚡ NEXT.*
 
 ---
 
@@ -40,6 +34,16 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-003` — Split-Pane Frontmatter Inspector & Pinned Research Reference *(Phase 3 — `v0.3.0`)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.3.0` (`6e28f71`)
+- **Shipped Capabilities (Production Bedrock):**
+  - Linked Frontmatter Inspector mode (`inspector_ui.cpp`) defaulting in `s_panes[1]`, auto-following Pane 0's active scene YAML properties and Word-Smith flag/target metadata with inline editing (`Enter`/`E`), flag cycling (`S`), strict `---` atomic write-back, and incremental `.pocketscribe/index.json` updates (`US-009`).
+  - Keyboard-only `Alt+P` fuzzy quick picker with recents-first ranking to pin any project `.md` reference into `s_panes[1]` via `EDITOR_MAX_DOCS=2`, `Ctrl+Tab` pane switching, and unpinning via `[Inspector: Active Scene]` (`US-010`).
+  - Per-project atomic persistence of `split_ratio` (`50/50`, `2/3`, `1/3`) and `last_pinned_file` in `.pocketscribe/config.json` via `project_config.cpp` with safe missing/traversal path fallback (`US-011`).
+  - Isolated `inspector_ui` module with minimal hooks in `editor_ui.cpp`, zero changes to `editor.cpp` (0 ms added typing latency), 7/7 ASan/UBSan host test suites passing, clean LVGL 9.6 WebAssembly build, and independent adversarial audit `PASS` (`US-012`).
+- **Delivered Stories:** `US-009`, `US-010`, `US-011`, `US-012`
 
 ### `RD-002` — Minimalist Project Homescreen, Folder Binder & Scene Outliner *(Phase 2 — `v0.2.0` / `v0.2.1`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`

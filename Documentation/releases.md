@@ -6,7 +6,7 @@
 
 ## `v0.3.0` — Phase 3: Split-Pane Frontmatter Inspector & Pinned Research Reference (`RD-003`)
 - **Date:** 2026-12-12
-- **Commit:** `pending`
+- **Commit:** `6e28f71`
 - **Initiative:** `RD-003` (`OKR-01.2`)
 - **Stories Delivered:** `US-009`, `US-010`, `US-011`, `US-012`
 - **Highlights:**
