@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.6.0` — Live GitHub + Obsidian Word-Smith Two-Way Vault Sync (`RD-008`)
+- **Date:** 2026-12-13
+- **Commit:** `HEAD` *(RD-008 GitHub & Obsidian sync release)*
+- **Initiative:** `RD-008` (`OKR-02.1`)
+- **Stories:** `US-023`, `US-024`, `US-025`, `US-026`
+- **Highlights:**
+  - Validated live two-way sync against private GitHub repo `owner/sample-novel` via fine-grained PAT (`x-access-token`) in the LVGL 9.6 Web Simulator (`Git: Sync complete (committed, rebased, 2 file(s) updated, pushed)`).
+  - Hardened `git_net.c` and `git_sync.cpp`: HTTP `401`/`403`/`404` status mapping across `find_ref`/`fetch_pack`/`push`, `NULL` push-report guard, and leading-whitespace/`#`-comment/quote stripping in `git.cfg`.
+  - Added post-sync `.pocketscribe/index.json` refresh and safe modal/inspector reload (`NavController::on_project_synced()`, `pocketscribe_modal_on_project_synced()`), selective `sync_enabled` enforcement, `[SYNC: --]` badge when `git.cfg` is absent, and `context_project()` modal selection (`pocketscribe_modal_get_project()`).
+  - Verified zero changes to `editor.cpp`, all 9 ASan/UBSan host suites (`phase5_test` `117` checks, `git_sync` all checks passed), and LVGL 9.6 WASM build (`9204090241bf`).
+
 ## `v0.5.9` — Letter & `Cmd`/`Ctrl` Shortcuts Replacing `Fx` & `Opt`/`Alt` (`RD-005`)
 - **Date:** 2026-12-12
 - **Commit:** `HEAD` *(Phase 5 shortcut ergonomics release)*

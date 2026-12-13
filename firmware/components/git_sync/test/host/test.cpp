@@ -281,6 +281,77 @@ int main(int argc, char **argv)
     git_sync_project_status((T + "/sd/DevA").c_str(), &pst);
     CHECK(pst.configured && !pst.error && pst.files == 4 && pst.pushed == 3 && pst.modified == 1);
 
+    fprintf(stderr, "== RD-008: quoted git.cfg, 404 clarity & Obsidian Word-Smith 3-way merge\n");
+    /* 1. Quoted git.cfg values (single/double/whitespace/empty) + HTTP 404 clarity (US-023) */
+    sh("mkdir -p sd/EmptyCfg sd/Missing");
+    put("sd/EmptyCfg/git.cfg",
+        "# repo_url = \"https://evil.example/ignored.git\"\n"
+        "repo_url = \"\"\nbranch = 'main'\n");
+    CHECK(!git_sync_is_configured((T + "/sd/EmptyCfg").c_str()));
+
+    /* 1b. HTTP 403 on git-receive-pack (http.receivepack=false) exercises
+     * git_http_push 403 -> ESP_ERR_INVALID_STATE and report.data == NULL guard. */
+    sh("rm -rf ro_remote.git sd/ReadOnly && git init -q --bare -b main ro_remote.git && "
+       "git --git-dir=ro_remote.git config http.receivepack false && "
+       "mkdir -p sd/ReadOnly");
+    put("sd/ReadOnly/git.cfg",
+        "repo_url = 'http://fake/ro_remote.git'\nbranch = main\n");
+    put("sd/ReadOnly/draft.md", "Read-only push test.\n");
+    CHECK(!sync_now("ReadOnly"));
+    CHECK(last_msg.find("rejected push") != std::string::npos);
+
+    put("sd/Missing/git.cfg",
+        "repo_url = 'http://fake/does_not_exist.git'\n"
+        "branch = \"main\"\n"
+        "username = \"x-access-token\"\n"
+        "token = 'github_pat_dummy'\n");
+    CHECK(git_sync_is_configured((T + "/sd/Missing").c_str()));
+    CHECK(!sync_now("Missing"));
+    CHECK(last_msg.find("repo not found") != std::string::npos);
+
+    /* 2. Obsidian + Word-Smith round-trip & concurrent 3-way merge (US-024, US-025) */
+    sh("rm -rf obs_remote.git obs_desktop sd/ObsPS && git init -q --bare -b main obs_remote.git");
+    sh("git clone -q obs_remote.git obs_desktop");
+    sh("cd obs_desktop && git config user.name Obs && git config user.email obs@example.com && "
+       "mkdir -p Manuscript && "
+       "printf -- '---\\ntitle: Chapter 1\\ntarget: 1000\\nstatus: draft\\n---\\n\\nOpening line.\\n' > 'Manuscript/Chapter 1.md' && "
+       "printf '# Word-Smith Structure\\n\\n### order: ObsVault\\n- [[Manuscript/Chapter 1.md]]\\n\\n### goals: ObsVault\\n- total: 1000\\n' > ws-structure.md && "
+       "git add -A && git commit -qm 'initial obsidian vault' && git push -q origin main");
+
+    sh("mkdir -p sd/ObsPS/.pocketscribe sd/ObsPS/Manuscript");
+    put("sd/ObsPS/git.cfg",
+        "repo_url=\"http://fake/obs_remote.git\"\nbranch=main\nusername=x-access-token\ntoken=pat_test\n");
+    put("sd/ObsPS/.pocketscribe/index.json", "{\"entries\":{}}\n");
+    put("sd/ObsPS/.pocketscribe/config.json", "{\"sync_enabled\":true}\n");
+    CHECK(sync_now("ObsPS"));
+    CHECK(get("sd/ObsPS/Manuscript/Chapter 1.md").find("Opening line.") != std::string::npos);
+    CHECK(get("sd/ObsPS/ws-structure.md").find("[[Manuscript/Chapter 1.md]]") != std::string::npos);
+
+    /* Concurrent edit: PocketScribe edits Chapter 1 + adds Chapter 3; Desktop Obsidian adds Chapter 2 + updates goal */
+    put("sd/ObsPS/Manuscript/Chapter 1.md",
+        "---\ntitle: Chapter 1\ntarget: 1000\nstatus: draft\n---\n\nOpening line.\nPocketScribe paragraph.\n");
+    put("sd/ObsPS/Manuscript/Chapter 3.md",
+        "---\ntitle: Chapter 3\ntarget: 800\nstatus: draft\n---\n\nEpilogue.\n");
+    sh("cd obs_desktop && "
+       "printf -- '---\\ntitle: Chapter 2\\ntarget: 1200\\nstatus: draft\\n---\\n\\nMiddle act.\\n' > 'Manuscript/Chapter 2.md' && "
+       "printf '# Word-Smith Structure\\n\\n### order: ObsVault\\n- [[Manuscript/Chapter 1.md]]\\n- [[Manuscript/Chapter 2.md]]\\n\\n### goals: ObsVault\\n- total: 2200\\n' > ws-structure.md && "
+       "git add -A && git commit -qm 'desktop obsidian update' && git push -q origin main");
+
+    CHECK(sync_now("ObsPS"));
+    CHECK(get("sd/ObsPS/Manuscript/Chapter 1.md").find("---\ntitle: Chapter 1") == 0);
+    CHECK(get("sd/ObsPS/Manuscript/Chapter 1.md").find("PocketScribe paragraph.") != std::string::npos);
+    CHECK(get("sd/ObsPS/Manuscript/Chapter 2.md").find("Middle act.") != std::string::npos);
+    CHECK(get("sd/ObsPS/Manuscript/Chapter 3.md").find("Epilogue.") != std::string::npos);
+    CHECK(get("sd/ObsPS/ws-structure.md").find("- total: 2200") != std::string::npos);
+
+    /* Verify .pocketscribe/ stayed local and never reached remote */
+    std::string obs_ls = out("git --git-dir=obs_remote.git ls-tree -r --name-only HEAD");
+    CHECK(obs_ls.find("Manuscript/Chapter 1.md") != std::string::npos);
+    CHECK(obs_ls.find("Manuscript/Chapter 2.md") != std::string::npos);
+    CHECK(obs_ls.find("Manuscript/Chapter 3.md") != std::string::npos);
+    CHECK(obs_ls.find("ws-structure.md") != std::string::npos);
+    CHECK(obs_ls.find(".pocketscribe") == std::string::npos);
+
     fprintf(stderr, fails ? "\n%d check(s) FAILED\n" : "\nall checks passed\n", fails);
     return fails ? 1 : 0;
 }

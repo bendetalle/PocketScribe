@@ -145,7 +145,9 @@ esp_err_t git_http_find_ref(const git_remote *r, const char *service,
         ESP_LOGE(TAG, "info/refs HTTP %d", status);
         esp_http_client_close(c);
         esp_http_client_cleanup(c);
-        return (status == 401 || status == 403) ? ESP_ERR_INVALID_STATE : ESP_FAIL;
+        if (status == 401 || status == 403) return ESP_ERR_INVALID_STATE;
+        if (status == 404) return ESP_ERR_NOT_FOUND;
+        return ESP_FAIL;
     }
 
     git_buf body = GIT_BUF_INIT;
@@ -272,7 +274,9 @@ esp_err_t git_http_fetch_pack(const git_remote *r,
     }
     if (status != 200) {
         ESP_LOGE(TAG, "upload-pack HTTP %d", status);
-        ret = (status == 401 || status == 403) ? ESP_ERR_INVALID_STATE : ESP_FAIL;
+        if (status == 401 || status == 403) ret = ESP_ERR_INVALID_STATE;
+        else if (status == 404) ret = ESP_ERR_NOT_FOUND;
+        else ret = ESP_FAIL;
         goto cleanup;
     }
 
@@ -501,7 +505,9 @@ esp_err_t git_http_push(const git_remote *r, const char *refname,
     int status = esp_http_client_get_status_code(c);
     if (status != 200) {
         ESP_LOGE(TAG, "receive-pack HTTP %d", status);
-        ret = ESP_FAIL;
+        if (status == 401 || status == 403) ret = ESP_ERR_INVALID_STATE;
+        else if (status == 404) ret = ESP_ERR_NOT_FOUND;
+        else ret = ESP_FAIL;
         goto cleanup;
     }
 

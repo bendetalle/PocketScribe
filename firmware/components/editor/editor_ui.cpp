@@ -5662,6 +5662,9 @@ static bool doc_project(const editor_doc_t *d, char *out, size_t n)
 static bool context_project(char *out, size_t n)
 {
     out[0] = '\0';
+    if (pocketscribe_modal_is_open() && pocketscribe_modal_get_project(out, n)) {
+        return true;
+    }
     if (s_editor_screen_active && !s_inpane_browser_open) {
         if (doc_project(s_panes[s_focus].doc, out, n)) return true;
     } else if (!browser_at_root()) {
@@ -10613,6 +10616,11 @@ static void sync_project(const char *p, bool connect_wifi)
     char sbuf[128];
     if (!git_sync_is_configured(dir)) {
         snprintf(sbuf, sizeof(sbuf), "Git: %.32s not configured (no git.cfg)", p);
+        editor_ui_set_status(sbuf);
+        return;
+    }
+    if (!pocketscribe::project_config_load(dir).sync_enabled) {
+        snprintf(sbuf, sizeof(sbuf), "Git: %.32s sync is OFF (enable on Homescreen)", p);
         editor_ui_set_status(sbuf);
         return;
     }
@@ -17891,6 +17899,14 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
                 pane_bind_focus();
                 editor_ui_refresh();
             }
+        }
+        /* Refresh .pocketscribe/index.json and any open Homescreen/Binder/Outliner
+         * modal or Linked Frontmatter Inspector after pull/merge (RD-008). */
+        if (rc.dl) {
+            pocketscribe_modal_on_project_synced(rc.dir);
+        }
+        if (s_pane_count > 1 && pocketscribe_inspector_is_linked_active()) {
+            ps_sync_inspector_for_pane0();
         }
         if (kept)
             snprintf(buf, sizeof(buf),

@@ -605,6 +605,89 @@ NavScreenBuffer NavController::render(int width_px, int height_px) const
     return buf;
 }
 
+std::string NavController::active_project_name() const
+{
+    switch (mode_) {
+    case NavMode::Homescreen: {
+        if (home_new_row_) return "";
+        const auto *sel = home_.selected();
+        return sel ? sel->name : "";
+    }
+    case NavMode::Binder:
+    case NavMode::Outliner:
+        return project_name_;
+    default:
+        return "";
+    }
+}
+
+bool NavController::on_project_synced(const std::string &project_root)
+{
+    if (project_root.empty()) return false;
+    refresh_project_index_after_sync(project_root);
+    if (!is_open()) return false;
+    if (editing_synopsis_ || creating_project_ || creating_scene_ ||
+        creating_binder_file_ || creating_binder_folder_ || moving_binder_file_) {
+        return false;
+    }
+
+    switch (mode_) {
+    case NavMode::Homescreen: {
+        const auto *sel = home_.selected();
+        std::string sel_name = sel ? sel->name : "";
+        if (sel_name.empty()) {
+            size_t sl = project_root.find_last_of('/');
+            sel_name = (sl != std::string::npos) ? project_root.substr(sl + 1) : project_root;
+        }
+        if (!sd_root_.empty()) {
+            bool keep_new = home_new_row_;
+            home_.refresh(sd_root_, sel_name);
+            home_new_row_ = keep_new && !home_.empty();
+            return true;
+        }
+        return false;
+    }
+    case NavMode::Binder: {
+        if (binder_.project_root() != project_root) return false;
+        const auto *sel = binder_.selected();
+        std::string sel_rel = sel ? sel->rel_path : "";
+        binder_.load(project_root, project_name_, sel_rel);
+        return true;
+    }
+    case NavMode::Outliner: {
+        if (outliner_.project_root() != project_root) return false;
+        if (outliner_.is_dirty()) return false;
+        const auto *sel = outliner_.selected();
+        std::string sel_rel = sel ? sel->rel_path : "";
+        outliner_.load(project_root, project_name_, outliner_.folder_rel_path(), sel_rel);
+        return true;
+    }
+    default:
+        return false;
+    }
+}
+
+bool refresh_project_index_after_sync(const std::string &project_root)
+{
+    if (project_root.empty()) return false;
+    std::string proj_name;
+    size_t slash = project_root.find_last_of('/');
+    proj_name = (slash != std::string::npos) ? project_root.substr(slash + 1) : project_root;
+
+    bool vault_wide = false;
+    std::string ws_path = BinderModel::find_ws_structure(project_root, &vault_wide);
+    WsStructureDoc ws;
+    const WsStructureDoc *ws_ptr = nullptr;
+    if (!ws_path.empty()) {
+        ws = ws_load_file(ws_path);
+        ws_ptr = &ws;
+    }
+
+    ProjectIndex idx = index_load(project_root);
+    index_refresh(project_root, idx, ws_ptr, vault_wide ? proj_name : "");
+    return index_save(project_root, idx);
+}
+
 } /* namespace pocketscribe */
 
 /* ---- LVGL 9.6 XType-Inspired 1-Bit Card UI & X4 Button Rail ---- */
@@ -949,7 +1032,9 @@ static void paint_overlay(void)
             lv_obj_set_pos(l1, 12, 5);
 
             lv_obj_t *sync_lbl = lv_label_create(card);
-            lv_label_set_text(sync_lbl, r.sync_enabled ? "[SYNC: ON]" : "[SYNC: OFF]");
+            const char *sync_txt = !r.sync_enabled ? "[SYNC: OFF]"
+                                 : (r.git_configured ? "[SYNC: ON]" : "[SYNC: --]");
+            lv_label_set_text(sync_lbl, sync_txt);
             lv_obj_set_style_text_color(sync_lbl, lv_color_black(), 0);
             lv_obj_align(sync_lbl, LV_ALIGN_TOP_RIGHT, -8, 5);
 
@@ -1327,6 +1412,22 @@ extern "C" void pocketscribe_modal_close(void)
 {
     s_nav.close();
     destroy_overlay();
+}
+
+extern "C" void pocketscribe_modal_on_project_synced(const char *project_root)
+{
+    if (!project_root || !project_root[0]) return;
+    if (s_nav.on_project_synced(project_root)) {
+        paint_overlay();
+    }
+}
+
+extern "C" bool pocketscribe_modal_get_project(char *out, size_t n)
+{
+    if (!out || n == 0 || !s_nav.is_open()) return false;
+    std::string name = s_nav.active_project_name();
+    if (name.empty()) return false;
+    return snprintf(out, n, "%s", name.c_str()) < (int)n;
 }
 
 #endif /* !POCKETSCRIBE_HOST_TEST */

@@ -253,6 +253,97 @@ static void test_us022_binder_move_file(const std::string &sd_root)
     CHECK(!nav2.homescreen().empty());
 }
 
+static void test_rd008_sync_refresh_and_git_configured(const std::string &sd_root)
+{
+    std::string proj = sd_root + "/SyncProj";
+    mkdir_p(proj + "/Manuscript");
+    write_text(proj + "/Manuscript/Scene 1.md",
+               "---\ntitle: Scene 1\nstatus: draft\ntarget: 500\n---\n\nOne two three.\n");
+
+    /* Before git.cfg exists: git_configured is false, sync_enabled defaults true. */
+    HomeScreenModel home;
+    home.refresh(sd_root, "SyncProj");
+    CHECK(home.selected() != nullptr);
+    CHECK(home.selected()->name == "SyncProj");
+    CHECK(home.selected()->sync_enabled == true);
+    CHECK(home.selected()->git_configured == false);
+
+    /* Commented or empty-quoted git.cfg stays git_configured == false. */
+    write_text(proj + "/git.cfg", "# repo_url=https://github.com/u/r\nrepo_url = \"\"\n");
+    home.refresh(sd_root, "SyncProj");
+    CHECK(home.selected()->git_configured == false);
+
+    /* Add git.cfg with whitespace + quoted repo_url -> git_configured becomes true. */
+    write_text(proj + "/git.cfg",
+               "repo_url = \"https://github.com/user/SyncProj\"\nbranch = main\n");
+    home.refresh(sd_root, "SyncProj");
+    CHECK(home.selected() != nullptr);
+    CHECK(home.selected()->git_configured == true);
+
+    /* Open Homescreen -> Enter -> Binder (from_homescreen_ == true) and verify
+     * on_project_synced() ignores other projects, refreshes index + Binder,
+     * and preserves from_homescreen_ so Esc still returns to Homescreen. */
+    NavController nav;
+    nav.set_has_active_editor(true);
+    nav.open_homescreen(sd_root, "SyncProj");
+    NavResult r = nav.handle_key(NavKey{NavKeyCode::Enter, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(nav.mode() == NavMode::Binder);
+    CHECK(nav.from_homescreen());
+
+    CHECK(!nav.on_project_synced(sd_root + "/OtherProj"));
+    CHECK(nav.binder().project_root() == proj);
+
+    /* Simulate post-sync pull adding Scene 2.md and calling on_project_synced(). */
+    write_text(proj + "/Manuscript/Scene 2.md",
+               "---\ntitle: Scene 2\nstatus: revise\ntarget: 800\n---\n\nFour five six seven.\n");
+    CHECK(nav.on_project_synced(proj));
+    CHECK(nav.mode() == NavMode::Binder);
+    CHECK(nav.from_homescreen());
+
+    /* Active draft guard: pressing N starts creating_binder_file_ -> on_project_synced() returns false. */
+    r = nav.handle_key(NavKey{NavKeyCode::Char, 'n', false, false});
+    CHECK(nav.creating_binder_file());
+    CHECK(!nav.on_project_synced(proj));
+    r = nav.handle_key(NavKey{NavKeyCode::Escape, 0, false, false});
+    CHECK(!nav.creating_binder_file());
+
+    /* Outliner mode: project mismatch ignored, dirty Outliner skipped, clean Outliner reloads. */
+    r = nav.handle_key(NavKey{NavKeyCode::Tab, 0, false, false});
+    CHECK(nav.mode() == NavMode::Outliner);
+    CHECK(nav.active_project_name() == "SyncProj");
+    CHECK(nav.from_homescreen());
+    CHECK(!nav.on_project_synced(sd_root + "/OtherProj"));
+    r = nav.handle_key(NavKey{NavKeyCode::Char, 's', false, false}); /* sets ws_dirty_ / index_dirty_ */
+    CHECK(nav.outliner().is_dirty());
+    CHECK(!nav.on_project_synced(proj));
+    nav.open_outliner(proj, "SyncProj", "", "Manuscript/Scene 1.md");
+    CHECK(!nav.outliner().is_dirty());
+    CHECK(nav.on_project_synced(proj));
+
+    /* Homescreen mode: refreshes stats while preserving home_new_row_. */
+    nav.open_homescreen(sd_root, "SyncProj");
+    CHECK(nav.mode() == NavMode::Homescreen);
+    CHECK(nav.active_project_name() == "SyncProj");
+    CHECK(nav.on_project_synced(proj));
+    CHECK(nav.homescreen().selected() != nullptr);
+    CHECK(nav.homescreen().selected()->doc_count == 2);
+    nav.close();
+    CHECK(nav.active_project_name().empty());
+
+    ProjectIndex idx = index_load(proj);
+    CHECK(idx.entries.size() == 2);
+    CHECK(idx.entries.count("Manuscript/Scene 1.md") == 1);
+    CHECK(idx.entries.count("Manuscript/Scene 2.md") == 1);
+    CHECK(idx.entries["Manuscript/Scene 2.md"].words == 4);
+    CHECK(idx.entries["Manuscript/Scene 2.md"].status == "revise");
+
+    home.refresh(sd_root, "SyncProj");
+    CHECK(home.selected() != nullptr);
+    CHECK(home.selected()->doc_count == 2);
+    CHECK(home.selected()->total_words == 7);
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/pocketscribe_phase5.XXXXXX";
@@ -263,6 +354,7 @@ int main(void)
     test_us018_us019_cards_binder_outliner_and_new_scene(sd_root);
     test_us021_binder_create_file_and_folder(sd_root);
     test_us022_binder_move_file(sd_root);
+    test_rd008_sync_refresh_and_git_configured(sd_root);
 
     std::string cmd = "rm -rf '" + sd_root + "'";
     assert(system(cmd.c_str()) == 0);
