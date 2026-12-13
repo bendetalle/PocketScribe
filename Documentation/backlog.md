@@ -4,7 +4,51 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*No active sprint stories — `RD-005` graduated to `DONE` (`v0.5.0`–`v0.5.9`).*
+*No active sprint stories — `RD-008` graduated to `DONE` (`v0.6.0`).*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-008`)
+
+### `US-023` — Real GitHub HTTPS Repo & Fine-Grained PAT Sync Validation
+- **Initiative:** `RD-008` | **Target KR:** `OKR-02.1` | **Status:** `Done`
+- **Narrative:** As a writer syncing my PocketScribe project with a private GitHub repository, I want `git.cfg` (`repo_url`, `branch=main`, `username=x-access-token`, fine-grained PAT `token`) to authenticate and complete HTTPS clone/pull/push cleanly against GitHub's Smart HTTP endpoints, so that real-world remote sync works reliably outside local test servers.
+- **Acceptance Criteria:**
+  - **Scenario 1: Private GitHub HTTPS Pull & Push with Fine-Grained PAT**
+    - **Given** a project containing `git.cfg` with a private GitHub `repo_url`, `branch=main`, `username=x-access-token`, and a fine-grained PAT (`Contents: Read & Write`)
+    - **When** the user triggers sync (`F1 -> Synchronize` / `Cmd+G`)
+    - **Then** PocketScribe negotiates GitHub Smart HTTP/TLS, pulls remote commits, and pushes local commits without HTTP 401/403/400 or packfile framing errors.
+  - **Scenario 2: Auth & Network Error Surface**
+    - **Given** an invalid PAT, missing `repo_url`, or unreachable remote
+    - **When** sync runs
+    - **Then** `git_sync` returns a clear human-readable status message without corrupting local `.git` objects or `ws-structure.md`.
+
+### `US-024` — Obsidian + Word-Smith 1:1 Round-Trip & `.pocketscribe/` Exclusion
+- **Initiative:** `RD-008` | **Target KR:** `OKR-02.1` | **Status:** `Done`
+- **Narrative:** As an Obsidian + Word-Smith user, I want nested folders, spaces in filenames, strict `---` YAML frontmatter, `ws-structure.md` order/goals, and `.pocketscribe/` exclusion to stay 100% lossless across a GitHub round-trip, so that neither PocketScribe nor Word-Smith corrupts the other's vault metadata.
+- **Acceptance Criteria:**
+  - **Scenario 1: Lossless Nested Vault Round-Trip**
+    - **Given** a vault with nested folders, filenames containing spaces, YAML `---` frontmatter, `ws-structure.md`, and `.pocketscribe/index.json` / `.pocketscribe/config.json`
+    - **When** PocketScribe edits, reorders, and pushes to GitHub, and desktop Obsidian + Word-Smith pulls and edits back
+    - **Then** all folder hierarchy, spaces in paths, `---` fences, and `ws-structure.md` goals/order remain intact and `.pocketscribe/` files are never committed or pushed.
+
+### `US-025` — Two-Device Concurrent Edit, 3-Way Merge & Index Cache Refresh
+- **Initiative:** `RD-008` | **Target KR:** `OKR-02.1` | **Status:** `Done`
+- **Narrative:** As a writer editing on both desktop Obsidian and PocketScribe between syncs, I want concurrent edits to scenes and `ws-structure.md` to perform a clean 3-way merge and refresh `.pocketscribe/index.json` automatically after pull, so that word counts, Binder, Outliner, and Sleep Stats stay accurate without manual cache rebuilds.
+- **Acceptance Criteria:**
+  - **Scenario 1: Concurrent Scene & `ws-structure.md` 3-Way Merge + Cache Refresh**
+    - **Given** local uncommitted/committed edits on PocketScribe and diverging remote commits on GitHub
+    - **When** sync pulls and merges the remote branch
+    - **Then** non-overlapping edits merge cleanly, true conflicts are surfaced safely without silent data loss, and `.pocketscribe/index.json` refreshes from the merged workspace.
+
+### `US-026` — Sync UX Polish, `[SYNC: ON/OFF]` Homescreen State & `git.cfg` Onboarding
+- **Initiative:** `RD-008` | **Target KR:** `OKR-02.1` | **Status:** `Done`
+- **Narrative:** As a writer using PocketScribe's Homescreen and `F1` Menu, I want `[SYNC: ON]`/`[SYNC: OFF]` badges, sync progress/error messages, and `Menu > Sync > Connect to a GitHub repo...` onboarding to reflect real `git.cfg` + `config.json` state accurately with zero changes to `editor.cpp`, so that configuring and monitoring GitHub sync is effortless.
+- **Acceptance Criteria:**
+  - **Scenario 1: Accurate `[SYNC: ON/OFF]` & `git.cfg` Onboarding Flow**
+    - **Given** projects with and without `git.cfg` / `sync_enabled`
+    - **When** the user views the Homescreen, toggles selective sync, or opens `Menu > Sync > Connect to a GitHub repo...`
+    - **Then** `[SYNC: ON]`/`[SYNC: OFF]` reflects effective sync state, `git.cfg` setup is clear and atomic, all host ASan/UBSan suites + WASM build pass, `editor.cpp` has zero changes, and the Context-Free Adversarial Subagent Audit returns `PASS`.
 
 ---
 

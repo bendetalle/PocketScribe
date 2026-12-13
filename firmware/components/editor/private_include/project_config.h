@@ -41,9 +41,10 @@ struct HomeProjectRow {
     std::string name;              /* folder name on SD card */
     std::string label;             /* display label (defaults to name) */
     std::string root_path;         /* absolute path to project folder */
-    uint32_t    doc_count   = 0;   /* recursive .md count (from index or scan) */
-    uint64_t    total_words = 0;   /* sum of cached word counts from index.json */
-    bool        sync_enabled = true;
+    uint32_t    doc_count      = 0;   /* recursive .md count (from index or scan) */
+    uint64_t    total_words    = 0;   /* sum of cached word counts from index.json */
+    bool        sync_enabled   = true;
+    bool        git_configured = false; /* true if git.cfg has a non-empty repo_url */
     std::string manuscript_folder;
     std::string last_file;
 };

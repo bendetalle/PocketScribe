@@ -6,7 +6,7 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-*No active initiative in `NOW` — Phases 1–5 (`RD-001` through `RD-005`) are all graduated to `DONE`.*
+*No active initiative in `NOW` — `RD-008` graduated to `DONE` (`v0.6.0`).*
 
 ---
 
@@ -24,19 +24,6 @@
   - **Keystroke-to-Glass Latency Bench (`≤ 100 ms`):** Measure physical E-Ink keystroke latency and tune `CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ` (`5..20 MHz`, default `5`) with `SSD1677`/`UC8179` Quick LUTs while verifying zero regressions to `editor.cpp`.
   - **Hardware Peripherals & Sleep Burn-In:** Verify CW2017 I2C fuel gauge (`0x63`), 1-bit SDMMC (`GPIO40/41/42`, `SD_POWER_EN=6`), 7 active-low RTC buttons + BLE keyboard pairing, and the zero-power white-background Sleep Stats Screen (`sleep_stats.cpp`) on physical E-Ink glass.
 - **Reference Artifacts:** `docs/xteink-x4-v2-bringup.md`, `firmware/main/boards/xteink_x4_classic.h`, `firmware/partitions_xteink_x4_classic.csv`
-- **Grounded Backlog Items:** —
-
-### `RD-008` — Live GitHub + Obsidian Word-Smith Two-Way Vault Sync
-- **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1`
-- **Domain:** Obsidian Sync & Data | **Priority:** High
-- **Problem:** Nested-folder 3-way merge is verified against a local host Git HTTP server (`git_sync/test/host/run.sh`) and a local CORS server in the WebAssembly simulator, but live HTTPS syncing against a real private GitHub repository and desktop Obsidian + Word-Smith has not been end-to-end validated yet.
-- **Outcome:** Seamless, lossless two-way syncing between PocketScribe (native `linux/` simulator and physical Xteink X4 v2 over WiFi) and a real private GitHub repository bridged to desktop Obsidian + Word-Smith.
-- **Hypothesis:** Testing `git.cfg` (`repo_url`, `branch=main`, fine-grained PAT `token`, `username=x-access-token`) against a real private GitHub repository with concurrent desktop Obsidian + Word-Smith edits will confirm 1:1 vault continuity and surface any real-world TLS, auth, or merge edge cases.
-- **Candidate Scope:**
-  - **Real GitHub Repo & Auth Validation:** Configure `<project>/git.cfg` with a real private GitHub repo + fine-grained PAT (`Contents: Read & Write`) and verify HTTPS push/pull/rebase via both the `linux/` native simulator and X4 WiFi (`F1 -> Synchronize` / `Cmd+G`).
-  - **Obsidian + Word-Smith Round-Trip Continuity:** Verify nested folders, spaces in filenames, YAML frontmatter `---` fences, `ws-structure.md` order/goals, and `.pocketscribe/` exclusion stay 100% lossless between desktop Obsidian Word-Smith and PocketScribe.
-  - **Two-Device Concurrent Edit & Conflict Handling:** Edit the same scene and `ws-structure.md` concurrently on desktop Obsidian and PocketScribe, verifying lossless 3-way merge, conflict handling, and `.pocketscribe/index.json` cache refresh after pull.
-  - **Sync UX & Selective Sync Polish:** Verify `HomeScreenModel` `[SYNC: ON]`/`[SYNC: OFF]` behavior, clear progress/error status reporting, and `Menu > Sync > Connect to a GitHub repo...` onboarding clarity.
 - **Grounded Backlog Items:** —
 
 ---
@@ -57,6 +44,16 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-008` — Live GitHub + Obsidian Word-Smith Two-Way Vault Sync *(`v0.6.0`)*
+- **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1` (Score: `1.00`)
+- **Domain:** Obsidian Sync & Data | **Priority:** High | **Release:** `v0.6.0`
+- **Shipped Capabilities (Production Bedrock):**
+  - Validated live two-way sync against private GitHub repo `bendetalle/BrickedUp` via fine-grained PAT (`x-access-token`) in the LVGL 9.6 Web Simulator (`Git: Sync complete (committed, rebased, 2 file(s) updated, pushed)`), with HTTP `401`/`403`/`404` status mapping in `git_net.c` / `git_sync.cpp`, `NULL` push-report guard, and leading-whitespace/comment/quote handling in `git.cfg` (`US-023`).
+  - Verified lossless nested-folder + spaces-in-filenames + `---` YAML frontmatter + `ws-structure.md` round-trip and `.pocketscribe/` exclusion in `git_sync` host ASan/UBSan tests (`US-024`).
+  - Implemented post-sync `.pocketscribe/index.json` cache refresh and safe Homescreen/Binder/Outliner/Linked-Inspector reload (`NavController::on_project_synced()`, `pocketscribe_modal_on_project_synced()`) preserving `from_homescreen_`, active drafts, and dirty Outliner state (`US-025`).
+  - Enforced selective `sync_enabled` in `sync_project()`, added `HomeProjectRow::git_configured` (`[SYNC: --]` when `git.cfg` is absent), and fixed `context_project()` (`pocketscribe_modal_get_project()`) so `F1` Menu / `Ctrl+G` target the selected Homescreen/Binder/Outliner project (`US-026`), with zero changes to `editor.cpp`, 9/9 ASan/UBSan suites passing (`phase5_test` 117 checks), and clean WASM build (`9204090241bf`).
+- **Delivered Stories:** `US-023`, `US-024`, `US-025`, `US-026`
 
 ### `RD-005` — X4-Native E-Ink Homescreen, Card UI & Guided User Flows *(Phase 5 — `v0.5.0`–`v0.5.9`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)

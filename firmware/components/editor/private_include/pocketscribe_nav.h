@@ -93,6 +93,7 @@ public:
     const HomeScreenModel &homescreen() const { return home_; }
     const BinderModel     &binder() const { return binder_; }
     const OutlinerModel   &outliner() const { return outliner_; }
+    std::string            active_project_name() const;
 
     void open_homescreen(const std::string &sd_root,
                          const std::string &current_project = "");
@@ -107,6 +108,11 @@ public:
                        const std::string &active_rel_file = "");
 
     void close();
+
+    /* Refresh index.json and reload the active view if it matches project_root
+     * without clobbering from_homescreen_, active drafts, or unsaved Outliner state.
+     * Returns true if the active overlay needs a repaint. */
+    bool on_project_synced(const std::string &project_root);
 
     NavResult handle_key(const NavKey &key);
 
@@ -149,6 +155,9 @@ private:
     std::string     name_draft_;
 };
 
+/* Refresh .pocketscribe/index.json from disk (e.g. after Git pull/merge). */
+bool refresh_project_index_after_sync(const std::string &project_root);
+
 } /* namespace pocketscribe */
 #endif /* __cplusplus */
 
@@ -186,6 +195,8 @@ void pocketscribe_modal_open_outliner(const char *project_root,
 
 void pocketscribe_modal_handle_key(const void *kb_event);
 void pocketscribe_modal_close(void);
+void pocketscribe_modal_on_project_synced(const char *project_root);
+bool pocketscribe_modal_get_project(char *out, size_t n);
 
 #ifdef __cplusplus
 }

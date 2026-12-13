@@ -702,6 +702,11 @@ static esp_err_t do_sync(git_sync_direction_t dir, sync_stats *st)
         set_error(msg);
         return ret;
     }
+    if (ret == ESP_ERR_NOT_FOUND) {
+        snprintf(msg, sizeof(msg), "%s: repo not found (check URL/token)", host);
+        set_error(msg);
+        return ret;
+    }
     if (ret != ESP_OK) {
         snprintf(msg, sizeof(msg), "Cannot reach %s", host);
         set_error(msg);
@@ -1010,10 +1015,15 @@ static esp_err_t do_sync(git_sync_direction_t dir, sync_stats *st)
         }
         remove(pack);
         if (ret != ESP_OK) {
-            ESP_LOGE(TAG, "push report: %.*s", (int)report.len, (char *)report.data);
+            ESP_LOGE(TAG, "push report: %.*s", (int)report.len,
+                     report.data ? (char *)report.data : "");
             git_buf_free(&report);
             if (ret == ESP_ERR_TIMEOUT)
                 snprintf(msg, sizeof(msg), "Connection to %s lost while pushing", host);
+            else if (ret == ESP_ERR_INVALID_STATE)
+                snprintf(msg, sizeof(msg), "%s rejected push (check token write access)", host);
+            else if (ret == ESP_ERR_NOT_FOUND)
+                snprintf(msg, sizeof(msg), "%s: repo not found on push (check token)", host);
             else
                 snprintf(msg, sizeof(msg), "%s rejected the push", host);
             set_error(msg);
@@ -1095,11 +1105,13 @@ static void sync_worker(void *arg)
 
 /* ---- config --------------------------------------------------- */
 
-static void trim(char *s)
+static char *trim(char *s)
 {
+    while (*s == ' ' || *s == '\t' || *s == '\r' || *s == '\n') s++;
     size_t n = strlen(s);
     while (n && (s[n - 1] == '\r' || s[n - 1] == '\n' || s[n - 1] == ' ' || s[n - 1] == '\t'))
         s[--n] = '\0';
+    return s;
 }
 
 /* Copy a git.cfg value; false when it does not fit. A cut value (a
@@ -1138,10 +1150,15 @@ static void parse_config(git_cfg_t *c, const char *data, const char *dir)
         char *eq = strchr(line, '=');
         if (!eq) continue;
         *eq = '\0';
-        char *key = line;
-        char *val = eq + 1;
-        trim(key);
-        trim(val);
+        char *key = trim(line);
+        char *val = trim(eq + 1);
+        if (key[0] == '#') continue;
+        size_t vlen = strlen(val);
+        if (vlen >= 2 && ((val[0] == '"' && val[vlen - 1] == '"') ||
+                          (val[0] == '\'' && val[vlen - 1] == '\''))) {
+            val[vlen - 1] = '\0';
+            val++;
+        }
 
 #define CFG_SET(field) cfg_set(c->field, sizeof(c->field), key, val)
         if (!strcmp(key, "repo_url"))          c->too_long |= !CFG_SET(repo_url);

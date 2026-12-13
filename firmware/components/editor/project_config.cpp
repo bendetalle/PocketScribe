@@ -310,6 +310,39 @@ static std::string format_word_count(uint64_t words)
     return std::string(buf) + "w";
 }
 
+static bool has_git_cfg_repo_url(const std::string &project_root)
+{
+    FILE *f = fopen((project_root + "/git.cfg").c_str(), "r");
+    if (!f) return false;
+    char line[400];
+    bool found = false;
+    while (fgets(line, sizeof(line), f)) {
+        char *eq = strchr(line, '=');
+        if (!eq) continue;
+        *eq = '\0';
+        const char *k = line;
+        while (*k == ' ' || *k == '\t') k++;
+        if (*k == '#') continue;
+        size_t kl = strlen(k);
+        while (kl && (k[kl - 1] == ' ' || k[kl - 1] == '\t')) kl--;
+        if (kl != 8 || strncmp(k, "repo_url", 8) != 0) continue;
+        const char *v = eq + 1;
+        while (*v == ' ' || *v == '\t') v++;
+        size_t vl = strlen(v);
+        while (vl && (v[vl - 1] == '\r' || v[vl - 1] == '\n' ||
+                      v[vl - 1] == ' ' || v[vl - 1] == '\t'))
+            vl--;
+        if (vl >= 2 && ((v[0] == '"' && v[vl - 1] == '"') ||
+                        (v[0] == '\'' && v[vl - 1] == '\''))) {
+            v++;
+            vl -= 2;
+        }
+        found = (vl > 0);
+    }
+    fclose(f);
+    return found;
+}
+
 void HomeScreenModel::refresh(const std::string &sd_root, const std::string &select_name)
 {
     sd_root_ = sd_root;
@@ -342,6 +375,7 @@ void HomeScreenModel::refresh(const std::string &sd_root, const std::string &sel
         ProjectConfig cfg = project_config_load(row.root_path);
         row.label = cfg.label.empty() ? name : cfg.label;
         row.sync_enabled = cfg.sync_enabled;
+        row.git_configured = has_git_cfg_repo_url(row.root_path);
         row.manuscript_folder = cfg.manuscript_folder;
         row.last_file = read_last_file_meta(row.root_path);
 

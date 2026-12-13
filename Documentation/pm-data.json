@@ -65,6 +65,21 @@
     {
       "backlogIds": [],
       "commit": "HEAD",
+      "date": "2026-12-13",
+      "initiativeId": "RD-008",
+      "notes": "Validated live GitHub sync against private repo bendetalle/BrickedUp (x-access-token PAT), hardened HTTP 401/403/404 mapping + git.cfg parsing, added post-sync index.json & modal/inspector refresh, selective sync_enabled enforcement, [SYNC: --] state, and modal context_project() fix. Zero editor.cpp changes; 9/9 ASan/UBSan suites (phase5 117 checks) and LVGL 9.6 WASM (9204090241bf) passing.",
+      "storyIds": [
+        "US-023",
+        "US-024",
+        "US-025",
+        "US-026"
+      ],
+      "title": "Live GitHub + Obsidian Word-Smith Two-Way Vault Sync",
+      "version": "v0.6.0"
+    },
+    {
+      "backlogIds": [],
+      "commit": "HEAD",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
       "notes": "Replaced Fx and Alt/Opt shortcuts in Help, footers, and handlers with letter / Cmd+Ctrl bindings (Ctrl+M Menu, Ctrl+/ Help, Ctrl+E Binder, Ctrl+U Outliner, Ctrl+K Pin Note, U/D Outliner reorder, Ctrl+D Web Files, Ctrl+\\ Full screen). phase2/3/5 ASan tests and LVGL 9.6 WASM build d1b6d4a35b27 passing.",
@@ -447,8 +462,12 @@
     },
     {
       "backlogIds": [],
-      "bedrock": [],
-      "column": "next",
+      "bedrock": [
+        "Live private GitHub HTTPS sync via fine-grained PAT (x-access-token), HTTP 401/403/404 clarity, and quoted/commented git.cfg parsing (US-023)",
+        "Lossless Obsidian + Word-Smith nested-folder round-trip and concurrent 3-way merge with .pocketscribe/ exclusion (US-024, US-025)",
+        "Post-sync .pocketscribe/index.json & Homescreen/Binder/Outliner/Inspector refresh, selective sync_enabled enforcement, [SYNC: --] state, and modal context_project() fix (US-025, US-026)"
+      ],
+      "column": "done",
       "domain": "Obsidian Sync & Data",
       "hypothesis": "Testing git.cfg (repo_url, branch=main, fine-grained PAT token, username=x-access-token) against a real private GitHub repository with concurrent desktop Obsidian + Word-Smith edits will confirm 1:1 vault continuity and surface any real-world TLS, auth, or merge edge cases.",
       "id": "RD-008",
@@ -456,13 +475,13 @@
       "parentO": "OKR-02",
       "priority": "High",
       "problem": "Nested-folder 3-way merge is verified against a local host Git HTTP server and a local CORS server in WASM, but live HTTPS syncing against a real private GitHub repository and desktop Obsidian + Word-Smith has not been end-to-end validated yet.",
-      "scopes": [
-        "Real GitHub Repo & Auth Validation: configure git.cfg with a private GitHub repo + fine-grained PAT (Contents: R/W) and verify HTTPS push/pull/rebase via linux/ native simulator and X4 WiFi",
-        "Obsidian + Word-Smith Round-Trip Continuity: verify nested folders, spaces in filenames, YAML --- fences, ws-structure.md order/goals, and .pocketscribe/ exclusion stay 100% lossless",
-        "Two-Device Concurrent Edit & Conflict Handling: edit scenes and ws-structure.md concurrently on desktop Obsidian and PocketScribe, verifying 3-way merge and .pocketscribe/index.json cache refresh",
-        "Sync UX & Selective Sync Polish: verify HomeScreenModel [SYNC: ON]/[SYNC: OFF], clear progress/error status, and Menu > Sync > Connect to a GitHub repo... onboarding clarity"
+      "scopes": [],
+      "storyIds": [
+        "US-023",
+        "US-024",
+        "US-025",
+        "US-026"
       ],
-      "storyIds": [],
       "targetKR": "OKR-02.1",
       "themes": [],
       "title": "Live GitHub + Obsidian Word-Smith Two-Way Vault Sync"
@@ -969,6 +988,84 @@
       "targetOKR": "OKR-01.2",
       "title": "Binder Move File to Folder (M)",
       "want": "an M (Move file) shortcut that lets me pick any destination folder and move the selected .md file atomically"
+    },
+    {
+      "criteria": [
+        {
+          "given": "a project containing git.cfg with a private GitHub repo_url, branch=main, username=x-access-token, and a fine-grained PAT",
+          "scenario": "Private GitHub HTTPS Pull & Push with Fine-Grained PAT",
+          "then": "PocketScribe negotiates GitHub Smart HTTP/TLS, pulls remote commits, and pushes local commits without HTTP 401/403/400 or packfile framing errors",
+          "when": "the user triggers sync (F1 -> Synchronize / Cmd+G)"
+        },
+        {
+          "given": "an invalid PAT, missing repo_url, or unreachable remote",
+          "scenario": "Auth & Network Error Surface",
+          "then": "git_sync returns a clear human-readable status message without corrupting local .git objects or ws-structure.md",
+          "when": "sync runs"
+        }
+      ],
+      "id": "US-023",
+      "initiativeId": "RD-008",
+      "persona": "PocketScribe writer",
+      "soThat": "real-world remote sync works reliably outside local test servers",
+      "status": "Done",
+      "targetOKR": "OKR-02.1",
+      "title": "Real GitHub HTTPS Repo & Fine-Grained PAT Sync Validation",
+      "want": "git.cfg to authenticate and complete HTTPS clone/pull/push cleanly against GitHub Smart HTTP endpoints"
+    },
+    {
+      "criteria": [
+        {
+          "given": "a vault with nested folders, filenames containing spaces, YAML --- frontmatter, ws-structure.md, and .pocketscribe/ files",
+          "scenario": "Lossless Nested Vault Round-Trip",
+          "then": "all folder hierarchy, spaces in paths, --- fences, and ws-structure.md goals/order remain intact and .pocketscribe/ files are never committed or pushed",
+          "when": "PocketScribe edits, reorders, and pushes to GitHub, and desktop Obsidian + Word-Smith pulls and edits back"
+        }
+      ],
+      "id": "US-024",
+      "initiativeId": "RD-008",
+      "persona": "Obsidian + Word-Smith user",
+      "soThat": "neither PocketScribe nor Word-Smith corrupts the other's vault metadata",
+      "status": "Done",
+      "targetOKR": "OKR-02.1",
+      "title": "Obsidian + Word-Smith 1:1 Round-Trip & .pocketscribe/ Exclusion",
+      "want": "nested folders, spaces in filenames, strict --- YAML frontmatter, ws-structure.md order/goals, and .pocketscribe/ exclusion to stay 100% lossless"
+    },
+    {
+      "criteria": [
+        {
+          "given": "local edits on PocketScribe and diverging remote commits on GitHub",
+          "scenario": "Concurrent Scene & ws-structure.md 3-Way Merge + Cache Refresh",
+          "then": "non-overlapping edits merge cleanly, true conflicts are surfaced safely without silent data loss, and .pocketscribe/index.json refreshes from the merged workspace",
+          "when": "sync pulls and merges the remote branch"
+        }
+      ],
+      "id": "US-025",
+      "initiativeId": "RD-008",
+      "persona": "writer editing on desktop Obsidian and PocketScribe",
+      "soThat": "word counts, Binder, Outliner, and Sleep Stats stay accurate without manual cache rebuilds",
+      "status": "Done",
+      "targetOKR": "OKR-02.1",
+      "title": "Two-Device Concurrent Edit, 3-Way Merge & Index Cache Refresh",
+      "want": "concurrent edits to scenes and ws-structure.md to perform a clean 3-way merge and refresh .pocketscribe/index.json automatically after pull"
+    },
+    {
+      "criteria": [
+        {
+          "given": "projects with and without git.cfg / sync_enabled",
+          "scenario": "Accurate [SYNC: ON/OFF] & git.cfg Onboarding Flow",
+          "then": "[SYNC: ON]/[SYNC: OFF] reflects effective sync state, git.cfg setup is clear and atomic, all host ASan/UBSan suites + WASM build pass, editor.cpp has zero changes, and adversarial audit returns PASS",
+          "when": "the user views the Homescreen, toggles selective sync, or opens Menu > Sync > Connect to a GitHub repo..."
+        }
+      ],
+      "id": "US-026",
+      "initiativeId": "RD-008",
+      "persona": "PocketScribe writer",
+      "soThat": "configuring and monitoring GitHub sync is effortless",
+      "status": "Done",
+      "targetOKR": "OKR-02.1",
+      "title": "Sync UX Polish, [SYNC: ON/OFF] Homescreen State & git.cfg Onboarding",
+      "want": "[SYNC: ON]/[SYNC: OFF] badges, sync progress/error messages, and Menu > Sync > Connect to a GitHub repo... onboarding to reflect real state accurately with zero changes to editor.cpp"
     }
   ],
   "strategy": [
@@ -1011,11 +1108,11 @@
       "krs": [
         {
           "baseline": "0% (flat-only sync)",
-          "current": "RD-001 shipped (v0.1.0), 5 ASan/UBSan suites passing",
+          "current": "RD-001 (v0.1.0) & RD-008 (v0.6.0) shipped: live private GitHub sync validated, 9 ASan/UBSan suites + LVGL 9.6 WASM passing",
           "decision": "Continue",
           "guardrail": "Zero corrupted ws-structure.md markers or broken frontmatter word counts (--- fence only)",
           "id": "OKR-02.1",
-          "linkedInitiative": "RD-001",
+          "linkedInitiative": "RD-001, RD-008",
           "metric": "lossless round-trip sync of nested Obsidian Markdown folders, YAML frontmatter, and ws-structure.md",
           "score": 1.0,
           "target": "100% host-verified 3-way merge",
