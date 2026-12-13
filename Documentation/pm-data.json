@@ -64,7 +64,7 @@
   "releases": [
     {
       "backlogIds": [],
-      "commit": "HEAD",
+      "commit": "a4bb883",
       "date": "2026-12-13",
       "initiativeId": "RD-008",
       "notes": "Validated live GitHub sync against private repo owner/sample-novel (x-access-token PAT), hardened HTTP 401/403/404 mapping + git.cfg parsing, added post-sync index.json & modal/inspector refresh, selective sync_enabled enforcement, [SYNC: --] state, and modal context_project() fix. Zero editor.cpp changes; 9/9 ASan/UBSan suites (phase5 117 checks) and LVGL 9.6 WASM (9204090241bf) passing.",

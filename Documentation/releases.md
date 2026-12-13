@@ -6,7 +6,7 @@
 
 ## `v0.6.0` — Live GitHub + Obsidian Word-Smith Two-Way Vault Sync (`RD-008`)
 - **Date:** 2026-12-13
-- **Commit:** `HEAD` *(RD-008 GitHub & Obsidian sync release)*
+- **Commit:** `a4bb883` *(RD-008 GitHub & Obsidian sync release)*
 - **Initiative:** `RD-008` (`OKR-02.1`)
 - **Stories:** `US-023`, `US-024`, `US-025`, `US-026`
 - **Highlights:**

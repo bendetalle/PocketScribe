@@ -30,7 +30,7 @@ A pocket-sized, distraction-free E-Ink writerdeck on the **Xteink X4 v2** with *
 
 | Key Result | Verb | Metric | Baseline | Target | Current | Score | Paired Quality Guardrail | Linked Initiative |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
-| **OKR-02.1** | Achieve | lossless round-trip sync of nested Obsidian Markdown folders, YAML frontmatter, and `ws-structure.md` | 0% (flat-only sync) | 100% host-verified 3-way merge | `RD-001` shipped (`v0.1.0`), 5 ASan/UBSan suites passing | 1.00 | Zero corrupted `ws-structure.md` markers or broken frontmatter word counts (`---` fence only) | `RD-001` |
+| **OKR-02.1** | Achieve | lossless round-trip sync of nested Obsidian Markdown folders, YAML frontmatter, and `ws-structure.md` | 0% (flat-only sync) | 100% host-verified 3-way merge | `RD-001` (`v0.1.0`) & `RD-008` (`v0.6.0`) shipped: live private GitHub sync validated, 9 ASan/UBSan suites + LVGL 9.6 WASM passing | 1.00 | Zero corrupted `ws-structure.md` markers or broken frontmatter word counts (`---` fence only) | `RD-001`, `RD-008` |
 
 ### `OKR-03` (Bet 3 — Committed)
 **Objective:** Provide effortless dual-boot hardware switching and zero-power sleep visibility.
