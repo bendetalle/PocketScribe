@@ -17,9 +17,11 @@ extern const lv_image_dsc_t ps_icon_sync_off;
 extern const lv_image_dsc_t ps_icon_battery;
 extern const lv_image_dsc_t ps_icon_kbd;
 
-/* 48x36 1-bit (LV_COLOR_FORMAT_I1) minimalist keycap + folded page
- * emblem for PocketScribe's boot loading screen (RD-009 / US-035). */
+/* 96x72 1-bit (LV_COLOR_FORMAT_I1) minimalist keycap + folded page
+ * emblem and 392x47 Montserrat PocketScribe wordmark for PocketScribe's
+ * boot loading screen (RD-009 / US-035). */
 extern const lv_image_dsc_t ps_emblem_boot;
+extern const lv_image_dsc_t ps_wordmark_boot;
 
 #ifdef __cplusplus
 }

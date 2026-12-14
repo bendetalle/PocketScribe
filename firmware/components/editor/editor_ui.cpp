@@ -18454,15 +18454,15 @@ static void build_screens(void)
     lv_obj_set_scrollbar_mode(s_scr_ble_prompt, LV_SCROLLBAR_MODE_OFF);
     lv_obj_remove_flag(s_scr_ble_prompt, LV_OBJ_FLAG_SCROLLABLE);
 
-    /* Minimal PocketScribe boot lockup (RD-009 / US-035):
-     * 48x36 1-bit sculpted keycap + ruled page emblem, Montserrat 36
+    /* PocketScribe boot lockup (RD-009 / US-035):
+     * 96x72 1-bit sculpted keycap + ruled page emblem, 392x47 Montserrat
      * PocketScribe wordmark, 2 px divider rule, and Montserrat 16 status.
      * Clamped below top-right touch buttons when touchscreen is enabled. */
-    const lv_font_t *wordmark_font = &lv_font_montserrat_36;
     const int emblem_w = ps_emblem_boot.header.w;
     const int emblem_h = ps_emblem_boot.header.h;
-    const int title_fh = lv_font_get_line_height(wordmark_font);
-    const int lockup_h = emblem_h + 16 + title_fh + 16 + 2 + 20 + 24;
+    const int wordmark_w = ps_wordmark_boot.header.w;
+    const int wordmark_h = ps_wordmark_boot.header.h;
+    const int lockup_h = emblem_h + 18 + wordmark_h + 18 + 2 + 20 + 24;
     int emblem_y = ((int)SCR_H - (int)STATUS_H - lockup_h) / 2;
     if (emblem_y < 54) emblem_y = 54;
 
@@ -18474,22 +18474,20 @@ static void build_screens(void)
         lv_obj_set_pos(emblem, ((int)SCR_W - emblem_w) / 2, emblem_y);
     }
 
-    const int title_y = emblem_y + emblem_h + 16;
+    const int title_y = emblem_y + emblem_h + 18;
     {
-        lv_obj_t *title = lv_label_create(s_scr_ble_prompt);
-        lv_obj_set_width(title, SCR_W);
-        lv_obj_set_style_text_font(title, wordmark_font, 0);
-        lv_obj_set_style_text_color(title, theme_fg(), 0);
-        lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
-        lv_label_set_text(title, "PocketScribe");
-        lv_obj_set_pos(title, 0, title_y);
+        lv_obj_t *title = lv_image_create(s_scr_ble_prompt);
+        lv_image_set_src(title, &ps_wordmark_boot);
+        lv_obj_set_style_image_recolor(title, theme_fg(), 0);
+        lv_obj_set_style_image_recolor_opa(title, LV_OPA_COVER, 0);
+        lv_obj_set_pos(title, ((int)SCR_W - wordmark_w) / 2, title_y);
     }
 
-    const int rule_y = title_y + title_fh + 16;
+    const int rule_y = title_y + wordmark_h + 18;
     {
         lv_obj_t *rule = lv_obj_create(s_scr_ble_prompt);
-        lv_obj_set_size(rule, 140, 2);
-        lv_obj_set_pos(rule, ((int)SCR_W - 140) / 2, rule_y);
+        lv_obj_set_size(rule, 200, 2);
+        lv_obj_set_pos(rule, ((int)SCR_W - 200) / 2, rule_y);
         lv_obj_set_style_bg_color(rule, theme_fg(), 0);
         lv_obj_set_style_bg_opa(rule, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(rule, 0, 0);

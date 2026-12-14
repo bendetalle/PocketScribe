@@ -349,3 +349,20 @@ const lv_image_dsc_t ps_emblem_boot = {
     .data_size = sizeof(s_emblem_boot_data),
     .data = s_emblem_boot_data,
 };
+
+/* 392x47 1-bit Montserrat PocketScribe wordmark (RD-009). */
+static const uint8_t s_wordmark_boot_data[8 + sizeof(kPsWordmarkBits)] = {
+    PS_ICON_PAL_BLACK,
+    PS_WORDMARK_BYTES
+};
+
+const lv_image_dsc_t ps_wordmark_boot = {
+    .header = {
+        .w = PS_WORDMARK_W,
+        .h = PS_WORDMARK_H,
+        .stride = PS_WORDMARK_STRIDE,
+        .cf = LV_COLOR_FORMAT_I1,
+    },
+    .data_size = sizeof(s_wordmark_boot_data),
+    .data = s_wordmark_boot_data,
+};

@@ -97,6 +97,20 @@
       "commit": "HEAD",
       "date": "2026-12-14",
       "initiativeId": "RD-009",
+      "notes": "Switched Homescreen/Binder/Move/Outliner to page-chunked pagination (zero-flash within page, full refresh only on page flip); scaled shared 1-bit motif to 96x72 and Montserrat wordmark to 392x47 across Boot and Sleep Stats; replaced kFont5x7 in sleep_stats.cpp with 1-bit Montserrat 16/22/32 (ps_sleep_font.h); added immediate outliner_.flush() on Outliner U/D and Ctrl+Up/Down. Verified zero editor.cpp changes, 9/9 ASan/UBSan suites, LVGL 9.6 WASM (v0.9.4, 2e2d5e5570e4), ESP-IDF xteink_x4_classic (0x3438c0 bytes, 48% free) flashed to X4 v2 ota_0, and Adversarial Audit PASS.",
+      "storyIds": [
+        "US-035",
+        "US-036",
+        "US-037"
+      ],
+      "title": "Page-Chunked Pagination, 2x Boot/Sleep Brand & Montserrat Sleep Stats",
+      "version": "v0.9.4"
+    },
+    {
+      "backlogIds": [],
+      "commit": "HEAD",
+      "date": "2026-12-14",
+      "initiativeId": "RD-009",
       "notes": "Unified UI typography on Montserrat 16/22/36 (sdkconfig.defaults, lv_conf.h) across Boot, Sleep Stats (240x28 1-bit wordmark), Homescreen/Binder/Outliner, and F1 Menu/Settings/Help; refined 48x36 keycap (pilcrow) + ruled page motif; redesigned Homescreen & Outliner as a Rolodex (72px cards, no horizontal dividers, 2px box + 6px accent bar on selected row); increased Binder rows (42px) and chrome padding; updated Homescreen header to PocketScribe > Projects (N). Verified zero editor.cpp changes, 9/9 ASan/UBSan suites, LVGL 9.6 WASM (v0.9.3, dc61854c955f), ESP-IDF xteink_x4_classic (0x34d670 bytes, 47% free) flashed to X4 v2 ota_0, and Adversarial Audit PASS.",
       "storyIds": [
         "US-035",
