@@ -66,6 +66,21 @@
       "backlogIds": [],
       "commit": "HEAD",
       "date": "2026-12-14",
+      "initiativeId": "RD-010",
+      "notes": "Upgraded Homescreen, Binder, Outliner, and F1 Menu/Settings/Help to crisp 1-bit 19 px (hires_11) titles and 16 px (hires_9) metadata with slot-9 guards; added 8 16x16 I1 1-bit icons (ps_icons.c); increased card/row heights (60 px cards, 32 px Binder rows) preserving try_fast_selection_update(); added Option A editor polish (Focus Mode Ctrl+H, Ctrl+Shift+H Find & Replace, default s_font_size=14, LVGL_TASK_MIN_DELAY_MS=5 on X4 Classic) with zero editor.cpp changes. 9/9 host ASan/UBSan suites, WASM (c9f7bcf43bfc), ESP-IDF (0x334c80 bytes), and Adversarial Audit PASS.",
+      "storyIds": [
+        "US-031",
+        "US-032",
+        "US-033",
+        "US-034"
+      ],
+      "title": "X4-Native Typography, 1-Bit Iconography, Card Hierarchy & Editor Polish",
+      "version": "v0.8.0"
+    },
+    {
+      "backlogIds": [],
+      "commit": "072c736",
+      "date": "2026-12-14",
       "initiativeId": "RD-007",
       "notes": "Physical Xteink X4 v2 bring-up (ESP32-S3 rev v0.2, 8 MB PSRAM, 16 MB flash): renamed project to pocketscribe (0x3347c0 bytes, 49% free in 6.25 MB slot), verified bidirectional CrossPoint dual-boot, upgraded UC8279 fast partial + 600 ms Settle pass at 20 MHz SPI, eliminated Homescreen Up/Down black flash, routed modal footer status, hardened pre-sleep LVGL locking + modal lifecycle, and verified CW2017, SDMMC, 7 RTC buttons, BLE keyboard, USB MSC, live Wi-Fi GitHub sync, and Sleep Stats + GPIO3 wake. Zero editor.cpp changes; 9/9 ASan/UBSan suites, WASM (9bf6da8f9fb8), and Adversarial Audit PASS.",
       "storyIds": [
@@ -1208,7 +1223,7 @@
       "initiativeId": "RD-010",
       "persona": "Xteink X4 v2 writer",
       "soThat": "every screen is effortlessly readable at arm's length",
-      "status": "To Do",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "X4-Native Typography Scale & High-Contrast 1-Bit Font Sizing",
       "want": "Homescreen, Binder, Outliner, and F1 Menu/Settings titles and metadata to use 18-20 px titles and 16 px metadata"
@@ -1225,7 +1240,7 @@
       "initiativeId": "RD-010",
       "persona": "Xteink X4 v2 writer",
       "soThat": "the interface is visually inviting and scannable at a glance",
-      "status": "To Do",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "Crisp 1-Bit Iconography (Project, Folder, Scene, Sync, Battery, Keyboard)",
       "want": "crisp 1-bit icons for projects, folders, Markdown scenes, sync status, battery, and BLE keyboard state"
@@ -1242,7 +1257,7 @@
       "initiativeId": "RD-010",
       "persona": "Xteink X4 v2 writer",
       "soThat": "cards don't feel cramped",
-      "status": "To Do",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "Generous Card Breathing Room & F1 Menu/Settings Hierarchy",
       "want": "56-64 px Homescreen/Outliner cards and 30-34 px Binder rows with balanced padding"
@@ -1259,7 +1274,7 @@
       "initiativeId": "RD-010",
       "persona": "pocket writer",
       "soThat": "drafting feels as satisfying as XType while keeping Split-Pane Inspector and Word-Smith .md intact",
-      "status": "To Do",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "Option A Editor Polish (Focus Mode Ctrl+H, Crisp Editor Font & Tighter Flush Loop)",
       "want": "XType-style distraction-free Focus Mode, crisper default editor font, and tighter key-to-flush responsiveness"

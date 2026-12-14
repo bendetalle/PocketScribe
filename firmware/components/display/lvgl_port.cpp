@@ -16,9 +16,9 @@ static const char *TAG = "LvglPort";
 
 #define LVGL_TICK_PERIOD_MS    5
 #define LVGL_TASK_MAX_DELAY_MS 500
-#if defined(CONFIG_DRAFTLING_DISPLAY_RLCD)
+#if defined(CONFIG_DRAFTLING_DISPLAY_RLCD) || defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC)
 /* Respect the editor's 20 ms key timer instead of imposing a 50 ms
- * polling floor on this fast, non-EPD display. */
+ * polling floor on fast/X4 displays (RD-010 / US-034). */
 #define LVGL_TASK_MIN_DELAY_MS 5
 #else
 #define LVGL_TASK_MIN_DELAY_MS 50

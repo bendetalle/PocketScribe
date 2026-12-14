@@ -2,10 +2,10 @@
 
 ---
 
-## 🔥 Active Sprint User Stories (`NOW`)
+## ✅ Completed User Stories (`DONE` — `RD-010`)
 
 ### `US-031` — X4-Native Typography Scale & High-Contrast 1-Bit Font Sizing
-- **Initiative:** `RD-010` | **Target KR:** `OKR-01.2` | **Status:** `To Do`
+- **Initiative:** `RD-010` | **Target KR:** `OKR-01.2` | **Status:** `Done`
 - **Narrative:** As a writer reading PocketScribe on the Xteink X4 v2's `4.26"` `800×480` (`~220 DPI`) E-Ink screen, I want Homescreen, Binder, Outliner, and `F1` Menu/Settings titles and metadata to use larger, bolder 1-bit-legible font sizes (`18–20 px` titles, `16 px` metadata) instead of the `14 px` `Montserrat 14` default, so that every screen is effortlessly readable at arm's length.
 - **Acceptance Criteria:**
   - **Scenario 1: Larger, Higher-Contrast Typography Across Navigation & Menus**
@@ -14,7 +14,7 @@
     - **Then** primary titles render at `18–20 px`, metadata/body at `16 px` (with no text clipping or overflow), and all host ASan/UBSan + WASM + ESP-IDF builds pass cleanly.
 
 ### `US-032` — Crisp 1-Bit Iconography (Project, Folder, Scene, Sync, Battery, Keyboard)
-- **Initiative:** `RD-010` | **Target KR:** `OKR-01.2` | **Status:** `To Do`
+- **Initiative:** `RD-010` | **Target KR:** `OKR-01.2` | **Status:** `Done`
 - **Narrative:** As a writer navigating my vaults on the X4 v2, I want crisp 1-bit icons for projects, open/closed folders, Markdown scenes, GitHub sync status, battery, and BLE keyboard state, so that the interface is visually inviting and scannable at a glance.
 - **Acceptance Criteria:**
   - **Scenario 1: 1-Bit Icons Render Cleanly Without Anti-Aliasing Mud**
@@ -23,7 +23,7 @@
     - **Then** crisp 1-bit icons appear cleanly aligned beside labels with sharp pixel edges at `800×480` and `480×800`.
 
 ### `US-033` — Generous Card Breathing Room & `F1` Menu/Settings Hierarchy
-- **Initiative:** `RD-010` | **Target KR:** `OKR-01.2` | **Status:** `To Do`
+- **Initiative:** `RD-010` | **Target KR:** `OKR-01.2` | **Status:** `Done`
 - **Narrative:** As a writer using PocketScribe on physical glass, I want `56–64 px` Homescreen/Outliner cards and `30–34 px` Binder rows with balanced internal padding and clear visual hierarchy across `F1` Menu/Settings, so that cards don't feel cramped.
 - **Acceptance Criteria:**
   - **Scenario 1: Updated Card & Row Geometry with Fast Selection Redraw**
@@ -32,7 +32,7 @@
     - **Then** cards/rows paginate cleanly without clipping, `try_fast_selection_update()` continues to avoid full-screen black flashes, and `phase5_test` assertions are updated and passing.
 
 ### `US-034` — Option A Editor Polish (Focus Mode `Ctrl+H`, Crisp Editor Font & Tighter Flush Loop)
-- **Initiative:** `RD-010` | **Target KR:** `OKR-01.2` | **Status:** `To Do`
+- **Initiative:** `RD-010` | **Target KR:** `OKR-01.2` | **Status:** `Done`
 - **Narrative:** As a pocket writer drafting in Markdown, I want an XType-style distraction-free Focus Mode (`Ctrl+H` hiding top/bottom chrome), a crisper/larger default editor font option, and tighter keystroke-to-flush responsiveness—without touching `editor.cpp`—so that drafting feels as satisfying as XType while keeping Split-Pane Inspector and Word-Smith `.md` intact.
 - **Acceptance Criteria:**
   - **Scenario 1: Distraction-Free Focus Mode & Tighter Flush Path with Zero `editor.cpp` Changes**

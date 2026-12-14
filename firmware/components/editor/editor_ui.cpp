@@ -411,7 +411,19 @@ static const font_size_def_t FONT_SIZE_DEFS[FONT_SIZE_COUNT] = { FONT_SIZES(FONT
 #define NVS_KEY_LAST_BOOK "lastbook"   /* book being read at sleep, see editor_ui_save_session() */
 
 /* Current body font size in pixels (default 11) */
-static int s_font_size = 11;
+#ifdef CONFIG_DRAFTLING_DISPLAY_HIDPI
+#define PS_UI_TITLE_FONT FONT_11 /* 19 px, line_height 23, crisp 1-bit */
+#ifdef FONT_9
+#define PS_UI_META_FONT  FONT_9  /* 16 px, line_height 19, crisp 1-bit */
+#else
+#define PS_UI_META_FONT  FONT_11
+#endif
+#else
+#define PS_UI_TITLE_FONT FONT_18
+#define PS_UI_META_FONT  FONT_16
+#endif
+
+static int s_font_size = 14; /* crisp 21 px Hack on X4 HIDPI (US-034) */
 
 /* Derived layout values -- recomputed when font size changes */
 static int s_line_h       = 11;
@@ -2036,6 +2048,7 @@ static lv_obj_t *s_img_br_wifi = NULL;  /* file browser screen */
 #define NVS_KEY_HIDE_BARS   "hidebars"
 #define NVS_KEY_BARS_IDLE   "barsidle"
 static bool     s_hide_bars   = true;
+static bool     s_focus_mode  = false;
 static uint16_t s_bars_idle_s = 30;
 static const uint16_t BARS_IDLE_OPTIONS[] = { 15, 30, 60, 120 };
 #define BARS_IDLE_OPTION_COUNT 4
@@ -2149,7 +2162,23 @@ static void bars_show(void)
     s_bars_hide_pending = false;
     bars_flash_stop();
     if (s_bars_timer) lv_timer_pause(s_bars_timer);
+    if (s_focus_mode) return;
     if (s_bars_hidden) bars_set_hidden(false);
+}
+
+static void toggle_focus_mode(void)
+{
+    s_focus_mode = !s_focus_mode;
+    s_bars_hide_pending = false;
+    bars_flash_stop();
+    if (s_bars_timer) lv_timer_pause(s_bars_timer);
+    bars_set_hidden(s_focus_mode);
+#if defined(CONFIG_DRAFTLING_DISPLAY_EPD)
+    display_set_partial_clip(0, 0, 0, 0);
+#endif
+    if (!s_focus_mode) {
+        editor_ui_set_status("Focus mode: OFF");
+    }
 }
 
 static void bars_idle_timer_cb(lv_timer_t *timer)
@@ -6480,14 +6509,14 @@ static void ps_set_card_row_selected(lv_obj_t *row, bool selected)
     lv_obj_t *bar = (lv_obj_t *)lv_obj_get_user_data(row);
     if (!bar) {
         bar = lv_obj_create(row);
-        lv_obj_set_size(bar, 5, 30);
+        lv_obj_set_size(bar, 6, 44);
         lv_obj_set_style_bg_color(bar, lv_color_black(), 0);
         lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(bar, 0, 0);
         lv_obj_set_style_radius(bar, 0, 0);
         lv_obj_remove_flag(bar, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_add_flag(bar, LV_OBJ_FLAG_IGNORE_LAYOUT);
-        lv_obj_align(bar, LV_ALIGN_LEFT_MID, -12, 0);
+        lv_obj_align(bar, LV_ALIGN_LEFT_MID, -14, 0);
         lv_obj_set_user_data(row, bar);
     }
     if (selected) lv_obj_remove_flag(bar, LV_OBJ_FLAG_HIDDEN);
@@ -6505,16 +6534,16 @@ static void apply_list_selection_styles(lv_obj_t *list, int sel)
             lv_obj_set_style_bg_color(child, lv_color_white(), 0);
             lv_obj_set_style_bg_opa(child, LV_OPA_COVER, 0);
             lv_obj_set_style_text_color(child, lv_color_black(), 0);
-            lv_obj_set_style_border_width(child, 1, 0);
+            lv_obj_set_style_border_width(child, 2, 0);
             lv_obj_set_style_border_color(child, lv_color_black(), 0);
             lv_border_side_t sides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
             if (i == 0) sides = (lv_border_side_t)(sides | LV_BORDER_SIDE_TOP);
             lv_obj_set_style_border_side(child, sides, 0);
             lv_obj_set_style_radius(child, 0, 0);
-            lv_obj_set_style_pad_left(child, 12, 0);
-            lv_obj_set_style_pad_right(child, 8, 0);
-            lv_obj_set_style_pad_top(child, 5, 0);
-            lv_obj_set_style_pad_bottom(child, 5, 0);
+            lv_obj_set_style_pad_left(child, 14, 0);
+            lv_obj_set_style_pad_right(child, 10, 0);
+            lv_obj_set_style_pad_top(child, 10, 0);
+            lv_obj_set_style_pad_bottom(child, 10, 0);
             ps_set_card_row_selected(child, (int)i == sel);
         } else if ((int)i == sel) {
             lv_obj_set_style_bg_color(child, theme_fg(), 0);
@@ -6733,7 +6762,8 @@ static void menu_add(menu_item_t id, const char *label)
 {
     if (s_menu_item_count >= MENU_MAX_ITEMS) return;
     s_menu_items[s_menu_item_count++] = id;
-    lv_list_add_btn(s_menu_list, NULL, label);
+    lv_obj_t *btn = lv_list_add_btn(s_menu_list, NULL, label);
+    lv_obj_set_style_text_font(btn, PS_UI_TITLE_FONT, 0);
 }
 
 static void menu_activate_item(int row);
@@ -7246,7 +7276,8 @@ static void settings_add(settings_item_t id, const char *label)
 {
     if (s_settings_item_count >= SETTINGS_MAX_ITEMS) return;
     s_settings_items[s_settings_item_count++] = id;
-    lv_list_add_btn(s_settings_list, NULL, label);
+    lv_obj_t *btn = lv_list_add_btn(s_settings_list, NULL, label);
+    lv_obj_set_style_text_font(btn, PS_UI_TITLE_FONT, 0);
 }
 
 /* Item id of a settings row, or SET_ITEM_BACK when out of range. */
@@ -11229,7 +11260,8 @@ static void build_help_text(std::string &out, help_origin_t origin, int cols)
     help_row(out, cols, kc, "Pin research .md note", cmd("K").c_str());
     help_row(out, cols, kc, "Save", cmd("S").c_str());
     help_row(out, cols, kc, "Find", cmd("F").c_str());
-    help_row(out, cols, kc, "Find & replace", cmd("H").c_str());
+    help_row(out, cols, kc, "Find & replace", cmd("Shift+H").c_str());
+    help_row(out, cols, kc, "Focus mode (hide bars)", cmd("H").c_str());
     help_row(out, cols, kc, "Undo", cmd("Z").c_str());
     help_row(out, cols, kc, "Redo", cmd("Y").c_str());
     help_row(out, cols, kc, "Git sync", cmd("G").c_str());
@@ -11249,7 +11281,7 @@ static void build_help_text(std::string &out, help_origin_t origin, int cols)
  * cell. */
 static int help_cols(void)
 {
-    int cols = (SCR_W - 16) / char_width_for_font(FONT_14);
+    int cols = (SCR_W - 48) / char_width_for_font(PS_UI_META_FONT);
     return cols < 20 ? 20 : cols;
 }
 
@@ -15844,7 +15876,8 @@ static void handle_editor_key_main(const kb_event_t *ev)
             show_search_prompt(false);
             return;
         case 'h':
-            show_search_prompt(true);
+            if (shift) show_search_prompt(true);
+            else       toggle_focus_mode();
             return;
         case 'g':
             /* Sync the focused document's project. */
@@ -17984,8 +18017,8 @@ static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
     const int rail_w = 0;
 #endif
     const int cw = SCR_W - rail_w;
-    const int hdr_h = 28;
-    const int ftr_h = 24;
+    const int hdr_h = 34;
+    const int ftr_h = 28;
 
     if (rail_w > 0) {
         lv_obj_t *rail = lv_obj_create(scr);
@@ -18030,15 +18063,15 @@ static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
         }
     }
 
-    lv_obj_set_pos(hdr_lbl, 10, 6);
+    lv_obj_set_pos(hdr_lbl, 10, 7);
     lv_obj_set_width(hdr_lbl, cw - 20);
     lv_label_set_long_mode(hdr_lbl, LV_LABEL_LONG_CLIP);
-    lv_obj_set_style_text_font(hdr_lbl, LV_FONT_DEFAULT, 0);
+    lv_obj_set_style_text_font(hdr_lbl, PS_UI_META_FONT, 0);
     lv_obj_set_style_text_color(hdr_lbl, lv_color_black(), 0);
 
     lv_obj_t *hrule = lv_obj_create(scr);
-    lv_obj_set_pos(hrule, 0, hdr_h - 1);
-    lv_obj_set_size(hrule, cw, 1);
+    lv_obj_set_pos(hrule, 0, hdr_h - 2);
+    lv_obj_set_size(hrule, cw, 2);
     lv_obj_set_style_bg_color(hrule, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(hrule, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(hrule, 0, 0);
@@ -18050,22 +18083,22 @@ static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
     lv_obj_set_style_radius(list, 0, 0);
     lv_obj_set_style_pad_all(list, 0, 0);
     lv_obj_set_style_pad_row(list, 0, 0);
-    lv_obj_set_style_text_font(list, LV_FONT_DEFAULT, 0);
+    lv_obj_set_style_text_font(list, PS_UI_TITLE_FONT, 0);
     lv_obj_set_style_bg_color(list, lv_color_white(), 0);
 
     lv_obj_t *frule = lv_obj_create(scr);
     lv_obj_set_pos(frule, 0, SCR_H - ftr_h);
-    lv_obj_set_size(frule, cw, 1);
+    lv_obj_set_size(frule, cw, 2);
     lv_obj_set_style_bg_color(frule, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(frule, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(frule, 0, 0);
     lv_obj_set_style_radius(frule, 0, 0);
 
     lv_obj_t *flbl = lv_label_create(scr);
-    lv_obj_set_pos(flbl, 10, SCR_H - ftr_h + 3);
+    lv_obj_set_pos(flbl, 10, SCR_H - ftr_h + 5);
     lv_obj_set_width(flbl, cw - 20);
     lv_label_set_long_mode(flbl, LV_LABEL_LONG_CLIP);
-    lv_obj_set_style_text_font(flbl, LV_FONT_DEFAULT, 0);
+    lv_obj_set_style_text_font(flbl, PS_UI_META_FONT, 0);
     lv_obj_set_style_text_color(flbl, lv_color_black(), 0);
     lv_label_set_text(flbl, footer_txt);
     if (out_footer_lbl) *out_footer_lbl = flbl;
@@ -18541,7 +18574,7 @@ static void build_screens(void)
     s_help_lbl = lv_label_create(s_help_cont);
     lv_obj_set_width(s_help_lbl, LV_PCT(100));
     lv_label_set_long_mode(s_help_lbl, LV_LABEL_LONG_WRAP);
-    lv_obj_set_style_text_font(s_help_lbl, FONT_14, 0);
+    lv_obj_set_style_text_font(s_help_lbl, PS_UI_META_FONT, 0);
     lv_obj_set_style_text_color(s_help_lbl, theme_fg(), 0);
 
     /* ---- WiFi password-entry overlay (shown on the menu screen) ----
