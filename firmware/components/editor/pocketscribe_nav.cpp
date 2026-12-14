@@ -737,6 +737,8 @@ static pocketscribe_open_project_cb_t  s_on_project = nullptr;
 struct NavRowBar {
     size_t    idx;
     lv_obj_t *bar;
+    lv_obj_t *card;
+    bool      box_on_select;
 };
 static std::vector<NavRowBar>          s_row_bars;
 static pocketscribe::NavMode           s_rendered_mode   = pocketscribe::NavMode::Homescreen;
@@ -831,8 +833,14 @@ static lv_obj_t *make_1bit_box(lv_obj_t *parent, int x, int y, int w, int h)
     return obj;
 }
 
-static void add_left_selection_bar(lv_obj_t *card, int h, size_t idx, bool selected)
+static void add_left_selection_bar(lv_obj_t *card, int h, size_t idx, bool selected,
+                                   bool box_on_select = false)
 {
+    if (box_on_select) {
+        lv_obj_set_style_border_color(card, lv_color_black(), 0);
+        lv_obj_set_style_border_side(card, LV_BORDER_SIDE_FULL, 0);
+        lv_obj_set_style_border_width(card, selected ? 2 : 0, 0);
+    }
     lv_obj_t *bar = lv_obj_create(card);
     lv_obj_set_pos(bar, 0, 0);
     lv_obj_set_size(bar, 6, h);
@@ -846,7 +854,7 @@ static void add_left_selection_bar(lv_obj_t *card, int h, size_t idx, bool selec
         lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
     }
     if (idx != SIZE_MAX) {
-        s_row_bars.push_back({idx, bar});
+        s_row_bars.push_back({idx, bar, card, box_on_select});
     }
 }
 
@@ -881,56 +889,39 @@ static bool try_fast_selection_update(void)
     if (s_nav.moving_binder_file() != s_rendered_moving) return false;
 
     size_t new_sel = current_nav_sel_idx();
-    lv_obj_t *old_bar = nullptr;
-    lv_obj_t *new_bar = nullptr;
+    const NavRowBar *old_rb = nullptr;
+    const NavRowBar *new_rb = nullptr;
     for (const auto &rb : s_row_bars) {
-        if (rb.idx == s_rendered_sel) old_bar = rb.bar;
-        if (rb.idx == new_sel)        new_bar = rb.bar;
+        if (rb.idx == s_rendered_sel) old_rb = &rb;
+        if (rb.idx == new_sel)        new_rb = &rb;
     }
-    if (!new_bar) return false;
+    if (!new_rb || !new_rb->bar) return false;
 
     pocketscribe::NavScreenBuffer text_buf = s_nav.render(s_rendered_w, s_rendered_h);
     if (text_buf.footer != s_rendered_footer) return false;
 
-    if (old_bar && old_bar != new_bar) {
-        lv_obj_add_flag(old_bar, LV_OBJ_FLAG_HIDDEN);
+    if (old_rb && old_rb != new_rb) {
+        if (old_rb->bar) lv_obj_add_flag(old_rb->bar, LV_OBJ_FLAG_HIDDEN);
+        if (old_rb->box_on_select && old_rb->card) {
+            lv_obj_set_style_border_width(old_rb->card, 0, 0);
+        }
     }
-    lv_obj_remove_flag(new_bar, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(new_rb->bar, LV_OBJ_FLAG_HIDDEN);
+    if (new_rb->box_on_select && new_rb->card) {
+        lv_obj_set_style_border_width(new_rb->card, 2, 0);
+    }
     s_rendered_sel = new_sel;
     return true;
 }
 
-static const char *ps_app_version(void)
-{
-#ifdef ESP_PLATFORM
-    return esp_app_get_description()->version;
-#elif defined(DRAFTLING_VERSION)
-    return DRAFTLING_VERSION;
-#else
-    return "0.8.1";
-#endif
-}
-
 static const lv_font_t *ps_title_font(void)
 {
-#ifdef CONFIG_DRAFTLING_DISPLAY_HIDPI
-    return &hires_11; /* 19 px, line_height 23, crisp 1-bit */
-#else
-    return &lowres_18;
-#endif
+    return &lv_font_montserrat_22;
 }
 
 static const lv_font_t *ps_meta_font(void)
 {
-#ifdef CONFIG_DRAFTLING_DISPLAY_HIDPI
-#ifdef DRAFTLING_HIRES_SLOT_9
-    return &hires_9;  /* 16 px, line_height 19, crisp 1-bit */
-#else
-    return &hires_11;
-#endif
-#else
-    return &lowres_16;
-#endif
+    return &lv_font_montserrat_16;
 }
 
 static lv_obj_t *add_icon(lv_obj_t *parent, const lv_image_dsc_t *dsc)
@@ -1036,8 +1027,8 @@ static void paint_overlay(void)
     const int rail_w = 0;
 #endif
     const int content_w = w - rail_w;
-    const int header_h = 34;
-    const int footer_h = 28;
+    const int header_h = 40;
+    const int footer_h = 34;
     const int body_h   = std::max(40, h - header_h - footer_h);
     const bool compact = (content_w < 540);
     const lv_font_t *title_font = ps_title_font();
@@ -1058,8 +1049,7 @@ static void paint_overlay(void)
 
     if (s_nav.mode() == pocketscribe::NavMode::Homescreen) {
         char buf[80];
-        snprintf(buf, sizeof(buf), "POCKETSCRIBE v%s > Projects (%zu)",
-                 ps_app_version(),
+        snprintf(buf, sizeof(buf), "PocketScribe > Projects (%zu)",
                  s_nav.homescreen().rows().size());
         left_crumb = buf;
     } else if (s_nav.mode() == pocketscribe::NavMode::Binder) {
@@ -1118,12 +1108,12 @@ static void paint_overlay(void)
         lv_obj_align(lbl_hr, LV_ALIGN_RIGHT_MID, -right_reserved, 0);
     }
 
-    /* ---- Body Container (0 px vertical gap) ---- */
+    /* ---- Body Container ---- */
     lv_obj_t *body = make_1bit_box(s_overlay, 0, header_h, content_w, body_h);
-    lv_obj_set_style_pad_hor(body, 10, 0);
-    lv_obj_set_style_pad_ver(body, 6, 0);
+    lv_obj_set_style_pad_hor(body, 14, 0);
+    lv_obj_set_style_pad_ver(body, 10, 0);
 
-    const int inner_w = content_w - 20;
+    const int inner_w = content_w - 28;
 
     if (s_nav.editing_synopsis() || s_nav.creating_project() || s_nav.creating_scene() ||
         s_nav.creating_binder_file() || s_nav.creating_binder_folder()) {
@@ -1160,9 +1150,10 @@ static void paint_overlay(void)
         lv_obj_set_pos(inp, 10, 32);
     } else if (s_nav.mode() == pocketscribe::NavMode::Homescreen) {
         const auto &rows = s_nav.homescreen().rows();
-        const int card_h = 60;
-        const int action_h = 38;
-        int max_cards = std::max(1, (body_h - action_h - 16) / card_h);
+        const int card_h = 72;
+        const int card_gap = 6;
+        const int action_h = 44;
+        int max_cards = std::max(1, (body_h - action_h - 24) / (card_h + card_gap));
         size_t start = (!s_nav.home_new_row_selected() && s_nav.homescreen().cursor() >= (size_t)max_cards)
                            ? (s_nav.homescreen().cursor() - (size_t)max_cards + 1)
                            : 0;
@@ -1175,23 +1166,18 @@ static void paint_overlay(void)
             lv_obj_t *card = make_1bit_box(body, 0, y, inner_w, card_h);
             lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
             lv_obj_add_event_cb(card, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-            lv_obj_set_style_border_width(card, 2, 0);
-            lv_obj_set_style_border_color(card, lv_color_black(), 0);
-            lv_border_side_t sides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
-            if (i == start) sides = (lv_border_side_t)(sides | LV_BORDER_SIDE_TOP);
-            lv_obj_set_style_border_side(card, sides, 0);
-            add_left_selection_bar(card, card_h, i, sel);
+            add_left_selection_bar(card, card_h, i, sel, true);
 
             lv_obj_t *ic_proj = add_icon(card, &ps_icon_project);
-            lv_obj_set_pos(ic_proj, 12, 10);
+            lv_obj_set_pos(ic_proj, 16, 13);
 
             lv_obj_t *l1 = lv_label_create(card);
             lv_label_set_text(l1, r.label.c_str());
             lv_label_set_long_mode(l1, LV_LABEL_LONG_CLIP);
-            lv_obj_set_width(l1, std::max(80, inner_w - 190));
+            lv_obj_set_width(l1, std::max(80, inner_w - 200));
             lv_obj_set_style_text_font(l1, title_font, 0);
             lv_obj_set_style_text_color(l1, lv_color_black(), 0);
-            lv_obj_set_pos(l1, 34, 7);
+            lv_obj_set_pos(l1, 40, 9);
 
             const bool sync_active = (r.sync_enabled && r.git_configured);
             lv_obj_t *sync_lbl = lv_label_create(card);
@@ -1200,10 +1186,10 @@ static void paint_overlay(void)
             lv_label_set_text(sync_lbl, sync_txt);
             lv_obj_set_style_text_font(sync_lbl, meta_font, 0);
             lv_obj_set_style_text_color(sync_lbl, lv_color_black(), 0);
-            lv_obj_align(sync_lbl, LV_ALIGN_TOP_RIGHT, -10, 9);
+            lv_obj_align(sync_lbl, LV_ALIGN_TOP_RIGHT, -14, 12);
 
             lv_obj_t *ic_sync = add_icon(card, sync_active ? &ps_icon_sync_on : &ps_icon_sync_off);
-            lv_obj_align(ic_sync, LV_ALIGN_TOP_RIGHT, -((int)strlen(sync_txt) * 10 + 16), 10);
+            lv_obj_align(ic_sync, LV_ALIGN_TOP_RIGHT, -((int)strlen(sync_txt) * 9 + 22), 13);
 
             char meta[96];
             if (!r.last_file.empty() && !compact) {
@@ -1219,31 +1205,26 @@ static void paint_overlay(void)
             lv_obj_t *l2 = lv_label_create(card);
             lv_label_set_text(l2, meta);
             lv_label_set_long_mode(l2, LV_LABEL_LONG_CLIP);
-            lv_obj_set_width(l2, inner_w - 24);
+            lv_obj_set_width(l2, inner_w - 32);
             lv_obj_set_style_text_font(l2, meta_font, 0);
             lv_obj_set_style_text_color(l2, lv_color_black(), 0);
-            lv_obj_set_pos(l2, 12, 34);
+            lv_obj_set_pos(l2, 16, 40);
 
-            y += card_h;
+            y += card_h + card_gap;
         }
 
-        /* Tight + New project action row (0 px vertical gap) */
+        /* Rolodex + New project action row */
         bool new_sel = s_nav.home_new_row_selected();
         lv_obj_t *new_row = make_1bit_box(body, 0, y, inner_w, action_h);
         lv_obj_add_flag(new_row, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(new_row, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)rows.size());
-        lv_obj_set_style_border_width(new_row, 2, 0);
-        lv_obj_set_style_border_color(new_row, lv_color_black(), 0);
-        lv_border_side_t nsides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
-        if (start == end) nsides = (lv_border_side_t)(nsides | LV_BORDER_SIDE_TOP);
-        lv_obj_set_style_border_side(new_row, nsides, 0);
-        add_left_selection_bar(new_row, action_h, rows.size(), new_sel);
+        add_left_selection_bar(new_row, action_h, rows.size(), new_sel, true);
 
         lv_obj_t *nl = lv_label_create(new_row);
         lv_label_set_text(nl, "+ New project");
         lv_obj_set_style_text_font(nl, title_font, 0);
         lv_obj_set_style_text_color(nl, lv_color_black(), 0);
-        lv_obj_align(nl, LV_ALIGN_LEFT_MID, 14, 0);
+        lv_obj_align(nl, LV_ALIGN_LEFT_MID, 18, 0);
     } else if (s_nav.mode() == pocketscribe::NavMode::Binder && s_nav.moving_binder_file()) {
         const auto &targets = s_nav.move_targets();
         const pocketscribe::BinderRow *sel_row = s_nav.binder().selected();
@@ -1254,24 +1235,19 @@ static void paint_overlay(void)
         lv_obj_set_style_text_color(tl, lv_color_black(), 0);
         lv_obj_set_pos(tl, 4, 2);
 
-        const int row_h = 32;
-        int max_rows = std::max(1, (body_h - 40) / row_h);
+        const int row_h = 42;
+        int max_rows = std::max(1, (body_h - 44) / row_h);
         size_t start = (s_nav.move_cursor() >= (size_t)max_rows)
                            ? (s_nav.move_cursor() - (size_t)max_rows + 1)
                            : 0;
         size_t end = std::min(targets.size(), start + (size_t)max_rows);
-        int y = 32;
+        int y = 36;
         for (size_t i = start; i < end; i++) {
             bool sel = (i == s_nav.move_cursor());
             lv_obj_t *row_obj = make_1bit_box(body, 0, y, inner_w, row_h);
             lv_obj_add_flag(row_obj, LV_OBJ_FLAG_CLICKABLE);
             lv_obj_add_event_cb(row_obj, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-            lv_obj_set_style_border_width(row_obj, 2, 0);
-            lv_obj_set_style_border_color(row_obj, lv_color_black(), 0);
-            lv_border_side_t sides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
-            if (i == start) sides = (lv_border_side_t)(sides | LV_BORDER_SIDE_TOP);
-            lv_obj_set_style_border_side(row_obj, sides, 0);
-            add_left_selection_bar(row_obj, row_h, i, sel);
+            add_left_selection_bar(row_obj, row_h, i, sel, true);
 
             std::string lbl_txt = targets[i].empty()
                                       ? "(Project Root)"
@@ -1280,16 +1256,16 @@ static void paint_overlay(void)
                 lbl_txt += "  (current)";
             }
             lv_obj_t *ic = add_icon(row_obj, &ps_icon_folder_closed);
-            lv_obj_align(ic, LV_ALIGN_LEFT_MID, 12, 0);
+            lv_obj_align(ic, LV_ALIGN_LEFT_MID, 16, 0);
 
             lv_obj_t *ll = lv_label_create(row_obj);
             lv_label_set_text(ll, lbl_txt.c_str());
             lv_label_set_long_mode(ll, LV_LABEL_LONG_CLIP);
-            lv_obj_set_width(ll, inner_w - 44);
-            lv_obj_set_style_text_font(ll, meta_font, 0);
+            lv_obj_set_width(ll, inner_w - 52);
+            lv_obj_set_style_text_font(ll, title_font, 0);
             lv_obj_set_style_text_color(ll, lv_color_black(), 0);
-            lv_obj_align(ll, LV_ALIGN_LEFT_MID, 34, 0);
-            y += row_h;
+            lv_obj_align(ll, LV_ALIGN_LEFT_MID, 40, 0);
+            y += row_h + 2;
         }
     } else if (s_nav.mode() == pocketscribe::NavMode::Binder) {
         const auto &rows = s_nav.binder().rows();
@@ -1299,8 +1275,8 @@ static void paint_overlay(void)
             lv_obj_set_style_text_font(emp, meta_font, 0);
             lv_obj_set_style_text_color(emp, lv_color_black(), 0);
         } else {
-            const int row_h = 32;
-            int max_rows = std::max(1, (body_h - 12) / row_h);
+            const int row_h = 42;
+            int max_rows = std::max(1, (body_h - 16) / (row_h + 2));
             size_t start = (s_nav.binder().cursor() >= (size_t)max_rows)
                                ? (s_nav.binder().cursor() - (size_t)max_rows + 1)
                                : 0;
@@ -1312,9 +1288,9 @@ static void paint_overlay(void)
                 lv_obj_t *row_obj = make_1bit_box(body, 0, y, inner_w, row_h);
                 lv_obj_add_flag(row_obj, LV_OBJ_FLAG_CLICKABLE);
                 lv_obj_add_event_cb(row_obj, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-                add_left_selection_bar(row_obj, row_h, i, sel);
+                add_left_selection_bar(row_obj, row_h, i, sel, true);
 
-                int indent_px = 12 + r.depth * 16;
+                int indent_px = 16 + r.depth * 18;
                 const lv_image_dsc_t *ic_dsc = r.is_dir
                     ? (r.expanded ? &ps_icon_folder_open : &ps_icon_folder_closed)
                     : &ps_icon_scene;
@@ -1324,10 +1300,10 @@ static void paint_overlay(void)
                 lv_obj_t *ll = lv_label_create(row_obj);
                 lv_label_set_text(ll, r.name.c_str());
                 lv_label_set_long_mode(ll, LV_LABEL_LONG_CLIP);
-                lv_obj_set_width(ll, std::max(60, inner_w - (indent_px + 22) - 135));
-                lv_obj_set_style_text_font(ll, r.is_dir ? title_font : meta_font, 0);
+                lv_obj_set_width(ll, std::max(60, inner_w - (indent_px + 24) - 140));
+                lv_obj_set_style_text_font(ll, title_font, 0);
                 lv_obj_set_style_text_color(ll, lv_color_black(), 0);
-                lv_obj_align(ll, LV_ALIGN_LEFT_MID, indent_px + 22, 0);
+                lv_obj_align(ll, LV_ALIGN_LEFT_MID, indent_px + 24, 0);
 
                 std::string right_txt;
                 if (!r.status.empty() && !r.is_dir) {
@@ -1341,16 +1317,17 @@ static void paint_overlay(void)
                     lv_label_set_text(rl, right_txt.c_str());
                     lv_obj_set_style_text_font(rl, meta_font, 0);
                     lv_obj_set_style_text_color(rl, lv_color_black(), 0);
-                    lv_obj_align(rl, LV_ALIGN_RIGHT_MID, -8, 0);
+                    lv_obj_align(rl, LV_ALIGN_RIGHT_MID, -12, 0);
                 }
-                y += row_h;
+                y += row_h + 2;
             }
         }
     } else if (s_nav.mode() == pocketscribe::NavMode::Outliner) {
         const auto &items = s_nav.outliner().items();
-        const int card_h = 60;
-        const int action_h = 38;
-        int max_cards = std::max(1, (body_h - action_h - 16) / card_h);
+        const int card_h = 72;
+        const int card_gap = 6;
+        const int action_h = 44;
+        int max_cards = std::max(1, (body_h - action_h - 24) / (card_h + card_gap));
         size_t start = (!s_nav.outliner_new_row_selected() && s_nav.outliner().cursor() >= (size_t)max_cards)
                            ? (s_nav.outliner().cursor() - (size_t)max_cards + 1)
                            : 0;
@@ -1363,12 +1340,7 @@ static void paint_overlay(void)
             lv_obj_t *card = make_1bit_box(body, 0, y, inner_w, card_h);
             lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
             lv_obj_add_event_cb(card, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-            lv_obj_set_style_border_width(card, 2, 0);
-            lv_obj_set_style_border_color(card, lv_color_black(), 0);
-            lv_border_side_t sides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
-            if (i == start) sides = (lv_border_side_t)(sides | LV_BORDER_SIDE_TOP);
-            lv_obj_set_style_border_side(card, sides, 0);
-            add_left_selection_bar(card, card_h, i, sel);
+            add_left_selection_bar(card, card_h, i, sel, true);
 
             std::string right_meta;
             if (!it.flag.empty()) {
@@ -1382,21 +1354,21 @@ static void paint_overlay(void)
             }
 
             lv_obj_t *ic_scene = add_icon(card, &ps_icon_scene);
-            lv_obj_set_pos(ic_scene, 12, 10);
+            lv_obj_set_pos(ic_scene, 16, 13);
 
             lv_obj_t *l1 = lv_label_create(card);
             lv_label_set_text(l1, it.title.c_str());
             lv_label_set_long_mode(l1, LV_LABEL_LONG_CLIP);
-            lv_obj_set_width(l1, std::max(80, inner_w - 220));
+            lv_obj_set_width(l1, std::max(80, inner_w - 230));
             lv_obj_set_style_text_font(l1, title_font, 0);
             lv_obj_set_style_text_color(l1, lv_color_black(), 0);
-            lv_obj_set_pos(l1, 34, 7);
+            lv_obj_set_pos(l1, 40, 9);
 
             lv_obj_t *rm = lv_label_create(card);
             lv_label_set_text(rm, right_meta.c_str());
             lv_obj_set_style_text_font(rm, meta_font, 0);
             lv_obj_set_style_text_color(rm, lv_color_black(), 0);
-            lv_obj_align(rm, LV_ALIGN_TOP_RIGHT, -10, 9);
+            lv_obj_align(rm, LV_ALIGN_TOP_RIGHT, -14, 12);
 
             std::string syn = it.synopsis.empty()
                                   ? "(No synopsis - press E to add)"
@@ -1404,31 +1376,26 @@ static void paint_overlay(void)
             lv_obj_t *l2 = lv_label_create(card);
             lv_label_set_text(l2, syn.c_str());
             lv_label_set_long_mode(l2, LV_LABEL_LONG_CLIP);
-            lv_obj_set_width(l2, inner_w - 24);
+            lv_obj_set_width(l2, inner_w - 32);
             lv_obj_set_style_text_font(l2, meta_font, 0);
             lv_obj_set_style_text_color(l2, lv_color_black(), 0);
-            lv_obj_set_pos(l2, 12, 34);
+            lv_obj_set_pos(l2, 16, 40);
 
-            y += card_h;
+            y += card_h + card_gap;
         }
 
-        /* Tight + New scene action row (0 px vertical gap) */
+        /* Rolodex + New scene action row */
         bool new_sel = s_nav.outliner_new_row_selected();
         lv_obj_t *new_row = make_1bit_box(body, 0, y, inner_w, action_h);
         lv_obj_add_flag(new_row, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(new_row, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)items.size());
-        lv_obj_set_style_border_width(new_row, 2, 0);
-        lv_obj_set_style_border_color(new_row, lv_color_black(), 0);
-        lv_border_side_t nsides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
-        if (start == end) nsides = (lv_border_side_t)(nsides | LV_BORDER_SIDE_TOP);
-        lv_obj_set_style_border_side(new_row, nsides, 0);
-        add_left_selection_bar(new_row, action_h, items.size(), new_sel);
+        add_left_selection_bar(new_row, action_h, items.size(), new_sel, true);
 
         lv_obj_t *nl = lv_label_create(new_row);
         lv_label_set_text(nl, "+ New scene");
         lv_obj_set_style_text_font(nl, title_font, 0);
         lv_obj_set_style_text_color(nl, lv_color_black(), 0);
-        lv_obj_align(nl, LV_ALIGN_LEFT_MID, 14, 0);
+        lv_obj_align(nl, LV_ALIGN_LEFT_MID, 18, 0);
     }
 
     /* ---- Bottom Shortcut Footer Bar ---- */

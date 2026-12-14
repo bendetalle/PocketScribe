@@ -96,6 +96,20 @@
       "backlogIds": [],
       "commit": "HEAD",
       "date": "2026-12-14",
+      "initiativeId": "RD-009",
+      "notes": "Unified UI typography on Montserrat 16/22/36 (sdkconfig.defaults, lv_conf.h) across Boot, Sleep Stats (240x28 1-bit wordmark), Homescreen/Binder/Outliner, and F1 Menu/Settings/Help; refined 48x36 keycap (pilcrow) + ruled page motif; redesigned Homescreen & Outliner as a Rolodex (72px cards, no horizontal dividers, 2px box + 6px accent bar on selected row); increased Binder rows (42px) and chrome padding; updated Homescreen header to PocketScribe > Projects (N). Verified zero editor.cpp changes, 9/9 ASan/UBSan suites, LVGL 9.6 WASM (v0.9.3, dc61854c955f), ESP-IDF xteink_x4_classic (0x34d670 bytes, 47% free) flashed to X4 v2 ota_0, and Adversarial Audit PASS.",
+      "storyIds": [
+        "US-035",
+        "US-036",
+        "US-037"
+      ],
+      "title": "Unified Montserrat Sans, Rolodex Cards & Refined Brand Lockup",
+      "version": "v0.9.3"
+    },
+    {
+      "backlogIds": [],
+      "commit": "HEAD",
+      "date": "2026-12-14",
       "initiativeId": "RD-007",
       "notes": "Updated X4 Classic Power button (GPIO3) 2 s long press to trigger editor_ui_request_sleep() (deep sleep + Sleep Stats, prompting on unsaved changes) and moved ble_keyboard_forget_all() to a 2 s hold on Up (BTN_LEFT_PIN). Bumped PROJECT_VER to 0.8.4.",
       "storyIds": [],

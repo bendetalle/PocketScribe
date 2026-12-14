@@ -383,24 +383,24 @@ void sleep_stats_render(const SleepStatsData &stats,
     /* Vertical rhythm adapts cleanly to 800x480 landscape and 480x800 portrait. */
     int y = portrait ? (height / 10) : (height / 12);
 
-    /* 1. Minimalist 1-bit motif + PocketScribe wordmark + crisp 1px rule */
-    {
-        const int mx = cx - PS_MOTIF_W / 2;
-        for (int row = 0; row < PS_MOTIF_H; ++row) {
-            for (int bx = 0; bx < PS_MOTIF_STRIDE; ++bx) {
-                uint8_t byte = kPsMotifBits[row * PS_MOTIF_STRIDE + bx];
+    /* 1. Minimalist 1-bit motif + bespoke PocketScribe wordmark + crisp 1px rule */
+    auto blit_1bit = [&](int x0, int y0, int h, int stride, const uint8_t *bits) {
+        for (int row = 0; row < h; ++row) {
+            for (int bx = 0; bx < stride; ++bx) {
+                uint8_t byte = bits[row * stride + bx];
                 if (byte == 0) continue;
                 for (int bit = 0; bit < 8; ++bit) {
                     if (byte & (1u << (7 - bit))) {
-                        c.plot(mx + bx * 8 + bit, y + row, 0x00);
+                        c.plot(x0 + bx * 8 + bit, y0 + row, 0x00);
                     }
                 }
             }
         }
-        y += PS_MOTIF_H + 6;
-    }
-    c.draw_text_centered(cx, y, "PocketScribe", 2, content_w, 2);
-    y += 24;
+    };
+    blit_1bit(cx - PS_MOTIF_W / 2, y, PS_MOTIF_H, PS_MOTIF_STRIDE, kPsMotifBits);
+    y += PS_MOTIF_H + 8;
+    blit_1bit(cx - PS_WORDMARK_W / 2, y, PS_WORDMARK_H, PS_WORDMARK_STRIDE, kPsWordmarkBits);
+    y += PS_WORDMARK_H + 8;
     c.draw_hline(margin_x, y, content_w, 1, 0x00);
     y += portrait ? 44 : 26;
 

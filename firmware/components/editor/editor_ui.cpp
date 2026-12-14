@@ -411,18 +411,9 @@ static const font_size_def_t FONT_SIZE_DEFS[FONT_SIZE_COUNT] = { FONT_SIZES(FONT
 #define NVS_KEY_SPLIT   "split"
 #define NVS_KEY_LAST_BOOK "lastbook"   /* book being read at sleep, see editor_ui_save_session() */
 
-/* Current body font size in pixels (default 11) */
-#ifdef CONFIG_DRAFTLING_DISPLAY_HIDPI
-#define PS_UI_TITLE_FONT FONT_11 /* 19 px, line_height 23, crisp 1-bit */
-#ifdef FONT_9
-#define PS_UI_META_FONT  FONT_9  /* 16 px, line_height 19, crisp 1-bit */
-#else
-#define PS_UI_META_FONT  FONT_11
-#endif
-#else
-#define PS_UI_TITLE_FONT FONT_18
-#define PS_UI_META_FONT  FONT_16
-#endif
+/* PocketScribe UI chrome & menu typography: unified Montserrat 22 / 16 */
+#define PS_UI_TITLE_FONT (&lv_font_montserrat_22)
+#define PS_UI_META_FONT  (&lv_font_montserrat_16)
 
 static int s_font_size = 14; /* crisp 21 px Hack on X4 HIDPI (US-034) */
 
@@ -18076,8 +18067,8 @@ static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
     const int rail_w = 0;
 #endif
     const int cw = SCR_W - rail_w;
-    const int hdr_h = 34;
-    const int ftr_h = 28;
+    const int hdr_h = 40;
+    const int ftr_h = 34;
 
     if (rail_w > 0) {
         lv_obj_t *rail = lv_obj_create(scr);
@@ -18122,8 +18113,8 @@ static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
         }
     }
 
-    lv_obj_set_pos(hdr_lbl, 10, 7);
-    lv_obj_set_width(hdr_lbl, cw - 20);
+    lv_obj_set_pos(hdr_lbl, 14, 10);
+    lv_obj_set_width(hdr_lbl, cw - 28);
     lv_label_set_long_mode(hdr_lbl, LV_LABEL_LONG_CLIP);
     lv_obj_set_style_text_font(hdr_lbl, PS_UI_META_FONT, 0);
     lv_obj_set_style_text_color(hdr_lbl, lv_color_black(), 0);
@@ -18136,12 +18127,12 @@ static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
     lv_obj_set_style_border_width(hrule, 0, 0);
     lv_obj_set_style_radius(hrule, 0, 0);
 
-    lv_obj_set_pos(list, 10, hdr_h + 6);
-    lv_obj_set_size(list, cw - 20, SCR_H - hdr_h - ftr_h - 12);
+    lv_obj_set_pos(list, 14, hdr_h + 8);
+    lv_obj_set_size(list, cw - 28, SCR_H - hdr_h - ftr_h - 16);
     lv_obj_set_style_border_width(list, 0, 0);
     lv_obj_set_style_radius(list, 0, 0);
     lv_obj_set_style_pad_all(list, 0, 0);
-    lv_obj_set_style_pad_row(list, 0, 0);
+    lv_obj_set_style_pad_row(list, 4, 0);
     lv_obj_set_style_text_font(list, PS_UI_TITLE_FONT, 0);
     lv_obj_set_style_bg_color(list, lv_color_white(), 0);
 
@@ -18154,8 +18145,8 @@ static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
     lv_obj_set_style_radius(frule, 0, 0);
 
     lv_obj_t *flbl = lv_label_create(scr);
-    lv_obj_set_pos(flbl, 10, SCR_H - ftr_h + 5);
-    lv_obj_set_width(flbl, cw - 20);
+    lv_obj_set_pos(flbl, 14, SCR_H - ftr_h + 7);
+    lv_obj_set_width(flbl, cw - 28);
     lv_label_set_long_mode(flbl, LV_LABEL_LONG_CLIP);
     lv_obj_set_style_text_font(flbl, PS_UI_META_FONT, 0);
     lv_obj_set_style_text_color(flbl, lv_color_black(), 0);
@@ -18464,13 +18455,14 @@ static void build_screens(void)
     lv_obj_remove_flag(s_scr_ble_prompt, LV_OBJ_FLAG_SCROLLABLE);
 
     /* Minimal PocketScribe boot lockup (RD-009 / US-035):
-     * 80x56 1-bit portable-typewriter + travel emblem, bold wordmark,
-     * 2 px divider rule, and crisp status line. Clamped below top-right
-     * touch buttons when touchscreen is enabled. */
-    const int title_fh = lv_font_get_line_height(FONT_30);
+     * 48x36 1-bit sculpted keycap + ruled page emblem, Montserrat 36
+     * PocketScribe wordmark, 2 px divider rule, and Montserrat 16 status.
+     * Clamped below top-right touch buttons when touchscreen is enabled. */
+    const lv_font_t *wordmark_font = &lv_font_montserrat_36;
     const int emblem_w = ps_emblem_boot.header.w;
     const int emblem_h = ps_emblem_boot.header.h;
-    const int lockup_h = emblem_h + 14 + title_fh + 14 + 2 + 18 + 24;
+    const int title_fh = lv_font_get_line_height(wordmark_font);
+    const int lockup_h = emblem_h + 16 + title_fh + 16 + 2 + 20 + 24;
     int emblem_y = ((int)SCR_H - (int)STATUS_H - lockup_h) / 2;
     if (emblem_y < 54) emblem_y = 54;
 
@@ -18482,18 +18474,18 @@ static void build_screens(void)
         lv_obj_set_pos(emblem, ((int)SCR_W - emblem_w) / 2, emblem_y);
     }
 
-    const int title_y = emblem_y + emblem_h + 14;
+    const int title_y = emblem_y + emblem_h + 16;
     {
         lv_obj_t *title = lv_label_create(s_scr_ble_prompt);
         lv_obj_set_width(title, SCR_W);
-        lv_obj_set_style_text_font(title, FONT_30, 0);
+        lv_obj_set_style_text_font(title, wordmark_font, 0);
         lv_obj_set_style_text_color(title, theme_fg(), 0);
         lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
         lv_label_set_text(title, "PocketScribe");
         lv_obj_set_pos(title, 0, title_y);
     }
 
-    const int rule_y = title_y + title_fh + 14;
+    const int rule_y = title_y + title_fh + 16;
     {
         lv_obj_t *rule = lv_obj_create(s_scr_ble_prompt);
         lv_obj_set_size(rule, 140, 2);
@@ -18508,11 +18500,11 @@ static void build_screens(void)
     /* Prompt label below divider rule */
     s_ble_prompt_lbl = lv_label_create(s_scr_ble_prompt);
     lv_obj_set_width(s_ble_prompt_lbl, SCR_W - 40);
-    lv_obj_set_style_text_font(s_ble_prompt_lbl, FONT_16, 0);
+    lv_obj_set_style_text_font(s_ble_prompt_lbl, PS_UI_META_FONT, 0);
     lv_obj_set_style_text_color(s_ble_prompt_lbl, theme_fg(), 0);
     lv_obj_set_style_text_align(s_ble_prompt_lbl, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_text(s_ble_prompt_lbl, "Initializing...");
-    lv_obj_set_pos(s_ble_prompt_lbl, 20, rule_y + 18);
+    lv_obj_set_pos(s_ble_prompt_lbl, 20, rule_y + 20);
 
     /* Bottom status-bar separator line (2 px 1-bit rule), with subtle
      * version stamp on the left and battery percentage on the right. */

@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.9.3` — Unified Montserrat Sans, Rolodex Cards & Refined Brand Lockup (`RD-009`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(Phase 8 polish: Montserrat 16/22/36 UI typography, Rolodex Homescreen/Outliner cards, generous padding, and PocketScribe top bar)*
+- **Initiative:** `RD-009` (`OKR-01.2`)
+- **Stories:** `US-035`, `US-036`, `US-037`
+- **Highlights:**
+  - Enabled `LV_FONT_MONTSERRAT_16`, `22`, and `36` (`firmware/sdkconfig.defaults`, `linux/shim/lv_conf.h`) across Boot (`s_scr_ble_prompt`), Sleep Stats (`sleep_stats.cpp` `240×28` 1-bit Montserrat 36 wordmark in `ps_motif_data.h`), Homescreen/Binder/Outliner (`pocketscribe_nav.cpp` `22 px` titles / `16 px` metadata), and `F1` Menu/Settings/Help (`editor_ui.cpp` `PS_UI_TITLE_FONT`/`PS_UI_META_FONT`).
+  - Refined the `48×36` sculpted keycap (`¶`) + ruled folded page motif (`ps_motif_data.h`, `ps_icons.c`).
+  - Redesigned Homescreen and Outliner as a **Rolodex** list (`card_h = 72 px`, `6 px` gap, no horizontal borders on unselected rows, `2 px` box + `6 px` left accent bar on selected row with zero-flash `try_fast_selection_update()`), increased Binder/Move row height to `42 px` and chrome bars to `40 px`/`34 px`, and updated the Homescreen top bar to `"PocketScribe > Projects (%zu)"`.
+  - Bumped `PROJECT_VER` to `0.9.3` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, 9/9 host ASan/UBSan suites passing (`phase4_test`: `151` checks, `phase5_test`: `123` checks), LVGL 9.6 WASM (`Version 0.9.3, build id dc61854c955f`), ESP-IDF `xteink_x4_classic` (`0x34d670` bytes, `47%` free) flashed to X4 v2 `ota_0`, and Context-Free Adversarial Subagent Audit (`PASS`).
+
 ## `v0.9.2` — Keycap (`¶`) & Folded Page Motif (`RD-009`)
 - **Date:** 2026-12-14
 - **Commit:** `HEAD` *(Phase 8 polish: 48x36 keycap with minimal pilcrow + folded page motif across boot & Sleep Stats)*
