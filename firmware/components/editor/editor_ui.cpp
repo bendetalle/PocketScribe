@@ -484,10 +484,30 @@ static const font_size_def_t *font_size_def(void)
 {
     return &FONT_SIZE_DEFS[find_font_size_option(s_font_size)];
 }
-static const lv_font_t *body_font(void) { return font_size_def()->body; }
-static const lv_font_t *h1_font(void)   { return font_size_def()->h1; }
-static const lv_font_t *h2_font(void)   { return font_size_def()->h2; }
-static const lv_font_t *h3_font(void)   { return font_size_def()->h3; }
+static const lv_font_t *body_font(void)
+{
+    if (s_font_size <= 11) return &lv_font_montserrat_16;
+    if (s_font_size <= 14) return &lv_font_montserrat_20;
+    return &lv_font_montserrat_22;
+}
+static const lv_font_t *h1_font(void)
+{
+    if (s_font_size <= 11) return &lv_font_montserrat_22;
+    if (s_font_size <= 14) return &lv_font_montserrat_28;
+    return &lv_font_montserrat_32;
+}
+static const lv_font_t *h2_font(void)
+{
+    if (s_font_size <= 11) return &lv_font_montserrat_20;
+    if (s_font_size <= 14) return &lv_font_montserrat_24;
+    return &lv_font_montserrat_28;
+}
+static const lv_font_t *h3_font(void)
+{
+    if (s_font_size <= 11) return &lv_font_montserrat_18;
+    if (s_font_size <= 14) return &lv_font_montserrat_22;
+    return &lv_font_montserrat_24;
+}
 
 /* ---- Modal overlay geometry ----
  * The small editor overlays (save prompt, exit prompt, search box)
@@ -1396,7 +1416,7 @@ static int          s_menu_depth = 0;
 /* Header line of the F1 menu screen (s_lbl_menu_hdr) on the top level;
  * sub-levels name their path, and the "Format SD card" and "Sync via
  * browser" pickers replace it with their question while open. */
-#define MENU_HDR_TEXT "POCKETSCRIBE > Menu"
+#define MENU_HDR_TEXT "PocketScribe > Menu"
 
 /* "Format SD card" picker: three steps rendered into s_menu_list (like
  * the "SD card via USB" picker), with the question in the menu header.
@@ -6538,7 +6558,7 @@ static void ps_set_card_row_selected(lv_obj_t *row, bool selected)
     lv_obj_t *bar = (lv_obj_t *)lv_obj_get_user_data(row);
     if (!bar) {
         bar = lv_obj_create(row);
-        lv_obj_set_size(bar, 6, 48);
+        lv_obj_set_size(bar, 6, 50);
         lv_obj_set_style_bg_color(bar, lv_color_black(), 0);
         lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(bar, 0, 0);
@@ -6560,14 +6580,15 @@ static void apply_list_selection_styles(lv_obj_t *list, int sel)
         lv_obj_t *child = lv_obj_get_child(list, i);
         list_row_set_scroll(list, child, (int)i == sel);
         if (card_style) {
+            lv_obj_set_height(child, 54);
             lv_obj_set_style_bg_color(child, lv_color_white(), 0);
             lv_obj_set_style_bg_opa(child, LV_OPA_COVER, 0);
             lv_obj_set_style_text_color(child, lv_color_black(), 0);
             lv_obj_set_style_radius(child, 0, 0);
             lv_obj_set_style_pad_left(child, 18, 0);
             lv_obj_set_style_pad_right(child, 12, 0);
-            lv_obj_set_style_pad_top(child, 12, 0);
-            lv_obj_set_style_pad_bottom(child, 12, 0);
+            lv_obj_set_style_pad_top(child, 10, 0);
+            lv_obj_set_style_pad_bottom(child, 10, 0);
             ps_set_card_row_selected(child, (int)i == sel);
         } else if ((int)i == sel) {
             lv_obj_set_style_bg_color(child, theme_fg(), 0);
@@ -16978,6 +16999,8 @@ static void process_key_event(const kb_event_t *ev)
         } else if ((e->keycode == KB_KEY_F10 && !e->modifier) ||
                    (ctrl && !(e->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) && sc == '/')) {
             show_help(s_editor_screen_active ? HELP_FROM_EDITOR : HELP_FROM_BROWSER);
+        } else if (ctrl && !(e->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) && sc == 'g') {
+            start_project_sync();
         } else {
             pocketscribe_modal_handle_key(e);
         }

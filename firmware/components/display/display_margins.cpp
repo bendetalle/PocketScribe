@@ -1,3 +1,4 @@
+#include "sdkconfig.h"
 #include "display_margins.h"
 
 #include <nvs.h>
@@ -9,25 +10,35 @@ static const char *NVS_KEY_RIGHT  = "right";
 static const char *NVS_KEY_TOP    = "top";
 static const char *NVS_KEY_BOTTOM = "bottom";
 
+#if defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC)
+#define DEFAULT_MARGIN_H 12
+#else
+#define DEFAULT_MARGIN_H 0
+#endif
+
 /* Frozen for the life of the session -- see the "why frozen" comment
  * in display_margins.h. Set once by display_margins_init(). */
-static int s_left = 0, s_right = 0, s_top = 0, s_bottom = 0;
+static int s_left = DEFAULT_MARGIN_H, s_right = DEFAULT_MARGIN_H, s_top = 0, s_bottom = 0;
 
-static int read_u8(nvs_handle_t h, const char *key)
+static int read_u8(nvs_handle_t h, const char *key, int def_val)
 {
     uint8_t v = 0;
     if (nvs_get_u8(h, key, &v) == ESP_OK) return v;
-    return 0;
+    return def_val;
 }
 
 extern "C" void display_margins_init(void)
 {
+    s_left   = DEFAULT_MARGIN_H;
+    s_right  = DEFAULT_MARGIN_H;
+    s_top    = 0;
+    s_bottom = 0;
     nvs_handle_t h;
     if (nvs_open(NVS_NS, NVS_READONLY, &h) == ESP_OK) {
-        s_left   = read_u8(h, NVS_KEY_LEFT);
-        s_right  = read_u8(h, NVS_KEY_RIGHT);
-        s_top    = read_u8(h, NVS_KEY_TOP);
-        s_bottom = read_u8(h, NVS_KEY_BOTTOM);
+        s_left   = read_u8(h, NVS_KEY_LEFT,   DEFAULT_MARGIN_H);
+        s_right  = read_u8(h, NVS_KEY_RIGHT,  DEFAULT_MARGIN_H);
+        s_top    = read_u8(h, NVS_KEY_TOP,    0);
+        s_bottom = read_u8(h, NVS_KEY_BOTTOM, 0);
         nvs_close(h);
     }
 }
@@ -55,13 +66,13 @@ extern "C" void display_margins_set(int left, int right, int top, int bottom)
 
 extern "C" void display_margins_get_pending(int *left, int *right, int *top, int *bottom)
 {
-    int l = 0, r = 0, t = 0, b = 0;
+    int l = DEFAULT_MARGIN_H, r = DEFAULT_MARGIN_H, t = 0, b = 0;
     nvs_handle_t h;
     if (nvs_open(NVS_NS, NVS_READONLY, &h) == ESP_OK) {
-        l = read_u8(h, NVS_KEY_LEFT);
-        r = read_u8(h, NVS_KEY_RIGHT);
-        t = read_u8(h, NVS_KEY_TOP);
-        b = read_u8(h, NVS_KEY_BOTTOM);
+        l = read_u8(h, NVS_KEY_LEFT,   DEFAULT_MARGIN_H);
+        r = read_u8(h, NVS_KEY_RIGHT,  DEFAULT_MARGIN_H);
+        t = read_u8(h, NVS_KEY_TOP,    0);
+        b = read_u8(h, NVS_KEY_BOTTOM, 0);
         nvs_close(h);
     }
     if (left)   *left   = l;

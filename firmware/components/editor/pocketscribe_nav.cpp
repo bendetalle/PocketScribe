@@ -126,7 +126,7 @@ void NavController::flip_binder_to_outliner()
 {
     std::string folder, scene;
     binder_.outliner_context(folder, scene);
-    outliner_.load(project_root_, project_name_, folder, scene);
+    outliner_.load(project_root_, project_name_, folder, "");
     editing_synopsis_ = false;
     creating_scene_   = false;
     outliner_new_row_ = outliner_.empty();
@@ -135,18 +135,11 @@ void NavController::flip_binder_to_outliner()
 
 void NavController::flip_outliner_to_binder()
 {
-    std::string scene;
-    if (!outliner_new_row_) {
-        if (const OutlinerItem *sel = outliner_.selected()) {
-            scene = sel->rel_path;
-        }
-    }
     outliner_.flush();
     editing_synopsis_ = false;
     creating_scene_   = false;
     outliner_new_row_ = false;
-    binder_.load(project_root_, project_name_, scene);
-    if (!scene.empty()) binder_.select_path(scene);
+    binder_.load(project_root_, project_name_, "");
     mode_ = NavMode::Binder;
 }
 
@@ -220,7 +213,7 @@ NavResult NavController::handle_homescreen_key(const NavKey &key)
         if (!home_new_row_) {
             if (const HomeProjectRow *sel = home_.selected()) {
                 from_homescreen_ = true;
-                open_binder(sel->root_path, sel->name, sel->last_file);
+                open_binder(sel->root_path, sel->name, "");
                 return NavResult{NavAction::Redraw, "", "", ""};
             }
         }
@@ -234,7 +227,7 @@ NavResult NavController::handle_homescreen_key(const NavKey &key)
         }
         if (const HomeProjectRow *sel = home_.selected()) {
             from_homescreen_ = true;
-            open_binder(sel->root_path, sel->name, sel->last_file);
+            open_binder(sel->root_path, sel->name, "");
             return NavResult{NavAction::Redraw, "", "", ""};
         }
     }
@@ -593,8 +586,8 @@ NavScreenBuffer NavController::render(int width_px, int height_px) const
             return buf;
         }
         if (creating_scene_) {
-            buf.footer = "[Enter] Create Scene  [Esc] Cancel";
-            buf.body.push_back("New Scene Title:");
+            buf.footer = "[Enter] Create Beat  [Esc] Cancel";
+            buf.body.push_back("New Beat Title:");
             buf.body.push_back("> " + name_draft_ + "_");
             return buf;
         }
@@ -1006,7 +999,7 @@ static void paint_overlay(void)
         left_crumb = compact
             ? ("Binder > " + s_nav.binder().project_name())
             : ("Projects > " + s_nav.binder().project_name() + " > Binder");
-        right_cue = "[Tab: Outliner] " + pocketscribe::format_num_commas(s_nav.binder().total_words()) + "w";
+        right_cue = pocketscribe::format_num_commas(s_nav.binder().total_words()) + "w";
     } else if (s_nav.mode() == pocketscribe::NavMode::Outliner) {
         const std::string &proj = s_nav.outliner().project_name();
         const std::string &folder = s_nav.outliner().folder_rel_path();
@@ -1017,7 +1010,7 @@ static void paint_overlay(void)
                              ? (proj + " > Outliner")
                              : (proj + " > " + folder + " > Outliner");
         }
-        right_cue = "[Tab: Binder] " + pocketscribe::format_num_commas(s_nav.outliner().folder_words()) + "w";
+        right_cue = pocketscribe::format_num_commas(s_nav.outliner().folder_words()) + "w";
     }
 
     int right_reserved = 10;
@@ -1074,14 +1067,14 @@ static void paint_overlay(void)
         add_left_selection_bar(box, 104, SIZE_MAX, true);
 
         const char *title = s_nav.editing_synopsis()
-                                ? "Edit Scene Synopsis:"
+                                ? "Edit Beat Tag:"
                                 : (s_nav.creating_project()
                                        ? "New Project Name:"
                                        : (s_nav.creating_binder_folder()
                                               ? "New Folder Name:"
                                               : (s_nav.creating_binder_file()
                                                      ? "New File Title:"
-                                                     : "New Scene Title:")));
+                                                     : "New Beat Title:")));
         std::string draft = s_nav.editing_synopsis() ? s_nav.synopsis_draft() : s_nav.name_draft();
 
         lv_obj_t *t = lv_label_create(box);
@@ -1343,7 +1336,7 @@ static void paint_overlay(void)
             add_left_selection_bar(new_row, action_h, items.size(), new_sel, true);
 
             lv_obj_t *nl = lv_label_create(new_row);
-            lv_label_set_text(nl, "+ New scene");
+            lv_label_set_text(nl, "+ New beat");
             lv_obj_set_style_text_font(nl, title_font, 0);
             lv_obj_set_style_text_color(nl, lv_color_black(), 0);
             lv_obj_align(nl, LV_ALIGN_LEFT_MID, 18, 0);

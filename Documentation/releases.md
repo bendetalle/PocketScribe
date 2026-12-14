@@ -4,6 +4,19 @@
 
 ---
 
+## `v0.9.6` — Montserrat Editor, `12 px` X4 Margins, `Ctrl+G` Modal Sync & Outliner Polish (`RD-009`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(Editor & UX polish: Montserrat editor font scale, 12 px X4 default margins, Ctrl+G modal sync, 6x50 menu accent bar fix, Outliner [E] Tag / + New beat & top-cursor defaults)*
+- **Initiative:** `RD-009` (`OKR-01.2`)
+- **Stories:** `US-035`, `US-036`, `US-037`
+- **Highlights:**
+  - Switched the Markdown Editor body and heading scale (`body_font`, `h1_font`, `h2_font`, `h3_font` in `editor_ui.cpp`) to **Montserrat** (`16..32 px`, enabled in `firmware/sdkconfig.defaults` and `linux/shim/lv_conf.h`).
+  - Set default `12 px` left/right display margins on `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC` (`display_margins.cpp`) when NVS keys are unset so editor/UI text clears the physical X4 bezel.
+  - Routed `Ctrl+G` (`start_project_sync()`) inside `pocketscribe_modal_is_open()` (`editor_ui.cpp`) so syncing works directly from Homescreen, Binder, and Outliner.
+  - Fixed the `F1` Menu/Settings left accent bar corner notches (`54 px` row height, `6×50` bar aligned `LV_ALIGN_LEFT_MID, -18, 0`) and updated `MENU_HDR_TEXT` to `"PocketScribe > Menu"`.
+  - Removed `[Tab: Outliner]` / `[Tab: Binder]` from the Binder/Outliner top bar (`pocketscribe_nav.cpp`), renamed `[E] Syn` → `[E] Tag` (`outliner_ui.cpp`) and `+ New scene` → `+ New beat` (`pocketscribe_nav.cpp`), and defaulted Binder/Outliner cursors to top (`0`) on view open/flip while preserving `.meta` cursor resume in the Editor (`phase2/test.cpp` updated).
+  - Bumped `PROJECT_VER` to `0.9.6` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, 9/9 host ASan/UBSan suites passing (`phase4_test`: `151` checks, `phase5_test`: `123` checks), LVGL 9.6 WASM (`Version 0.9.6, build id d411ab7d0826`), ESP-IDF `xteink_x4_classic` (`0x368310` bytes, `45%` free) flashed to X4 v2 `ota_0`, and Context-Free Adversarial Subagent Audit (`PASS`).
+
 ## `v0.9.5` — Full-Width UI, FATFS Atomic Overwrite Fix & Rolodex Settings (`RD-009`)
 - **Date:** 2026-12-14
 - **Commit:** `HEAD` *(Phase 8 polish: remove right-hand touch rail to reclaim 28 px, fix ESP-IDF FATFS rename() overwrite in atomic writers, apply Rolodex styling to F1 Menu & Settings)*
