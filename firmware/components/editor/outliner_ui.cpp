@@ -551,7 +551,7 @@ std::vector<std::string> OutlinerModel::format_card(size_t idx, int cols) const
 std::string OutlinerModel::format_footer(int cols)
 {
     if (cols >= 46) {
-        return "[Ent] Open [Tab] Binder [U/D] Move [E] Syn [S] Flag [N] New";
+        return "[Ent] Open [Tab] Binder [U/D] Move [E] Tag [S] Flag [N] New";
     }
     return "[Ent] Open [Tab] Bind [U/D] Move [N] New";
 }

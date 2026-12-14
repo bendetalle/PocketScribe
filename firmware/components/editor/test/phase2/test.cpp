@@ -291,21 +291,22 @@ static void test_us008_nav_transitions_and_layouts(const std::string &sd_root)
     assert(nav.is_open() && nav.mode() == NavMode::Binder);
     assert(nav.binder().selected()->rel_path == "Manuscript/Test 2.md");
 
-    /* 2. Press Tab -> flips to Outliner scoped to Manuscript with Test 2 selected. */
+    /* 2. Press Tab -> flips to Outliner scoped to Manuscript with cursor at top. */
     NavKey tab{NavKeyCode::Tab, 0, false, false};
     NavResult r = nav.handle_key(tab);
     assert(r.action == NavAction::Redraw);
     assert(nav.mode() == NavMode::Outliner);
     assert(nav.outliner().folder_rel_path() == "Manuscript");
-    assert(nav.outliner().selected()->rel_path == "Manuscript/Test 2.md");
-
-    /* 3. Move Up to Test 1.md, then press Alt+B -> flips back to Binder on Test 1.md. */
-    nav.handle_key(NavKey{NavKeyCode::Up, 0, false, false});
+    assert(nav.outliner().cursor() == 0);
     assert(nav.outliner().selected()->rel_path == "Manuscript/Test 1.md");
+
+    /* 3. Move Down to Test 2.md, then press Alt+B -> flips back to Binder at top. */
+    nav.handle_key(NavKey{NavKeyCode::Down, 0, false, false});
+    assert(nav.outliner().selected()->rel_path == "Manuscript/Test 2.md");
     r = nav.handle_key(NavKey{NavKeyCode::Char, 'b', true, false});
     assert(r.action == NavAction::Redraw);
     assert(nav.mode() == NavMode::Binder);
-    assert(nav.binder().selected()->rel_path == "Manuscript/Test 1.md");
+    assert(nav.binder().cursor() == 0);
 
     /* 4. Render both 800x480 landscape and 480x800 portrait buffers. */
     NavScreenBuffer land = nav.render(800, 480);
@@ -316,7 +317,8 @@ static void test_us008_nav_transitions_and_layouts(const std::string &sd_root)
     assert(port.portrait && port.cols < 46);
     assert(!port.header.empty() && !port.body.empty() && !port.footer.empty());
 
-    /* 5. Enter opens selected scene in Editor and closes modal. */
+    /* 5. Move Down to Test 1.md and Enter opens it in Editor and closes modal. */
+    nav.handle_key(NavKey{NavKeyCode::Down, 0, false, false});
     r = nav.handle_key(NavKey{NavKeyCode::Enter, 0, false, false});
     assert(r.action == NavAction::OpenFile);
     assert(r.rel_path == "Manuscript/Test 1.md");
