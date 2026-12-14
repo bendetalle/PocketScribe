@@ -4,6 +4,18 @@
 
 ---
 
+## `v0.8.0` — X4-Native Typography, 1-Bit Iconography, Card Hierarchy & Editor Polish (`RD-010`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(Phase 7 X4-native typography, iconography, card spacing & Option A editor polish release)*
+- **Initiative:** `RD-010` (`OKR-01.2`)
+- **Stories:** `US-031`, `US-032`, `US-033`, `US-034`
+- **Highlights:**
+  - Upgraded Homescreen, Binder, Outliner (`pocketscribe_nav.cpp`), and `F1` Menu/Settings/Help (`editor_ui.cpp`) from `14 px` `Montserrat 14` to crisp 1-bit `19 px` (`hires_11`) titles and `16 px` (`hires_9`, guarded via `DRAFTLING_HIRES_SLOT_9`/`FONT_9` with `hires_11`/`FONT_11` fallback) metadata while keeping `LV_SYMBOL_*` on `LV_FONT_DEFAULT` in the X4 rail (`US-031`).
+  - Added 8 hand-crafted `16×16` `LV_COLOR_FORMAT_I1` 1-bit icons (`ps_icons.h`, `ps_icons.c`: project, closed/open folder, scene, sync on/off, battery, BLE keyboard) wired into Homescreen, Binder, Outliner, and header status indicators (`US-032`).
+  - Increased Homescreen/Outliner cards to `60 px` (`+ New` `38 px`), Binder/Move rows to `32 px`, header/footer to `34 px`/`28 px`, and `F1` Menu/Settings cards to `2 px` borders + `10 px` vertical padding + `6 px` selection bars while preserving zero-flash `try_fast_selection_update()` (`US-033`).
+  - Implemented Option A editor polish (`US-034`): Focus Mode (`Ctrl+H` hiding/restoring chrome bars, `Ctrl+Shift+H` for Find & Replace), crisper default editor font (`s_font_size = 14`, `21 px` Hack on X4 HIDPI), and `LVGL_TASK_MIN_DELAY_MS = 5` on `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC` (`lvgl_port.cpp`) with zero changes to `editor.cpp`.
+  - Verified 9/9 host ASan/UBSan suites (`phase5_test` 117 checks, `git_sync` all checks passed), LVGL 9.6 WASM (`c9f7bcf43bfc`), ESP-IDF `xteink_x4_classic` (`0x334c80` bytes, `49%` free), and Context-Free Adversarial Subagent Audit (`PASS`).
+
 ## `v0.7.0` — Physical Xteink X4 v2 Hardware Bring-Up, `UC8279` Tuning & Dual-Boot Verification (`RD-007`)
 - **Date:** 2026-12-14
 - **Commit:** `HEAD` *(Phase 6 physical X4 v2 hardware bring-up release)*
