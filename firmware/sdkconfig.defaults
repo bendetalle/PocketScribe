@@ -29,9 +29,12 @@ CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
 # and the AAAA-first Git server lookup in git_sync.
 CONFIG_LWIP_IPV6_AUTOCONFIG=y
 
-# LVGL fonts -- only keep the default Montserrat 14 for LVGL internals.
-# The editor UI uses custom Greybeard fonts exclusively.
+# LVGL fonts -- Montserrat 14 (LVGL default) + Montserrat 16 / 22 / 36
+# for PocketScribe's unified modern sans UI & boot wordmark.
 CONFIG_LV_FONT_MONTSERRAT_14=y
+CONFIG_LV_FONT_MONTSERRAT_16=y
+CONFIG_LV_FONT_MONTSERRAT_22=y
+CONFIG_LV_FONT_MONTSERRAT_36=y
 
 # Enable LVGL's bidirectional text engine so Hebrew (and other RTL
 # scripts) render right-to-left while we continue to store text in
