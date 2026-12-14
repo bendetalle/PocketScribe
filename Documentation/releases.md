@@ -4,6 +4,16 @@
 
 ---
 
+## `v0.8.3` — Hide `Word-Smith/` Internal Folder Across Binder & Homescreen (`BL-006`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(BL-006: skip Word-Smith/ and ws-settings.md in Binder, Move Picker, Homescreen, and project stats)*
+- **Initiative:** `RD-007` (`OKR-02.1`)
+- **Backlog Items:** `BL-006`
+- **Highlights:**
+  - Updated `binder_ui.cpp` (`scan_dirs()`, `collect_dirs_rec()`), `project_config.cpp` (`count_md_recursive()`, `HomeScreenModel::refresh()`), and `projects.cpp` (`project_list()`, `project_stats_walk()`) to skip `Word-Smith` directories and `ws-settings.md` alongside `ws-structure.md`, while `ws_find_structure_file()` continues reading/writing `Word-Smith/ws-structure.md` behind the scenes.
+  - Added `test_bl006_hide_word_smith_folder()` to `phase5/test.cpp` (`phase5_test: PASS (123 checks)`).
+  - Verified zero changes to `editor.cpp`, 9/9 host ASan/UBSan suites passing, LVGL 9.6 WASM (`v0.8.3`, `a7bd0489b702`), and ESP-IDF `xteink_x4_classic` (`0x334d20` bytes, `49%` free).
+
 ## `v0.8.2` — Word-Smith Default `Word-Smith/ws-structure.md` Resolution (`BL-005`)
 - **Date:** 2026-12-14
 - **Commit:** `HEAD` *(BL-005: unified Word-Smith/ws-structure.md lookup across Inspector, Sleep Stats & Binder)*

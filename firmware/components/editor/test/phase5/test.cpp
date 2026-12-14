@@ -344,6 +344,62 @@ static void test_rd008_sync_refresh_and_git_configured(const std::string &sd_roo
     CHECK(home.selected()->total_words == 7);
 }
 
+static void test_bl006_hide_word_smith_folder(const std::string &sd_root)
+{
+    std::string proj = sd_root + "/NovelWS";
+    mkdir_p(proj);
+    mkdir_p(proj + "/Manuscript");
+    mkdir_p(proj + "/Word-Smith");
+    mkdir_p(sd_root + "/Word-Smith");
+
+    write_text(proj + "/Word-Smith/ws-structure.md",
+               "<!-- wordsmith:structure:start -->\n"
+               "### order: NovelWS/Manuscript\n"
+               "- [[NovelWS/Manuscript/Scene 1.md]]\n\n"
+               "### goals: notes\n"
+               "- NovelWS/Manuscript/Scene 1.md — 1000 | draft\n"
+               "<!-- wordsmith:structure:end -->\n");
+    write_text(proj + "/Word-Smith/ws-settings.md", "# settings\n");
+    write_text(sd_root + "/Word-Smith/ws-structure.md", "### order: root\n");
+    write_text(proj + "/Manuscript/Scene 1.md", "One two three.\n");
+
+    HomeScreenModel home;
+    home.refresh(sd_root, "NovelWS");
+    bool saw_ws_proj = false;
+    uint32_t novel_docs = 0;
+    for (const auto &r : home.rows()) {
+        if (r.name == "Word-Smith") saw_ws_proj = true;
+        if (r.name == "NovelWS") novel_docs = r.doc_count;
+    }
+    CHECK(!saw_ws_proj);
+    CHECK(novel_docs == 1);
+
+    NavController nav;
+    nav.open_binder(proj, "NovelWS", "Manuscript/Scene 1.md");
+    bool saw_ws_dir = false;
+    bool saw_scene = false;
+    bool has_draft_flag = false;
+    for (const auto &r : nav.binder().rows()) {
+        if (r.name == "Word-Smith" || r.name == "Word-Smith/") saw_ws_dir = true;
+        if (r.rel_path == "Manuscript/Scene 1.md") {
+            saw_scene = true;
+            if (r.status == "draft") has_draft_flag = true;
+        }
+    }
+    CHECK(!saw_ws_dir);
+    CHECK(saw_scene);
+    CHECK(has_draft_flag);
+
+    /* Trigger Binder move picker ('m') on Scene 1.md and verify Word-Smith/ is excluded. */
+    nav.handle_key({NavKeyCode::Down, 0, false, false});
+    nav.handle_key({NavKeyCode::Char, 'm', false, false});
+    bool saw_ws_target = false;
+    for (const auto &t : nav.move_targets()) {
+        if (t == "Word-Smith" || t.rfind("Word-Smith/", 0) == 0) saw_ws_target = true;
+    }
+    CHECK(!saw_ws_target);
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/pocketscribe_phase5.XXXXXX";
@@ -355,6 +411,7 @@ int main(void)
     test_us021_binder_create_file_and_folder(sd_root);
     test_us022_binder_move_file(sd_root);
     test_rd008_sync_refresh_and_git_configured(sd_root);
+    test_bl006_hide_word_smith_folder(sd_root);
 
     std::string cmd = "rm -rf '" + sd_root + "'";
     assert(system(cmd.c_str()) == 0);

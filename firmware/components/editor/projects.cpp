@@ -81,6 +81,7 @@ extern "C" project_name_t *project_list(int *out_count)
     /* sd_card_list_dir() sorts case-insensitively by name. */
     for (int i = 0; out && i < count; i++) {
         if (!e[i].is_dir || project_name_problem(e[i].name)) continue;
+        if (strcasecmp(e[i].name, "Word-Smith") == 0) continue;
         /* project_name_problem() limits the length: always fits */
         if (snprintf(out[n], sizeof(project_name_t), "%s", e[i].name)
                 < (int)sizeof(project_name_t))
@@ -353,10 +354,14 @@ static void project_stats_walk(const std::string &dir, int *files, uint64_t *byt
     for (int i = 0; i < count; i++) {
         if (e[i].name[0] == '.') continue;
         if (e[i].is_dir) {
+            if (strcasecmp(e[i].name, "Word-Smith") == 0) continue;
             project_stats_walk(dir + "/" + e[i].name, files, bytes, depth + 1);
             continue;
         }
-        if (strcasecmp(e[i].name, "ws-structure.md") == 0) continue;
+        if (strcasecmp(e[i].name, "ws-structure.md") == 0 ||
+            strcasecmp(e[i].name, "ws-settings.md") == 0) {
+            continue;
+        }
         if (!editor_path_format(e[i].name, NULL)) continue;
         (*files)++;
         *bytes += e[i].size;

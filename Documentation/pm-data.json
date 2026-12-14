@@ -84,9 +84,9 @@
       "id": "BL-006",
       "impact": "binder_ui.cpp:92-102 skips ws-structure.md (and inspector_ui.cpp:186-188 hides Word-Smith/ws-structure.md and Word-Smith/ws-settings.md from Ctrl+K), but binder_ui.cpp does not skip the Word-Smith/ directory itself, leaving an internal plugin folder visible in the X4 Binder after Git pull.",
       "linkedInitiative": "RD-007",
-      "resolution": "Skip the Word-Smith directory in binder_ui.cpp (and verify project_config.cpp / projects.cpp) while keeping ws_find_structure_file() reading/writing Word-Smith/ws-structure.md behind the scenes.",
+      "resolution": "Skip the Word-Smith directory and ws-settings.md in binder_ui.cpp (scan_dirs, collect_dirs_rec), project_config.cpp (count_md_recursive, HomeScreenModel::refresh), and projects.cpp (project_list, project_stats_walk) while keeping ws_find_structure_file() reading/writing Word-Smith/ws-structure.md behind the scenes (v0.8.3, verified by test_bl006_hide_word_smith_folder).",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-02.1",
       "title": "Word-Smith/ internal plugin folder still appears in X4 Binder"
     }
@@ -94,9 +94,21 @@
   "releases": [
     {
       "backlogIds": [
-        "BL-005"
+        "BL-006"
       ],
       "commit": "HEAD",
+      "date": "2026-12-14",
+      "initiativeId": "RD-007",
+      "notes": "Skipped Word-Smith/ directories and ws-settings.md in binder_ui.cpp (scan_dirs, collect_dirs_rec), project_config.cpp (count_md_recursive, HomeScreenModel::refresh), and projects.cpp (project_list, project_stats_walk) while keeping ws_find_structure_file() reading/writing Word-Smith/ws-structure.md behind the scenes. Added test_bl006_hide_word_smith_folder in phase5_test (123 checks PASS); zero editor.cpp changes; 9/9 host ASan/UBSan suites, WASM (v0.8.3, a7bd0489b702), and ESP-IDF (0x334d20 bytes, 49% free) passing.",
+      "storyIds": [],
+      "title": "Hide Word-Smith/ Internal Folder Across Binder & Homescreen",
+      "version": "v0.8.3"
+    },
+    {
+      "backlogIds": [
+        "BL-005"
+      ],
+      "commit": "c61f81e",
       "date": "2026-12-14",
       "initiativeId": "RD-007",
       "notes": "Extracted shared ws_find_structure_file() in ws_structure.cpp and wired binder_ui.cpp, inspector_ui.cpp, and sleep_stats.cpp to resolve <project>/ws-structure.md, <project>/Word-Smith/ws-structure.md, and sibling <sd_root>/Word-Smith/ws-structure.md; excluded Word-Smith sidecars from pinned-reference picker. Verified 9/9 ASan/UBSan suites, LVGL 9.6 WASM, and ESP-IDF xteink_x4_classic.",

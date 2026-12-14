@@ -90,6 +90,7 @@ void BinderModel::scan_dirs(const std::string &abs_dir, const std::string &rel_d
         if (stat(abs_child.c_str(), &st) != 0) continue;
 
         if (S_ISDIR(st.st_mode)) {
+            if (strcasecmp(name.c_str(), "Word-Smith") == 0) continue;
             TreeNode child;
             child.rel_path = rel_child;
             child.raw_name = name;
@@ -99,7 +100,10 @@ void BinderModel::scan_dirs(const std::string &abs_dir, const std::string &rel_d
             scan_dirs(abs_child, rel_child, child, depth + 1);
             parent.children.push_back(std::move(child));
         } else if (S_ISREG(st.st_mode)) {
-            if (strcasecmp(name.c_str(), "ws-structure.md") == 0) continue;
+            if (strcasecmp(name.c_str(), "ws-structure.md") == 0 ||
+                strcasecmp(name.c_str(), "ws-settings.md") == 0) {
+                continue;
+            }
             if (!ends_with_md(name.c_str())) continue;
 
             TreeNode child;
@@ -518,6 +522,7 @@ static void collect_dirs_rec(const std::string &abs_dir,
     while ((ent = readdir(dp)) != nullptr) {
         if (ent->d_name[0] == '.') continue;
         std::string name(ent->d_name);
+        if (strcasecmp(name.c_str(), "Word-Smith") == 0) continue;
         std::string abs_child = abs_dir + "/" + name;
         struct stat st{};
         if (stat(abs_child.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
