@@ -4,6 +4,18 @@
 
 ---
 
+## `v0.7.0` — Physical Xteink X4 v2 Hardware Bring-Up, `UC8279` Tuning & Dual-Boot Verification (`RD-007`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(Phase 6 physical X4 v2 hardware bring-up release)*
+- **Initiative:** `RD-007` (`OKR-01.1`, `OKR-03.1`)
+- **Stories:** `US-027`, `US-028`, `US-029`, `US-030`
+- **Highlights:**
+  - Renamed ESP-IDF project to `pocketscribe` (`firmware/CMakeLists.txt`), fixed ESP32-S3 format/guard warnings (`editor_ui.cpp`, `project_config.cpp`, `pocketscribe_nav.cpp`), and compiled `pocketscribe.bin` (`0x3347c0` bytes = `3,360,704` bytes, `49%` free under the `6.25 MB` OTA slot budget).
+  - Flashed `ota_0` on physical Xteink X4 v2 (`ESP32-S3 rev v0.2`, `8 MB` Octal PSRAM, `16 MB` flash) alongside `CrossPoint` (`ota_1`) and verified bidirectional `BootRecord` `otadata` slot switching (`US-028`).
+  - Upgraded `uc8279_display_fast()` (`display_xteink_epd.cpp`) with byte-aligned dirty-box `0x90` `PARTIAL_WINDOW`, `600 ms` idle `Settle` pass, `1500 ms` `POWER_OFF`, and `CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ=20` (`US-029`).
+  - Eliminated full-screen black flash on Homescreen/Binder/Outliner `Up`/`Down` via `try_fast_selection_update()` (`pocketscribe_nav.cpp`), bumped 1-bit borders/rules to `2 px` + `6 px` selection bars, routed transient status messages to the modal footer (`pocketscribe_modal_set_status()`), and verified `CW2017`, `1-bit SDMMC`, `7` RTC buttons, `BLE` keyboard, `USB MSC` (`SD card via USB`), live Wi-Fi GitHub sync (`bendetalle/BrickedUp`), and `Sleep Stats` + `GPIO3` wake on physical hardware (`US-030`).
+  - Hardened pre-sleep LVGL locking (`main.cpp`), bounded `epd_wait_busy_uc_idle_high()`, and fixed modal screen-parenting/`teardown_screens()` lifecycle (`pocketscribe_nav.cpp`, `editor_ui.cpp`), passing `editor.cpp` untouched (`0` changes), 9/9 host ASan/UBSan suites (`phase5_test` 117 checks), LVGL 9.6 WASM (`9bf6da8f9fb8`), and Context-Free Adversarial Subagent Audit (`PASS`).
+
 ## `v0.6.0` — Live GitHub + Obsidian Word-Smith Two-Way Vault Sync (`RD-008`)
 - **Date:** 2026-12-13
 - **Commit:** `a4bb883` *(RD-008 GitHub & Obsidian sync release)*

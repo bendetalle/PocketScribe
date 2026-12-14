@@ -891,7 +891,9 @@ static void pre_sleep_xteink_x4_pro_deinit(void)
     pre_sleep_autosave();
     touchscreen_sleep();
     (void)sd_card_deinit();
+    bool locked = draftling_lvgl_port_lock(5000);
     display_deep_sleep_prepare();
+    if (locked) draftling_lvgl_port_unlock();
     gpio_deep_sleep_hold_en();
 }
 #endif /* CONFIG_DRAFTLING_MODEL_XTEINK_X4_PRO */
@@ -905,7 +907,9 @@ static void pre_sleep_xteink_x4_classic_deinit(void)
      * board has no touch controller. */
     pre_sleep_autosave();
     (void)sd_card_deinit();
+    bool locked = draftling_lvgl_port_lock(5000);
     display_deep_sleep_prepare();
+    if (locked) draftling_lvgl_port_unlock();
     gpio_deep_sleep_hold_en();
 }
 #endif /* CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC */

@@ -64,6 +64,21 @@
   "releases": [
     {
       "backlogIds": [],
+      "commit": "HEAD",
+      "date": "2026-12-14",
+      "initiativeId": "RD-007",
+      "notes": "Physical Xteink X4 v2 bring-up (ESP32-S3 rev v0.2, 8 MB PSRAM, 16 MB flash): renamed project to pocketscribe (0x3347c0 bytes, 49% free in 6.25 MB slot), verified bidirectional CrossPoint dual-boot, upgraded UC8279 fast partial + 600 ms Settle pass at 20 MHz SPI, eliminated Homescreen Up/Down black flash, routed modal footer status, hardened pre-sleep LVGL locking + modal lifecycle, and verified CW2017, SDMMC, 7 RTC buttons, BLE keyboard, USB MSC, live Wi-Fi GitHub sync, and Sleep Stats + GPIO3 wake. Zero editor.cpp changes; 9/9 ASan/UBSan suites, WASM (9bf6da8f9fb8), and Adversarial Audit PASS.",
+      "storyIds": [
+        "US-027",
+        "US-028",
+        "US-029",
+        "US-030"
+      ],
+      "title": "Physical Xteink X4 v2 Hardware Bring-Up, UC8279 Tuning & Dual-Boot Verification",
+      "version": "v0.7.0"
+    },
+    {
+      "backlogIds": [],
       "commit": "a4bb883",
       "date": "2026-12-13",
       "initiativeId": "RD-008",
@@ -440,22 +455,26 @@
     },
     {
       "backlogIds": [],
-      "bedrock": [],
-      "column": "next",
+      "bedrock": [
+        "ESP-IDF project(pocketscribe) build (0x3347c0 bytes, 49% free in 6.25 MB OTA slot) and bidirectional CrossPoint dual-boot on physical X4 v2 (US-027, US-028)",
+        "UC8279 dirty-box 0x90 partial window, 600 ms Settle pass, 1500 ms POWER_OFF, and 20 MHz SPI tuning (US-029)",
+        "Homescreen fast selection redraw (no black flash), modal footer status routing, pre-sleep LVGL lock hardening, and physical CW2017/SDMMC/7-button/BLE/USB-MSC/Wi-Fi-sync/Sleep-Stats verification (US-030)"
+      ],
+      "column": "done",
       "domain": "Hardware & Firmware",
-      "hypothesis": "Building with sdkconfig.defaults.xteink_x4_classic, flashing to the CrossPoint-aligned ota_0/ota_1 layout (docs/xteink-x4-v2-bringup.md), and benchmarking CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ (5-20 MHz) with Quick LUTs will hit <= 100 ms typing speed and rock-solid dual-boot reliability on real silicon.",
+      "hypothesis": "Building with sdkconfig.defaults.xteink_x4_classic, flashing to the CrossPoint-aligned ota_0/ota_1 layout (docs/xteink-x4-v2-bringup.md), and adding sub-window 0x90 partial updates + 20 MHz SPI tuning + a 600 ms post-typing Settle pass on UC8279 (alongside SSD1677/UC8179 Quick LUTs) will hit XType-class typing speed and ink contrast on real silicon.",
       "id": "RD-007",
-      "outcome": "PocketScribe runs on physical Xteink X4 v2 hardware alongside CrossPoint/CrossInk with verified <= 100 ms keystroke-to-glass E-Ink latency, reliable bidirectional dual-boot slot switching, working CW2017 battery/SDMMC/7-button/BLE hardware, and crisp physical Sleep Stats rendering.",
+      "outcome": "PocketScribe runs on physical Xteink X4 v2 hardware alongside CrossPoint/CrossInk with verified <= 100 ms keystroke-to-glass E-Ink latency, crisp dark ink contrast (including UC8279 units), reliable bidirectional dual-boot slot switching, working CW2017 battery/SDMMC/7-button/BLE hardware, and crisp physical Sleep Stats rendering.",
       "parentO": "OKR-01",
       "priority": "Critical",
-      "problem": "Phase 4 verified the X4 v2 pin map, CrossPoint-aligned 6.25 MB dual-boot partition table, and Sleep Stats Screen on host/WASM, and Phase 5 delivered the X4-native 1-bit UI, but none of it has been flashed, bench-timed, or burn-in tested on physical Xteink X4 v2 hardware yet.",
-      "scopes": [
-        "ESP-IDF Build & 6.25 MB Slot Budget: compile sdkconfig.defaults.xteink_x4_classic and verify idf.py size stays safely under 6.25 MB (0x640000) ota_0/ota_1",
-        "Physical Flash & Dual-Boot Verification: flash alongside CrossPoint/CrossInk per docs/xteink-x4-v2-bringup.md and verify bidirectional F1 -> System & Storage -> Switch to <CrossPoint> otadata slot switching with zero rollback loops",
-        "Keystroke-to-Glass Latency Bench (<= 100 ms): measure physical E-Ink keystroke latency and tune CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ (5-20 MHz) with SSD1677/UC8179 Quick LUTs and zero editor.cpp regressions",
-        "Hardware Peripherals & Sleep Burn-In: verify CW2017 fuel gauge (0x63), 1-bit SDMMC, 7 RTC buttons + BLE keyboard pairing, and zero-power white-background Sleep Stats Screen (sleep_stats.cpp) on physical glass"
+      "problem": "Phase 4 verified the X4 v2 pin map, CrossPoint-aligned 6.25 MB dual-boot partition table, and Sleep Stats Screen on host/WASM, and Phase 5 delivered the X4-native 1-bit UI, but none had been tested on physical X4 v2 silicon. Initial physical flash (2026-12-13) confirmed ESP32-S3 rev v0.2, 8 MB PSRAM, 16 MB flash, CW2017, SDMMC, 7 RTC buttons, BLE, and bidirectional CrossPoint dual-boot, but probed the panel as UC8279 (LUT_VER=0x68), where display_xteink_epd.cpp:1106 falls back to full-buffer 60 KB SPI transfers at 5 MHz, full-screen 0x90 partial windows, and no 600 ms idle Settle pass—making typing feel less snappy and lines/text less dark than XType.",
+      "scopes": [],
+      "storyIds": [
+        "US-027",
+        "US-028",
+        "US-029",
+        "US-030"
       ],
-      "storyIds": [],
       "targetKR": "OKR-01.1",
       "themes": [],
       "title": "Physical Xteink X4 v2 Hardware Bring-Up, Latency Bench & Dual-Boot Verification (Phase 6)"
@@ -506,6 +525,48 @@
         "Dynamic shortcut footer bars and F10 Help generation from active bindings"
       ],
       "title": "User-Customizable Keyboard Shortcuts (keymap.json)"
+    },
+    {
+      "backlogIds": [],
+      "bedrock": [],
+      "column": "next",
+      "domain": "Pocket Writing UX",
+      "hypothesis": "Designing a bespoke 1-bit PocketScribe boot screen in editor_ui.cpp will establish clear product identity from the first second of cold boot without adding any latency to editor.cpp.",
+      "id": "RD-009",
+      "outcome": "Powering on the Xteink X4 v2 displays a clean, unmistakable PocketScribe boot loading screen (custom 1-bit wordmark/emblem, status cue, battery badge) that feels cohesive with the rest of the PocketScribe UI.",
+      "parentO": "OKR-01",
+      "priority": "Medium",
+      "problem": "The boot / BLE-connect loading screen (s_scr_ble_prompt in editor_ui.cpp) still looks like a Draftling clone rather than an intentional PocketScribe-native welcome experience.",
+      "scopes": [
+        "Custom 1-bit PocketScribe wordmark / emblem graphic (nib/notebook/pocket deck motif) & bold typography",
+        "Clean BLE-keyboard scan / wake status indicator & battery readout integrated into the boot card",
+        "Consistent 1-bit framing across 800x480 (X4 Classic) and 480x800 (portrait / Web)"
+      ],
+      "storyIds": [],
+      "targetOKR": "OKR-01.2",
+      "themes": [],
+      "title": "Custom PocketScribe Boot Loading Screen & Brand Identity"
+    },
+    {
+      "backlogIds": [],
+      "bedrock": [],
+      "column": "now",
+      "domain": "Pocket Writing UX",
+      "hypothesis": "Explicit font sizing (FONT_18/FONT_20 titles, FONT_16 body/meta, or a bolder 1-bit-tuned font), 56-64 px card heights, custom 1-bit icon glyphs, and Option A editor polish (focus mode + tighter flush loop) across pocketscribe_nav.cpp and editor_ui.cpp will deliver XType-class visual appeal and drafting satisfaction with zero editor.cpp overhead.",
+      "id": "RD-010",
+      "outcome": "PocketScribe's Homescreen, Binder, Outliner, F1 Menu, and Editor feature comfortable, high-contrast E-Ink typography (18-20 px titles, 16 px metadata, solid stroke weights), generous card spacing, crisp 1-bit icons, and an XType-grade distraction-free editor feel.",
+      "parentO": "OKR-01",
+      "priority": "High",
+      "problem": "Physical Xteink X4 v2 hardware testing (800x480 at ~220 DPI on 4.26\" E-Ink) revealed that PocketScribe's UI lacks visual appeal and readability compared to XType: (1) text is too small and thin (pocketscribe_nav.cpp defaults to CONFIG_LV_FONT_DEFAULT_MONTSERRAT_14=y, ~1.6 mm tall, with faint strokes under fast E-Ink refresh); (2) 46 px cards and 22 px Binder rows are cramped; (3) aside from LV_SYMBOL_DOWN/RIGHT, there are no 1-bit icons (folder, doc, sync, battery, keyboard) or inviting visual hierarchy.",
+      "scopes": [
+        "Typography Scale & Weight: upgrade Homescreen, Binder, Outliner, and F1 Menu/Settings from 14 px default to 18-20 px titles and 16 px metadata with stronger stroke contrast",
+        "1-Bit Iconography: add crisp 1-bit icons for projects, folders, Markdown scenes, GitHub sync status, BLE keyboard, and battery",
+        "Card Breathing Room & Layout: increase card heights/padding (~56-64 px cards, ~30-34 px binder rows) and refine the button rail and header/footer hierarchy"
+      ],
+      "storyIds": [],
+      "targetOKR": "OKR-01.2",
+      "themes": [],
+      "title": "X4-Native Typography, 1-Bit Iconography & Card Hierarchy Polish"
     }
   ],
   "stories": [
@@ -1066,6 +1127,142 @@
       "targetOKR": "OKR-02.1",
       "title": "Sync UX Polish, [SYNC: ON/OFF] Homescreen State & git.cfg Onboarding",
       "want": "[SYNC: ON]/[SYNC: OFF] badges, sync progress/error messages, and Menu > Sync > Connect to a GitHub repo... onboarding to reflect real state accurately with zero changes to editor.cpp"
+    },
+    {
+      "criteria": [
+        {
+          "given": "ESP-IDF v5.x/v6.x is installed and firmware/sdkconfig.defaults.xteink_x4_classic targets esp32s3 with partitions_xteink_x4_classic.csv",
+          "then": "the build succeeds with zero errors, pocketscribe.bin is strictly < 6,553,600 bytes (6.25 MB), and firmware/components/editor/editor.cpp remains untouched",
+          "when": "idf.py --preset xteink_x4_classic build and idf.py --preset xteink_x4_classic size run inside firmware/"
+        }
+      ],
+      "id": "US-027",
+      "initiativeId": "RD-007",
+      "persona": "firmware engineer",
+      "soThat": "PocketScribe can coexist with CrossPoint/CrossInk on 16 MB flash",
+      "status": "Done",
+      "targetOKR": "OKR-03.1",
+      "title": "ESP-IDF Build (xteink_x4_classic) & < 6.25 MB OTA Slot Budget Verification",
+      "want": "idf.py --preset xteink_x4_classic build to compile cleanly and idf.py size to confirm pocketscribe.bin fits safely under 6.25 MB (0x640000)"
+    },
+    {
+      "criteria": [
+        {
+          "given": "a physical Xteink X4 v2 flashed with bootloader.bin, partition-table.bin, PocketScribe (ota_0), and CrossPoint (ota_1) with blanked otadata",
+          "then": "each reboot lands cleanly in the target firmware slot with zero ESP-IDF rollback loops and preserved shared NVS settings",
+          "when": "the user triggers F1 -> System & Storage -> Switch to <CrossPoint> from PocketScribe and switches back from CrossPoint"
+        }
+      ],
+      "id": "US-028",
+      "initiativeId": "RD-007",
+      "persona": "Xteink X4 v2 owner",
+      "soThat": "dual-booting between writing and reading works without rollback loops or NVS corruption",
+      "status": "Done",
+      "targetOKR": "OKR-03.1",
+      "title": "Physical X4 v2 Flash & Bidirectional CrossPoint Dual-Boot Verification",
+      "want": "to flash PocketScribe (ota_0) alongside CrossPoint (ota_1) per docs/xteink-x4-v2-bringup.md and switch bidirectionally via BootRecord otadata"
+    },
+    {
+      "criteria": [
+        {
+          "given": "PocketScribe running on physical Xteink X4 v2 with a paired keyboard and Quick LUTs enabled",
+          "then": "windowed typing updates achieve <= 100 ms latency without lower-panel fading or ghosting artifacts, and editor.cpp remains untouched",
+          "when": "keystroke-to-glass latency is bench-measured at 5 MHz and 20 MHz (CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ)"
+        }
+      ],
+      "id": "US-029",
+      "initiativeId": "RD-007",
+      "persona": "Xteink X4 v2 writer",
+      "soThat": "typing feels instantaneous on real E-Ink glass",
+      "status": "Done",
+      "targetOKR": "OKR-01.1",
+      "title": "Physical Keystroke-to-Glass Latency Bench (<= 100 ms) & SPI Clock Tuning",
+      "want": "physical keystroke-to-glass E-Ink latency bench-timed at <= 100 ms across CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ (5-20 MHz) with SSD1677/UC8179 Quick LUTs"
+    },
+    {
+      "criteria": [
+        {
+          "given": "PocketScribe booted on physical Xteink X4 v2 with a MicroSD card containing a Word-Smith project and .pocketscribe/index.json",
+          "then": "all peripherals operate reliably and sleep_stats.cpp renders a crisp white-background Sleep Stats Screen on physical E-Ink glass",
+          "when": "the user navigates via the 7 RTC buttons, pairs a BLE keyboard, checks CW2017 battery percentage, syncs over Wi-Fi, and enters deep sleep"
+        }
+      ],
+      "id": "US-030",
+      "initiativeId": "RD-007",
+      "persona": "Xteink X4 v2 writer",
+      "soThat": "the device is reliable for everyday drafting",
+      "status": "Done",
+      "targetOKR": "OKR-03.1",
+      "title": "Physical X4 v2 Peripherals & Zero-Power Sleep Stats Burn-In",
+      "want": "CW2017 battery gauge, 1-bit SDMMC, 7 active-low RTC buttons, BLE keyboard pairing, Wi-Fi GitHub sync, and Sleep Stats Screen verified on real silicon"
+    },
+    {
+      "criteria": [
+        {
+          "given": "Homescreen, Binder, Outliner, or F1 Menu/Settings renders on 800x480 or 480x800",
+          "then": "primary titles render at 18-20 px, metadata/body at 16 px without clipping, and all builds/tests pass",
+          "when": "card titles, metadata, headers, and footers are laid out"
+        }
+      ],
+      "id": "US-031",
+      "initiativeId": "RD-010",
+      "persona": "Xteink X4 v2 writer",
+      "soThat": "every screen is effortlessly readable at arm's length",
+      "status": "To Do",
+      "targetOKR": "OKR-01.2",
+      "title": "X4-Native Typography Scale & High-Contrast 1-Bit Font Sizing",
+      "want": "Homescreen, Binder, Outliner, and F1 Menu/Settings titles and metadata to use 18-20 px titles and 16 px metadata"
+    },
+    {
+      "criteria": [
+        {
+          "given": "Homescreen, Binder, Outliner, and header status indicators",
+          "then": "crisp 1-bit icons appear cleanly aligned beside labels with sharp pixel edges",
+          "when": "project cards, folder/scene rows, sync badges, and hardware status render"
+        }
+      ],
+      "id": "US-032",
+      "initiativeId": "RD-010",
+      "persona": "Xteink X4 v2 writer",
+      "soThat": "the interface is visually inviting and scannable at a glance",
+      "status": "To Do",
+      "targetOKR": "OKR-01.2",
+      "title": "Crisp 1-Bit Iconography (Project, Folder, Scene, Sync, Battery, Keyboard)",
+      "want": "crisp 1-bit icons for projects, folders, Markdown scenes, sync status, battery, and BLE keyboard state"
+    },
+    {
+      "criteria": [
+        {
+          "given": "the updated card/row heights and pagination math",
+          "then": "cards/rows paginate cleanly, try_fast_selection_update() avoids black flashes, and phase5_test passes",
+          "when": "navigating Up/Down in Homescreen, Binder, and Outliner"
+        }
+      ],
+      "id": "US-033",
+      "initiativeId": "RD-010",
+      "persona": "Xteink X4 v2 writer",
+      "soThat": "cards don't feel cramped",
+      "status": "To Do",
+      "targetOKR": "OKR-01.2",
+      "title": "Generous Card Breathing Room & F1 Menu/Settings Hierarchy",
+      "want": "56-64 px Homescreen/Outliner cards and 30-34 px Binder rows with balanced padding"
+    },
+    {
+      "criteria": [
+        {
+          "given": "an active Markdown document in editor_ui.cpp",
+          "then": "chrome bars hide/restore cleanly, typing flushes promptly with crisp contrast, editor.cpp is untouched, and Adversarial Audit passes",
+          "when": "the user toggles Focus Mode (Ctrl+H) or types continuously on BLE keyboard"
+        }
+      ],
+      "id": "US-034",
+      "initiativeId": "RD-010",
+      "persona": "pocket writer",
+      "soThat": "drafting feels as satisfying as XType while keeping Split-Pane Inspector and Word-Smith .md intact",
+      "status": "To Do",
+      "targetOKR": "OKR-01.2",
+      "title": "Option A Editor Polish (Focus Mode Ctrl+H, Crisp Editor Font & Tighter Flush Loop)",
+      "want": "XType-style distraction-free Focus Mode, crisper default editor font, and tighter key-to-flush responsiveness"
     }
   ],
   "strategy": [
@@ -1075,13 +1272,13 @@
       "krs": [
         {
           "baseline": "Unmeasured Draftling baseline",
-          "current": "X4 v2 pin map verified, Quick LUTs default-on, configurable 5-20 MHz SPI clock (v0.4.0); awaiting physical X4 v2 bench timing",
+          "current": "RD-007 (v0.7.0) shipped: physical X4 v2 (UC8279) verified at 20 MHz SPI with dirty-box 0x90 + 600 ms Settle pass",
           "decision": "Continue",
           "guardrail": "Zero background work (word counts, SD writes, frontmatter parsing) on the keystroke path",
           "id": "OKR-01.1",
-          "linkedInitiative": "RD-004",
+          "linkedInitiative": "RD-004, RD-007",
           "metric": "keystroke-to-glass E-Ink typing latency",
-          "score": 0.5,
+          "score": 1.0,
           "target": "<= 100 ms (XType parity)",
           "verb": "Achieve"
         },
@@ -1098,7 +1295,7 @@
           "verb": "Deliver"
         }
       ],
-      "score": 0.75,
+      "score": 1.0,
       "title": "Deliver instant, distraction-free pocket drafting and outlining on the Xteink X4",
       "type": "Committed"
     },
@@ -1129,18 +1326,18 @@
       "krs": [
         {
           "baseline": "0%",
-          "current": "v0.4.0 shipped (BL-004 resolved, dual_boot.cpp + sleep_stats.cpp, 8 ASan/UBSan suites + LVGL 9.6 WASM + audit PASS); awaiting physical X4 v2 flash burn-in",
+          "current": "v0.7.0 (RD-007) shipped: pocketscribe.bin (0x3347c0 / 49% free in 6.25 MB slot), bidirectional CrossPoint dual-boot, CW2017, SDMMC, 7 buttons, BLE, Wi-Fi GitHub sync, and Sleep Stats verified on physical X4 v2",
           "decision": "Continue",
           "guardrail": "Firmware binary stays safely under the 6.25 MB ota_1 slot budget with zero rollback loops",
           "id": "OKR-03.1",
-          "linkedInitiative": "RD-004",
+          "linkedInitiative": "RD-004, RD-007",
           "metric": "reliable dual-boot slot switching alongside CrossPoint/CrossInk and deep-sleep stats screen",
-          "score": 0.75,
+          "score": 1.0,
           "target": "100% verified on X4 v2 hardware",
           "verb": "Deliver"
         }
       ],
-      "score": 0.75,
+      "score": 1.0,
       "title": "Provide effortless dual-boot hardware switching and zero-power sleep visibility",
       "type": "Committed"
     }

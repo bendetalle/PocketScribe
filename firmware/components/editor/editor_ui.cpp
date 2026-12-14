@@ -6329,6 +6329,7 @@ static void restore_default_status(void)
         browser_status_hint(hint, sizeof(hint));
         lv_label_set_text(s_lbl_br_status, hint);
     }
+    pocketscribe_modal_set_status(NULL);
 }
 
 /* One-shot LVGL timer callback: clear the transient status message. */
@@ -6362,6 +6363,7 @@ static void set_status_with_timeout(const char *msg, uint32_t timeout_ms)
     ESP_LOGI(TAG, "Status: %s", msg);
     if (s_lbl_status) lv_label_set_text(s_lbl_status, msg);
     if (s_lbl_br_status) lv_label_set_text(s_lbl_br_status, msg);
+    if (timeout_ms > 0) pocketscribe_modal_set_status(msg);
     update_status_visibility();
     bars_show();
     if (s_status_clear_timer) {
@@ -9256,7 +9258,7 @@ static void wifi_file_server_show_screen(void)
         lv_obj_set_style_pad_all(s_scr_wifi_file_server, 12, 0);
 
         lv_obj_t *title = lv_label_create(s_scr_wifi_file_server);
-        lv_label_set_text(title, "Draftling web file server");
+        lv_label_set_text(title, "PocketScribe web file server");
         lv_obj_set_style_text_color(title, theme_fg(), 0);
         lv_obj_set_style_text_font(title, FONT_18, 0);
         lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 8);
@@ -11195,7 +11197,11 @@ static void build_help_text(std::string &out, help_origin_t origin, int cols)
     int kc = cols / 2;
     if (kc < 16) kc = 16;
     if (kc > 26) kc = 26;
+#if defined(CONFIG_DRAFTLING_WEB_PAGE)
     const char *m = s_mac_key_names ? "Cmd+" : "Ctrl+";
+#else
+    const char *m = "Ctrl+";
+#endif
     auto cmd = [m](const char *k) { return std::string(m) + k; };
 
     help_heading(out, "Navigation");
@@ -16902,7 +16908,7 @@ static void process_key_event(const kb_event_t *ev)
             show_menu();
         } else if ((e->keycode == KB_KEY_F10 && !e->modifier) ||
                    (ctrl && !(e->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) && sc == '/')) {
-            show_help(HELP_FROM_BROWSER);
+            show_help(s_editor_screen_active ? HELP_FROM_EDITOR : HELP_FROM_BROWSER);
         } else {
             pocketscribe_modal_handle_key(e);
         }
@@ -18365,15 +18371,15 @@ static void build_screens(void)
     lv_obj_set_scrollbar_mode(s_scr_ble_prompt, LV_SCROLLBAR_MODE_OFF);
     lv_obj_remove_flag(s_scr_ble_prompt, LV_OBJ_FLAG_SCROLLABLE);
 
-    /* "draftling" title centered near the top */
+    /* "PocketScribe" title centered near the top */
     {
         lv_obj_t *title = lv_label_create(s_scr_ble_prompt);
         lv_obj_set_width(title, SCR_W);
-        lv_obj_set_style_text_font(title, FONT_18, 0);
+        lv_obj_set_style_text_font(title, FONT_26, 0);
         lv_obj_set_style_text_color(title, theme_fg(), 0);
         lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
-        lv_label_set_text(title, "draftling");
-        int fh = lv_font_get_line_height(FONT_18);
+        lv_label_set_text(title, "PocketScribe");
+        int fh = lv_font_get_line_height(FONT_26);
         lv_obj_set_pos(title, 0, SCR_H / 4 - fh / 2);
     }
 
@@ -19052,6 +19058,7 @@ static void teardown_screens(void)
      * bars, line labels, the passkey / save / search overlays
      * parented to s_scr, the wifi icons, etc.) are deleted
      * automatically with their parent. */
+    pocketscribe_modal_close();
     if (s_scr_browser)    { lv_obj_delete(s_scr_browser);    s_scr_browser    = NULL; }
     if (s_scr_menu)       { lv_obj_delete(s_scr_menu);       s_scr_menu       = NULL; }
     if (s_scr_help)       { lv_obj_delete(s_scr_help);       s_scr_help       = NULL; }

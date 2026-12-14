@@ -63,7 +63,7 @@ esptool.py --chip esp32s3 --port "$PORT" --after no-reset erase_region 0xE000 0x
 esptool.py --chip esp32s3 --port "$PORT" --baud 921600 write_flash \
   0x0      "$BUILD/bootloader/bootloader.bin" \
   0x8000   "$BUILD/partition_table/partition-table.bin" \
-  0x10000  "$BUILD/draftling.bin" \
+  0x10000  "$BUILD/pocketscribe.bin" \
   0x650000 "$CROSSPOINT_BIN"
 ```
 

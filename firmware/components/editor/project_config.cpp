@@ -464,7 +464,7 @@ std::string HomeScreenModel::format_row(const HomeProjectRow &row, bool selected
     char meta[48];
     if (cols >= 46) {
         snprintf(meta, sizeof(meta), "%ud %s %s",
-                 row.doc_count,
+                 (unsigned)row.doc_count,
                  format_word_count(row.total_words).c_str(),
                  sync_tag.c_str());
     } else {
