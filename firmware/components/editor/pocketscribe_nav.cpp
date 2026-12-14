@@ -12,6 +12,9 @@
 
 #ifndef POCKETSCRIBE_HOST_TEST
 #include <lvgl.h>
+#ifdef ESP_PLATFORM
+#include "esp_app_desc.h"
+#endif
 #include "battery.h"
 #include "ble_keyboard.h"
 #include "display.h"
@@ -897,6 +900,17 @@ static bool try_fast_selection_update(void)
     return true;
 }
 
+static const char *ps_app_version(void)
+{
+#ifdef ESP_PLATFORM
+    return esp_app_get_description()->version;
+#elif defined(DRAFTLING_VERSION)
+    return DRAFTLING_VERSION;
+#else
+    return "0.8.1";
+#endif
+}
+
 static const lv_font_t *ps_title_font(void)
 {
 #ifdef CONFIG_DRAFTLING_DISPLAY_HIDPI
@@ -1043,8 +1057,9 @@ static void paint_overlay(void)
     bool kbd_on = ble_keyboard_is_connected();
 
     if (s_nav.mode() == pocketscribe::NavMode::Homescreen) {
-        char buf[64];
-        snprintf(buf, sizeof(buf), "POCKETSCRIBE > Projects (%zu)",
+        char buf[80];
+        snprintf(buf, sizeof(buf), "POCKETSCRIBE v%s > Projects (%zu)",
+                 ps_app_version(),
                  s_nav.homescreen().rows().size());
         left_crumb = buf;
     } else if (s_nav.mode() == pocketscribe::NavMode::Binder) {

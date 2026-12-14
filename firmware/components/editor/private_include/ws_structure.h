@@ -54,6 +54,13 @@ struct WsNoteGoal {
 WsStructureDoc ws_parse(const char *data, size_t len);
 WsStructureDoc ws_load_file(const std::string &file_path);
 
+/* Locate ws-structure.md for a project: checks <project>/ws-structure.md,
+ * <project>/Word-Smith/ws-structure.md, and sibling <sd_root>/Word-Smith/ws-structure.md.
+ * Sets *out_exists (if non-null) and *out_vault_wide (if non-null). */
+std::string ws_find_structure_file(const std::string &project_root,
+                                   bool *out_vault_wide = nullptr,
+                                   bool *out_exists = nullptr);
+
 /* Query helpers. */
 std::vector<std::string> ws_get_order(const WsStructureDoc &doc, const std::string &folder_scope);
 WsNoteGoal               ws_get_note_goal(const WsStructureDoc &doc, const std::string &vault_path);

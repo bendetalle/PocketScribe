@@ -6753,7 +6753,19 @@ static const char *menu_level_header(menu_level_t lvl)
     case MENU_LVL_WIFI_FILE_SERVER:
         return "POCKETSCRIBE > Menu > Web file server";
 #endif
-    default:              return MENU_HDR_TEXT;
+    default: {
+        static char root_hdr[64];
+#ifdef ESP_PLATFORM
+        snprintf(root_hdr, sizeof(root_hdr), "POCKETSCRIBE v%s > Menu",
+                 esp_app_get_description()->version);
+#elif defined(DRAFTLING_VERSION)
+        snprintf(root_hdr, sizeof(root_hdr), "POCKETSCRIBE v%s > Menu",
+                 DRAFTLING_VERSION);
+#else
+        snprintf(root_hdr, sizeof(root_hdr), "%s", MENU_HDR_TEXT);
+#endif
+        return root_hdr;
+    }
     }
 }
 
@@ -17354,6 +17366,10 @@ static void apply_pending_connect_state(void)
             lv_label_set_text(s_ble_prompt_lbl,
                 "Keyboard connected!");
         }
+        if (lv_scr_act() != s_scr_ble_prompt && pocketscribe_modal_is_open()) {
+            /* Refresh header keyboard icon on Homescreen / Binder / Outliner. */
+            pocketscribe_modal_repaint();
+        }
     } else {
         /* A BLE disconnect arrived, but if another local keyboard is
          * still usable (the Tab5 attachable keyboard, or a USB
@@ -17376,6 +17392,14 @@ static void apply_pending_connect_state(void)
         if (other_kbd) {
             return;
         }
+#if defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC)
+        /* On X4, keep Homescreen/Binder/Outliner open while BLE reconnects
+         * in the background since hardware buttons remain usable. */
+        if (pocketscribe_modal_is_open()) {
+            pocketscribe_modal_repaint();
+            return;
+        }
+#endif
 
         /* Keyboard disconnected -- close any open overlays so the
          * UI is in a clean state when we reconnect.  Do NOT call

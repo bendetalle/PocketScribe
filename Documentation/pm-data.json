@@ -59,12 +59,52 @@
       "status": "Done",
       "targetOKR": "OKR-03.1",
       "title": "Draftling partition table mismatches CrossPoint dual-boot offsets"
+    },
+    {
+      "category": "Data Integrity",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-005",
+      "impact": "Word-Smith defaults structurePath to Word-Smith/ws-structure.md (preamble.ts:4799), whereas inspector_ui.cpp:195 and sleep_stats.cpp:187 only checked <project>/ws-structure.md.",
+      "linkedInitiative": "RD-007",
+      "resolution": "Extracted shared ws_find_structure_file() in ws_structure.cpp and wired BinderModel, Inspector, and Sleep Stats to resolve <project>/ws-structure.md, <project>/Word-Smith/ws-structure.md, and sibling <sd_root>/Word-Smith/ws-structure.md.",
+      "severity": "High",
+      "status": "Done",
+      "targetOKR": "OKR-02.1",
+      "title": "inspector_ui.cpp and sleep_stats.cpp miss Word-Smith/ws-structure.md"
     }
   ],
   "releases": [
     {
+      "backlogIds": [
+        "BL-005"
+      ],
+      "commit": "HEAD",
+      "date": "2026-12-14",
+      "initiativeId": "RD-007",
+      "notes": "Extracted shared ws_find_structure_file() in ws_structure.cpp and wired binder_ui.cpp, inspector_ui.cpp, and sleep_stats.cpp to resolve <project>/ws-structure.md, <project>/Word-Smith/ws-structure.md, and sibling <sd_root>/Word-Smith/ws-structure.md; excluded Word-Smith sidecars from pinned-reference picker. Verified 9/9 ASan/UBSan suites, LVGL 9.6 WASM, and ESP-IDF xteink_x4_classic.",
+      "storyIds": [],
+      "title": "Word-Smith Default Word-Smith/ws-structure.md Resolution",
+      "version": "v0.8.2"
+    },
+    {
       "backlogIds": [],
       "commit": "HEAD",
+      "date": "2026-12-14",
+      "initiativeId": "RD-010",
+      "notes": "Updated PROJECT_VER to 0.8.1 and surfaced version in Homescreen and F1 Menu headers; routed X4 cold boot directly to Project Homescreen while BLE keyboard connects in the background and kept Homescreen/Binder/Outliner open on BLE disconnect. Verified phase5_test (117 checks PASS), WASM (effcb153da4e), and ESP-IDF (0x334cb0 bytes).",
+      "storyIds": [
+        "US-031",
+        "US-033"
+      ],
+      "title": "Build Version Header & Direct Cold-Boot Homescreen",
+      "version": "v0.8.1"
+    },
+    {
+      "backlogIds": [],
+      "commit": "5f7f5f6",
       "date": "2026-12-14",
       "initiativeId": "RD-010",
       "notes": "Upgraded Homescreen, Binder, Outliner, and F1 Menu/Settings/Help to crisp 1-bit 19 px (hires_11) titles and 16 px (hires_9) metadata with slot-9 guards; added 8 16x16 I1 1-bit icons (ps_icons.c); increased card/row heights (60 px cards, 32 px Binder rows) preserving try_fast_selection_update(); added Option A editor polish (Focus Mode Ctrl+H, Ctrl+Shift+H Find & Replace, default s_font_size=14, LVGL_TASK_MIN_DELAY_MS=5 on X4 Classic) with zero editor.cpp changes. 9/9 host ASan/UBSan suites, WASM (c9f7bcf43bfc), ESP-IDF (0x334c80 bytes), and Adversarial Audit PASS.",

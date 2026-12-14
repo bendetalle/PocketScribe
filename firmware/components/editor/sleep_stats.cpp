@@ -184,7 +184,9 @@ SleepStatsData sleep_stats_collect(const std::string &project_root,
 
     /* If no per-scene targets were set, check ws-structure.md for a folder target. */
     if (data.project_target == 0) {
-        WsStructureDoc ws = ws_load_file(project_root + "/ws-structure.md");
+        bool ws_exists = false;
+        std::string ws_path = ws_find_structure_file(project_root, nullptr, &ws_exists);
+        WsStructureDoc ws = ws_exists ? ws_load_file(ws_path) : WsStructureDoc{};
         if (!ws.sections.empty()) {
             uint32_t ft = 0;
             if (!cfg.manuscript_folder.empty()) {

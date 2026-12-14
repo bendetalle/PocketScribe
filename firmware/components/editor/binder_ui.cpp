@@ -70,23 +70,7 @@ static std::string abbrev_status(const std::string &status, bool compact)
 std::string BinderModel::find_ws_structure(const std::string &project_root,
                                            bool *out_vault_wide)
 {
-    if (out_vault_wide) *out_vault_wide = false;
-
-    std::string p1 = project_root + "/ws-structure.md";
-    if (file_exists_stat(p1)) return p1;
-
-    std::string p2 = project_root + "/Word-Smith/ws-structure.md";
-    if (file_exists_stat(p2)) return p2;
-
-    std::string parent = parent_dir_of(project_root);
-    if (!parent.empty()) {
-        std::string p3 = parent + "/Word-Smith/ws-structure.md";
-        if (file_exists_stat(p3)) {
-            if (out_vault_wide) *out_vault_wide = true;
-            return p3;
-        }
-    }
-    return p1; /* default write target inside project root if created */
+    return ws_find_structure_file(project_root, out_vault_wide, nullptr);
 }
 
 void BinderModel::scan_dirs(const std::string &abs_dir, const std::string &rel_dir,
