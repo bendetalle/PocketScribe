@@ -2,7 +2,13 @@
 
 ---
 
-## 🔥 Active Sprint User Stories (`NOW` — `RD-009`)
+## 🔥 Active Sprint User Stories (`NOW`)
+
+*(No active sprint stories — `RD-009` graduated to `DONE`.)*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-009`)
 
 ### `US-035` — Minimal 1-Bit Typewriter & Travel Emblem + `PocketScribe` Wordmark
 - **Initiative:** `RD-009` | **Target KR:** `OKR-01.2` | **Status:** `Done`
