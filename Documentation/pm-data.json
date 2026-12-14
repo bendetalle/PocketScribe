@@ -74,6 +74,21 @@
       "status": "Done",
       "targetOKR": "OKR-02.1",
       "title": "inspector_ui.cpp and sleep_stats.cpp miss Word-Smith/ws-structure.md"
+    },
+    {
+      "category": "UX / Cleanliness",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-006",
+      "impact": "binder_ui.cpp:92-102 skips ws-structure.md (and inspector_ui.cpp:186-188 hides Word-Smith/ws-structure.md and Word-Smith/ws-settings.md from Ctrl+K), but binder_ui.cpp does not skip the Word-Smith/ directory itself, leaving an internal plugin folder visible in the X4 Binder after Git pull.",
+      "linkedInitiative": "RD-007",
+      "resolution": "Skip the Word-Smith directory in binder_ui.cpp (and verify project_config.cpp / projects.cpp) while keeping ws_find_structure_file() reading/writing Word-Smith/ws-structure.md behind the scenes.",
+      "severity": "Medium",
+      "status": "Open",
+      "targetOKR": "OKR-02.1",
+      "title": "Word-Smith/ internal plugin folder still appears in X4 Binder"
     }
   ],
   "releases": [
