@@ -1834,8 +1834,8 @@ static void xteink_x4_classic_power_key_poll_cb(void *arg)
                        XTEINK_X4C_LONG_PRESS_TICKS)) {
     case BTN_EV_LONG:
         ESP_LOGI(TAG, "X4 Classic Power button: 2 s long press -- "
-                      "forgetting all keyboards (GPIO%d)", WAKEUP_GPIO_NUM);
-        ble_keyboard_forget_all();
+                      "requesting deep sleep (GPIO%d)", WAKEUP_GPIO_NUM);
+        editor_ui_request_sleep();
         break;
     case BTN_EV_SHORT:
         inject_key(KB_KEY_F1);
@@ -1848,16 +1848,31 @@ static void xteink_x4_classic_power_key_poll_cb(void *arg)
 static void xteink_x4_classic_nav_poll_cb(void *arg)
 {
     (void)arg;
+    /* Up (BTN_LEFT_PIN): short = Up, 2 s hold = forget BLE keyboards. */
+    static btn_state_t up_st;
+    switch (btn_update(&up_st, gpio_get_level((gpio_num_t)BTN_LEFT_PIN) == 0,
+                       XTEINK_X4C_DEBOUNCE_SAMPLES, XTEINK_X4C_LONG_PRESS_TICKS)) {
+    case BTN_EV_LONG:
+        ESP_LOGI(TAG, "X4 Classic Up button: 2 s long press -- "
+                      "forgetting all keyboards (GPIO%d)", BTN_LEFT_PIN);
+        ble_keyboard_forget_all();
+        break;
+    case BTN_EV_SHORT:
+        inject_key(KB_KEY_UP);
+        break;
+    default:
+        break;
+    }
+
     static const btn_key_t kButtons[] = {
-        { BTN_LEFT_PIN,         KB_KEY_UP },
         { BTN_RIGHT_PIN,        KB_KEY_DOWN },
         { BTN_BOTTOM_LEFT_PIN,  KB_KEY_LEFT },
         { BTN_BOTTOM_RIGHT_PIN, KB_KEY_RIGHT },
         { BTN_CONFIRM_PIN,      KB_KEY_ENTER },
         { BTN_BACK_PIN,         KB_KEY_ESCAPE },
     };
-    static btn_state_t st[6];
-    btn_keys_poll(kButtons, st, 6, XTEINK_X4C_DEBOUNCE_SAMPLES);
+    static btn_state_t st[5];
+    btn_keys_poll(kButtons, st, 5, XTEINK_X4C_DEBOUNCE_SAMPLES);
 }
 
 static void xteink_x4_classic_btn_init(void)
@@ -4383,9 +4398,9 @@ extern "C" void app_main(void)
     crowpanel_menu_key_init();
     crowpanel_nav_init();
 #elif defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC)
-    /* Power button (GPIO3) = F1 on short press, forget all keyboards
-     * on 2 s long press. Six nav keys (Up/Down/Left/Right/Enter/Esc)
-     * drive the rest -- same buttons-only model as the CrowPanel. */
+    /* Power button (GPIO3) = F1 on short press, deep sleep on 2 s long press;
+     * Up (BTN_LEFT_PIN) = Up on short press, forget all keyboards on 2 s hold.
+     * Remaining nav keys (Down/Left/Right/Enter/Esc) drive the rest. */
     xteink_x4_classic_btn_init();
 #elif defined(CONFIG_DRAFTLING_MODEL_ONEPAGE_C61)
     /* Power = F1 / forget keyboards, side keys Up / Down, front keys
