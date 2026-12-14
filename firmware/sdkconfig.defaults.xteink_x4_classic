@@ -10,9 +10,9 @@ CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC=y
 # (BL-004 / US-014).
 CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions_xteink_x4_classic.csv"
 
-# Safe OEM 5 MHz EPD SPI clock by default; set to 20 to benchmark XType-speed
-# windowed SPI transfers on physical X4 v2 hardware (US-013).
-CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ=5
+# Benchmark XType-speed 20 MHz EPD SPI clock on X4 v2 hardware (US-029);
+# drop back to 5 if lower-panel fading appears during full-frame updates.
+CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ=20
 
 # "SD card via USB" (F1 menu): expose the on-board MicroSD as a USB
 # Mass Storage device over the ESP32-S3's native USB port. See

@@ -4,7 +4,81 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*No active sprint stories — `RD-008` graduated to `DONE` (`v0.6.0`).*
+### `US-031` — X4-Native Typography Scale & High-Contrast 1-Bit Font Sizing
+- **Initiative:** `RD-010` | **Target KR:** `OKR-01.2` | **Status:** `To Do`
+- **Narrative:** As a writer reading PocketScribe on the Xteink X4 v2's `4.26"` `800×480` (`~220 DPI`) E-Ink screen, I want Homescreen, Binder, Outliner, and `F1` Menu/Settings titles and metadata to use larger, bolder 1-bit-legible font sizes (`18–20 px` titles, `16 px` metadata) instead of the `14 px` `Montserrat 14` default, so that every screen is effortlessly readable at arm's length.
+- **Acceptance Criteria:**
+  - **Scenario 1: Larger, Higher-Contrast Typography Across Navigation & Menus**
+    - **Given** Homescreen, Binder, Outliner, or `F1` Menu/Settings renders on `800×480` or `480×800`
+    - **When** card titles, metadata, headers, and footers are laid out
+    - **Then** primary titles render at `18–20 px`, metadata/body at `16 px` (with no text clipping or overflow), and all host ASan/UBSan + WASM + ESP-IDF builds pass cleanly.
+
+### `US-032` — Crisp 1-Bit Iconography (Project, Folder, Scene, Sync, Battery, Keyboard)
+- **Initiative:** `RD-010` | **Target KR:** `OKR-01.2` | **Status:** `To Do`
+- **Narrative:** As a writer navigating my vaults on the X4 v2, I want crisp 1-bit icons for projects, open/closed folders, Markdown scenes, GitHub sync status, battery, and BLE keyboard state, so that the interface is visually inviting and scannable at a glance.
+- **Acceptance Criteria:**
+  - **Scenario 1: 1-Bit Icons Render Cleanly Without Anti-Aliasing Mud**
+    - **Given** Homescreen, Binder, Outliner, and header status indicators
+    - **When** project cards, folder/scene rows, sync badges, and hardware status render
+    - **Then** crisp 1-bit icons appear cleanly aligned beside labels with sharp pixel edges at `800×480` and `480×800`.
+
+### `US-033` — Generous Card Breathing Room & `F1` Menu/Settings Hierarchy
+- **Initiative:** `RD-010` | **Target KR:** `OKR-01.2` | **Status:** `To Do`
+- **Narrative:** As a writer using PocketScribe on physical glass, I want `56–64 px` Homescreen/Outliner cards and `30–34 px` Binder rows with balanced internal padding and clear visual hierarchy across `F1` Menu/Settings, so that cards don't feel cramped.
+- **Acceptance Criteria:**
+  - **Scenario 1: Updated Card & Row Geometry with Fast Selection Redraw**
+    - **Given** the updated card/row heights and pagination math
+    - **When** navigating `Up`/`Down` in Homescreen, Binder, and Outliner
+    - **Then** cards/rows paginate cleanly without clipping, `try_fast_selection_update()` continues to avoid full-screen black flashes, and `phase5_test` assertions are updated and passing.
+
+### `US-034` — Option A Editor Polish (Focus Mode `Ctrl+H`, Crisp Editor Font & Tighter Flush Loop)
+- **Initiative:** `RD-010` | **Target KR:** `OKR-01.2` | **Status:** `To Do`
+- **Narrative:** As a pocket writer drafting in Markdown, I want an XType-style distraction-free Focus Mode (`Ctrl+H` hiding top/bottom chrome), a crisper/larger default editor font option, and tighter keystroke-to-flush responsiveness—without touching `editor.cpp`—so that drafting feels as satisfying as XType while keeping Split-Pane Inspector and Word-Smith `.md` intact.
+- **Acceptance Criteria:**
+  - **Scenario 1: Distraction-Free Focus Mode & Tighter Flush Path with Zero `editor.cpp` Changes**
+    - **Given** an active Markdown document in `editor_ui.cpp`
+    - **When** the user toggles Focus Mode (`Ctrl+H`) or types continuously on BLE keyboard
+    - **Then** chrome bars hide/restore cleanly, typing updates flush promptly with crisp contrast, `firmware/components/editor/editor.cpp` remains completely untouched, and the Adversarial Subagent Audit returns `PASS`.
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-007`)
+
+### `US-027` — ESP-IDF Build (`xteink_x4_classic`) & `< 6.25 MB` OTA Slot Budget Verification
+- **Initiative:** `RD-007` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As a firmware engineer preparing PocketScribe for the Xteink X4 v2, I want `idf.py --preset xteink_x4_classic build` to compile cleanly and `idf.py --preset xteink_x4_classic size` to confirm `pocketscribe.bin` fits safely under the `6.25 MB` (`0x640000` = `6,553,600` bytes) `ota_0`/`ota_1` slot budget, so that PocketScribe can coexist with CrossPoint/CrossInk on 16 MB flash.
+- **Acceptance Criteria:**
+  - **Scenario 1: Clean ESP-IDF Build & Binary Size Under 6.25 MB**
+    - **Given** ESP-IDF v5.x/v6.x is installed and `firmware/sdkconfig.defaults.xteink_x4_classic` targets `esp32s3` with `partitions_xteink_x4_classic.csv`
+    - **When** `idf.py --preset xteink_x4_classic build` and `idf.py --preset xteink_x4_classic size` run inside `firmware/`
+    - **Then** the build succeeds with zero errors, `pocketscribe.bin` is strictly `< 6,553,600` bytes (`6.25 MB`), and `firmware/components/editor/editor.cpp` remains untouched.
+
+### `US-028` — Physical X4 v2 Flash & Bidirectional CrossPoint Dual-Boot Verification
+- **Initiative:** `RD-007` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As an Xteink X4 v2 owner running both PocketScribe and CrossPoint/CrossInk, I want to flash PocketScribe (`ota_0`) alongside CrossPoint (`ota_1`) per `docs/xteink-x4-v2-bringup.md` and switch back and forth via `F1 -> System & Storage -> Switch to <CrossPoint>`, so that dual-booting between writing and reading works without rollback loops or NVS corruption.
+- **Acceptance Criteria:**
+  - **Scenario 1: Bidirectional `otadata` Slot Switching Without Rollback Loops**
+    - **Given** a physical Xteink X4 v2 flashed with `bootloader.bin` (`0x0`), `partition-table.bin` (`0x8000`), PocketScribe (`0x10000` `ota_0`), and CrossPoint (`0x650000` `ota_1`) with blanked `otadata` (`0xE000..0xFFFF`)
+    - **When** the user triggers `F1 -> System & Storage -> Switch to <CrossPoint>` from PocketScribe and then switches back from CrossPoint to PocketScribe
+    - **Then** each reboot lands cleanly in the target firmware slot with zero ESP-IDF rollback loops and preserved shared NVS settings.
+
+### `US-029` — Physical Keystroke-to-Glass Latency Bench (`≤ 100 ms`) & SPI Clock Tuning
+- **Initiative:** `RD-007` | **Target KR:** `OKR-01.1` | **Status:** `Done`
+- **Narrative:** As a pocket writer on the Xteink X4 v2, I want physical keystroke-to-glass E-Ink latency bench-timed at `≤ 100 ms` across `CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ` (`5–20 MHz`) with `SSD1677`/`UC8179` Quick LUTs and zero background work on the keystroke path, so that typing feels instantaneous on real E-Ink glass.
+- **Acceptance Criteria:**
+  - **Scenario 1: Sub-100 ms Keystroke-to-Glass Latency & Clean Full-Frame Refresh**
+    - **Given** PocketScribe running on physical Xteink X4 v2 with a paired keyboard and Quick LUTs enabled
+    - **When** keystroke-to-glass latency is bench-measured at `5 MHz` and `20 MHz` (`CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ`)
+    - **Then** windowed typing updates achieve `≤ 100 ms` latency without lower-panel fading or ghosting artifacts, and `editor.cpp` remains completely untouched.
+
+### `US-030` — Physical X4 v2 Peripherals & Zero-Power Sleep Stats Burn-In
+- **Initiative:** `RD-007` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As a writer using PocketScribe daily on physical Xteink X4 v2 hardware, I want the CW2017 battery gauge, 1-bit SDMMC card, 7 active-low RTC buttons, BLE keyboard pairing, Wi-Fi GitHub sync, and the zero-power white-background Sleep Stats Screen verified on real silicon, so that the device is reliable for everyday drafting.
+- **Acceptance Criteria:**
+  - **Scenario 1: Peripherals & Sleep Stats Screen on Physical E-Ink Glass**
+    - **Given** PocketScribe booted on physical Xteink X4 v2 with a MicroSD card containing a Word-Smith project and `.pocketscribe/index.json`
+    - **When** the user navigates via the 7 RTC buttons, pairs a BLE keyboard, checks battery percentage (`CW2017` `0x63`), syncs over Wi-Fi, and enters deep sleep
+    - **Then** all peripherals operate reliably and `sleep_stats.cpp` renders a crisp white-background Sleep Stats Screen on physical E-Ink glass with accurate word/scene/battery metrics.
 
 ---
 

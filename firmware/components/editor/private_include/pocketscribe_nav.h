@@ -174,6 +174,7 @@ typedef void (*pocketscribe_open_project_cb_t)(const char *project_name,
 bool pocketscribe_modal_is_open(void);
 void pocketscribe_modal_set_has_active_editor(bool has_editor);
 void pocketscribe_modal_repaint(void);
+void pocketscribe_modal_set_status(const char *msg);
 
 void pocketscribe_modal_open_homescreen(const char *sd_root,
                                         const char *current_project,

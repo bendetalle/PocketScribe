@@ -720,14 +720,32 @@ static std::string uppercase_ascii(const std::string &s)
 
 static pocketscribe::NavController     s_nav;
 static lv_obj_t                       *s_overlay    = nullptr;
+static lv_obj_t                       *s_lbl_ftr    = nullptr;
 static pocketscribe_open_file_cb_t     s_on_file    = nullptr;
 static pocketscribe_open_project_cb_t  s_on_project = nullptr;
+
+struct NavRowBar {
+    size_t    idx;
+    lv_obj_t *bar;
+};
+static std::vector<NavRowBar>          s_row_bars;
+static pocketscribe::NavMode           s_rendered_mode   = pocketscribe::NavMode::Homescreen;
+static bool                            s_rendered_moving = false;
+static bool                            s_rendered_prompt = false;
+static size_t                          s_rendered_sel    = 0;
+static std::string                     s_rendered_footer;
+static std::string                     s_modal_status;
+static int                             s_rendered_w      = 800;
+static int                             s_rendered_h      = 480;
 
 static void paint_overlay(void);
 static void dispatch_nav_key(const pocketscribe::NavKey &k);
 
 static void destroy_overlay(void)
 {
+    s_row_bars.clear();
+    s_lbl_ftr = nullptr;
+    s_modal_status.clear();
     if (s_overlay) {
         lv_obj_delete(s_overlay);
         s_overlay = nullptr;
@@ -803,24 +821,80 @@ static lv_obj_t *make_1bit_box(lv_obj_t *parent, int x, int y, int w, int h)
     return obj;
 }
 
-static void add_left_selection_bar(lv_obj_t *card, int h)
+static void add_left_selection_bar(lv_obj_t *card, int h, size_t idx, bool selected)
 {
     lv_obj_t *bar = lv_obj_create(card);
     lv_obj_set_pos(bar, 0, 0);
-    lv_obj_set_size(bar, 5, h);
+    lv_obj_set_size(bar, 6, h);
     lv_obj_set_style_bg_color(bar, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(bar, 0, 0);
     lv_obj_set_style_radius(bar, 0, 0);
     lv_obj_remove_flag(bar, LV_OBJ_FLAG_SCROLLABLE);
     lv_obj_add_flag(bar, LV_OBJ_FLAG_IGNORE_LAYOUT);
+    if (!selected) {
+        lv_obj_add_flag(bar, LV_OBJ_FLAG_HIDDEN);
+    }
+    if (idx != SIZE_MAX) {
+        s_row_bars.push_back({idx, bar});
+    }
+}
+
+static bool nav_prompt_active(void)
+{
+    return s_nav.editing_synopsis() || s_nav.creating_project() ||
+           s_nav.creating_scene() || s_nav.creating_binder_file() ||
+           s_nav.creating_binder_folder();
+}
+
+static size_t current_nav_sel_idx(void)
+{
+    if (s_nav.mode() == pocketscribe::NavMode::Homescreen) {
+        return s_nav.home_new_row_selected()
+                   ? s_nav.homescreen().rows().size()
+                   : s_nav.homescreen().cursor();
+    }
+    if (s_nav.mode() == pocketscribe::NavMode::Binder) {
+        return s_nav.moving_binder_file()
+                   ? s_nav.move_cursor()
+                   : s_nav.binder().cursor();
+    }
+    return s_nav.outliner_new_row_selected()
+               ? s_nav.outliner().items().size()
+               : s_nav.outliner().cursor();
+}
+
+static bool try_fast_selection_update(void)
+{
+    if (!s_overlay || nav_prompt_active() || s_rendered_prompt) return false;
+    if (s_nav.mode() != s_rendered_mode) return false;
+    if (s_nav.moving_binder_file() != s_rendered_moving) return false;
+
+    size_t new_sel = current_nav_sel_idx();
+    lv_obj_t *old_bar = nullptr;
+    lv_obj_t *new_bar = nullptr;
+    for (const auto &rb : s_row_bars) {
+        if (rb.idx == s_rendered_sel) old_bar = rb.bar;
+        if (rb.idx == new_sel)        new_bar = rb.bar;
+    }
+    if (!new_bar) return false;
+
+    pocketscribe::NavScreenBuffer text_buf = s_nav.render(s_rendered_w, s_rendered_h);
+    if (text_buf.footer != s_rendered_footer) return false;
+
+    if (old_bar && old_bar != new_bar) {
+        lv_obj_add_flag(old_bar, LV_OBJ_FLAG_HIDDEN);
+    }
+    lv_obj_remove_flag(new_bar, LV_OBJ_FLAG_HIDDEN);
+    s_rendered_sel = new_sel;
+    return true;
 }
 
 static void add_h_rule(lv_obj_t *parent, int x, int y, int w)
 {
     lv_obj_t *line = lv_obj_create(parent);
     lv_obj_set_pos(line, x, y);
-    lv_obj_set_size(line, w, 1);
+    lv_obj_set_size(line, w, 2);
     lv_obj_set_style_bg_color(line, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(line, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(line, 0, 0);
@@ -884,8 +958,15 @@ static void paint_overlay(void)
     int w = disp ? lv_display_get_horizontal_resolution(disp) : 800;
     int h = disp ? lv_display_get_vertical_resolution(disp) : 480;
 
+    lv_obj_t *active_scr = lv_screen_active();
+    if (s_overlay && lv_obj_get_parent(s_overlay) != active_scr) {
+        lv_obj_delete(s_overlay);
+        s_overlay = nullptr;
+        s_row_bars.clear();
+        s_lbl_ftr = nullptr;
+    }
     if (!s_overlay) {
-        s_overlay = lv_obj_create(lv_screen_active());
+        s_overlay = lv_obj_create(active_scr);
         lv_obj_set_pos(s_overlay, 0, 0);
         lv_obj_set_style_bg_color(s_overlay, lv_color_white(), 0);
         lv_obj_set_style_bg_opa(s_overlay, LV_OPA_COVER, 0);
@@ -896,6 +977,8 @@ static void paint_overlay(void)
     }
     lv_obj_set_size(s_overlay, w, h);
     lv_obj_clean(s_overlay);
+    s_row_bars.clear();
+    s_lbl_ftr = nullptr;
 
 #if defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC) || defined(CONFIG_DRAFTLING_MODEL_WEB)
     const int rail_w = 28;
@@ -914,7 +997,7 @@ static void paint_overlay(void)
 
     /* ---- Top Breadcrumb Header ---- */
     lv_obj_t *hdr = make_1bit_box(s_overlay, 0, 0, content_w, header_h);
-    add_h_rule(s_overlay, 0, header_h - 1, content_w);
+    add_h_rule(s_overlay, 0, header_h - 2, content_w);
 
     std::string left_crumb;
     std::string right_cue;
@@ -972,10 +1055,10 @@ static void paint_overlay(void)
     if (s_nav.editing_synopsis() || s_nav.creating_project() || s_nav.creating_scene() ||
         s_nav.creating_binder_file() || s_nav.creating_binder_folder()) {
         lv_obj_t *box = make_1bit_box(body, 0, 8, inner_w, 84);
-        lv_obj_set_style_border_width(box, 1, 0);
+        lv_obj_set_style_border_width(box, 2, 0);
         lv_obj_set_style_border_color(box, lv_color_black(), 0);
         lv_obj_set_style_pad_all(box, 10, 0);
-        add_left_selection_bar(box, 84);
+        add_left_selection_bar(box, 84, SIZE_MAX, true);
 
         const char *title = s_nav.editing_synopsis()
                                 ? "Edit Scene Synopsis:"
@@ -1017,12 +1100,12 @@ static void paint_overlay(void)
             lv_obj_t *card = make_1bit_box(body, 0, y, inner_w, card_h);
             lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
             lv_obj_add_event_cb(card, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-            lv_obj_set_style_border_width(card, 1, 0);
+            lv_obj_set_style_border_width(card, 2, 0);
             lv_obj_set_style_border_color(card, lv_color_black(), 0);
             lv_border_side_t sides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
             if (i == start) sides = (lv_border_side_t)(sides | LV_BORDER_SIDE_TOP);
             lv_obj_set_style_border_side(card, sides, 0);
-            if (sel) add_left_selection_bar(card, card_h);
+            add_left_selection_bar(card, card_h, i, sel);
 
             lv_obj_t *l1 = lv_label_create(card);
             lv_label_set_text(l1, r.label.c_str());
@@ -1041,12 +1124,12 @@ static void paint_overlay(void)
             char meta[96];
             if (!r.last_file.empty() && !compact) {
                 snprintf(meta, sizeof(meta), "%u docs  |  %s words  |  Last: %s",
-                         r.doc_count,
+                         (unsigned)r.doc_count,
                          pocketscribe::format_num_commas(r.total_words).c_str(),
                          r.last_file.c_str());
             } else {
                 snprintf(meta, sizeof(meta), "%u docs  |  %s words",
-                         r.doc_count,
+                         (unsigned)r.doc_count,
                          pocketscribe::format_num_commas(r.total_words).c_str());
             }
             lv_obj_t *l2 = lv_label_create(card);
@@ -1064,12 +1147,12 @@ static void paint_overlay(void)
         lv_obj_t *new_row = make_1bit_box(body, 0, y, inner_w, action_h);
         lv_obj_add_flag(new_row, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(new_row, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)rows.size());
-        lv_obj_set_style_border_width(new_row, 1, 0);
+        lv_obj_set_style_border_width(new_row, 2, 0);
         lv_obj_set_style_border_color(new_row, lv_color_black(), 0);
         lv_border_side_t nsides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
         if (start == end) nsides = (lv_border_side_t)(nsides | LV_BORDER_SIDE_TOP);
         lv_obj_set_style_border_side(new_row, nsides, 0);
-        if (new_sel) add_left_selection_bar(new_row, action_h);
+        add_left_selection_bar(new_row, action_h, rows.size(), new_sel);
 
         lv_obj_t *nl = lv_label_create(new_row);
         lv_label_set_text(nl, "+ New project");
@@ -1096,12 +1179,12 @@ static void paint_overlay(void)
             lv_obj_t *row_obj = make_1bit_box(body, 0, y, inner_w, row_h);
             lv_obj_add_flag(row_obj, LV_OBJ_FLAG_CLICKABLE);
             lv_obj_add_event_cb(row_obj, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-            lv_obj_set_style_border_width(row_obj, 1, 0);
+            lv_obj_set_style_border_width(row_obj, 2, 0);
             lv_obj_set_style_border_color(row_obj, lv_color_black(), 0);
             lv_border_side_t sides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
             if (i == start) sides = (lv_border_side_t)(sides | LV_BORDER_SIDE_TOP);
             lv_obj_set_style_border_side(row_obj, sides, 0);
-            if (sel) add_left_selection_bar(row_obj, row_h);
+            add_left_selection_bar(row_obj, row_h, i, sel);
 
             std::string lbl_txt = targets[i].empty()
                                       ? "(Project Root)"
@@ -1137,7 +1220,7 @@ static void paint_overlay(void)
                 lv_obj_t *row_obj = make_1bit_box(body, 0, y, inner_w, row_h);
                 lv_obj_add_flag(row_obj, LV_OBJ_FLAG_CLICKABLE);
                 lv_obj_add_event_cb(row_obj, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-                if (sel) add_left_selection_bar(row_obj, row_h);
+                add_left_selection_bar(row_obj, row_h, i, sel);
 
                 int indent_px = 10 + r.depth * 14;
                 std::string left_txt;
@@ -1186,12 +1269,12 @@ static void paint_overlay(void)
             lv_obj_t *card = make_1bit_box(body, 0, y, inner_w, card_h);
             lv_obj_add_flag(card, LV_OBJ_FLAG_CLICKABLE);
             lv_obj_add_event_cb(card, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)i);
-            lv_obj_set_style_border_width(card, 1, 0);
+            lv_obj_set_style_border_width(card, 2, 0);
             lv_obj_set_style_border_color(card, lv_color_black(), 0);
             lv_border_side_t sides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
             if (i == start) sides = (lv_border_side_t)(sides | LV_BORDER_SIDE_TOP);
             lv_obj_set_style_border_side(card, sides, 0);
-            if (sel) add_left_selection_bar(card, card_h);
+            add_left_selection_bar(card, card_h, i, sel);
 
             std::string right_meta;
             if (!it.flag.empty()) {
@@ -1234,12 +1317,12 @@ static void paint_overlay(void)
         lv_obj_t *new_row = make_1bit_box(body, 0, y, inner_w, action_h);
         lv_obj_add_flag(new_row, LV_OBJ_FLAG_CLICKABLE);
         lv_obj_add_event_cb(new_row, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)items.size());
-        lv_obj_set_style_border_width(new_row, 1, 0);
+        lv_obj_set_style_border_width(new_row, 2, 0);
         lv_obj_set_style_border_color(new_row, lv_color_black(), 0);
         lv_border_side_t nsides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
         if (start == end) nsides = (lv_border_side_t)(nsides | LV_BORDER_SIDE_TOP);
         lv_obj_set_style_border_side(new_row, nsides, 0);
-        if (new_sel) add_left_selection_bar(new_row, action_h);
+        add_left_selection_bar(new_row, action_h, items.size(), new_sel);
 
         lv_obj_t *nl = lv_label_create(new_row);
         lv_label_set_text(nl, "+ New scene");
@@ -1252,12 +1335,20 @@ static void paint_overlay(void)
     add_h_rule(s_overlay, 0, h - footer_h, content_w);
 
     pocketscribe::NavScreenBuffer text_buf = s_nav.render(content_w, h);
-    lv_obj_t *lbl_ftr = lv_label_create(ftr);
-    lv_label_set_text(lbl_ftr, text_buf.footer.c_str());
-    lv_label_set_long_mode(lbl_ftr, LV_LABEL_LONG_CLIP);
-    lv_obj_set_width(lbl_ftr, content_w - 20);
-    lv_obj_set_style_text_color(lbl_ftr, lv_color_black(), 0);
-    lv_obj_align(lbl_ftr, LV_ALIGN_LEFT_MID, 10, 0);
+    s_lbl_ftr = lv_label_create(ftr);
+    lv_label_set_text(s_lbl_ftr, s_modal_status.empty() ? text_buf.footer.c_str() : s_modal_status.c_str());
+    lv_label_set_long_mode(s_lbl_ftr, LV_LABEL_LONG_CLIP);
+    lv_obj_set_width(s_lbl_ftr, content_w - 20);
+    lv_obj_set_style_text_color(s_lbl_ftr, lv_color_black(), 0);
+    lv_obj_align(s_lbl_ftr, LV_ALIGN_LEFT_MID, 10, 0);
+
+    s_rendered_mode   = s_nav.mode();
+    s_rendered_moving = s_nav.moving_binder_file();
+    s_rendered_prompt = nav_prompt_active();
+    s_rendered_sel    = current_nav_sel_idx();
+    s_rendered_footer = text_buf.footer;
+    s_rendered_w      = content_w;
+    s_rendered_h      = h;
 
     lv_obj_move_foreground(s_overlay);
 }
@@ -1317,6 +1408,10 @@ static void dispatch_nav_key(const pocketscribe::NavKey &k)
 
     switch (res.action) {
     case pocketscribe::NavAction::Redraw:
+        if ((k.code == pocketscribe::NavKeyCode::Up || k.code == pocketscribe::NavKeyCode::Down) &&
+            try_fast_selection_update()) {
+            break;
+        }
         paint_overlay();
         break;
     case pocketscribe::NavAction::Close:
@@ -1353,6 +1448,16 @@ extern "C" void pocketscribe_modal_repaint(void)
 {
     if (s_nav.is_open()) {
         paint_overlay();
+    }
+}
+
+extern "C" void pocketscribe_modal_set_status(const char *msg)
+{
+    s_modal_status = (msg && msg[0]) ? msg : "";
+    if (s_nav.is_open() && s_overlay && s_lbl_ftr) {
+        lv_label_set_text(s_lbl_ftr,
+                          s_modal_status.empty() ? s_rendered_footer.c_str()
+                                                 : s_modal_status.c_str());
     }
 }
 

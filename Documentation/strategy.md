@@ -22,7 +22,7 @@ A pocket-sized, distraction-free E-Ink writerdeck on the **Xteink X4 v2** with *
 
 | Key Result | Verb | Metric | Baseline | Target | Current | Score | Paired Quality Guardrail | Linked Initiative |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
-| **OKR-01.1** | Achieve | keystroke-to-glass E-Ink typing latency | Unmeasured Draftling baseline | ≤ 100 ms (XType parity) | X4 v2 pin map verified, Quick LUTs default-on, configurable 5–20 MHz SPI clock (`v0.4.0`); awaiting physical X4 v2 bench timing | 0.50 | Zero background work (word counts, SD writes, frontmatter parsing) on the keystroke path | `RD-004` |
+| **OKR-01.1** | Achieve | keystroke-to-glass E-Ink typing latency | Unmeasured Draftling baseline | ≤ 100 ms (XType parity) | `RD-007` (`v0.7.0`) shipped: physical X4 v2 (`UC8279`) verified at `20 MHz` SPI with dirty-box `0x90` + `600 ms` `Settle` pass | 1.00 | Zero background work (word counts, SD writes, frontmatter parsing) on the keystroke path | `RD-004`, `RD-007` |
 | **OKR-01.2** | Deliver | keyboard-driven Binder, Outliner, and 2-pane Reference workflow | 0 views | 100% core views verified | Phases 2, 3 & 5 (`RD-002`, `RD-003`, `RD-005`) delivered (`v0.5.9`, 9 ASan/UBSan suites + LVGL 9.6 WASM passing) | 1.00 | 0 ms added typing latency when secondary pane is open | `RD-002`, `RD-003`, `RD-005` |
 
 ### `OKR-02` (Bet 2 — Committed)
@@ -37,4 +37,4 @@ A pocket-sized, distraction-free E-Ink writerdeck on the **Xteink X4 v2** with *
 
 | Key Result | Verb | Metric | Baseline | Target | Current | Score | Paired Quality Guardrail | Linked Initiative |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
-| **OKR-03.1** | Deliver | reliable dual-boot slot switching alongside CrossPoint/CrossInk and deep-sleep stats screen | 0% | 100% verified on X4 v2 hardware | `v0.4.0` shipped (`BL-004` resolved, `dual_boot.cpp` + `sleep_stats.cpp`, 8 ASan/UBSan suites + LVGL 9.6 WASM + audit `PASS`); awaiting physical X4 v2 flash burn-in | 0.75 | Firmware binary stays safely under the 6.25 MB `ota_1` slot budget with zero rollback loops | `RD-004` |
+| **OKR-03.1** | Deliver | reliable dual-boot slot switching alongside CrossPoint/CrossInk and deep-sleep stats screen | 0% | 100% verified on X4 v2 hardware | `v0.7.0` (`RD-007`) shipped: `pocketscribe.bin` (`0x3347c0` / 49% free in `6.25 MB` slot), bidirectional `CrossPoint` dual-boot, `CW2017`, `SDMMC`, `7` buttons, `BLE`, Wi-Fi GitHub sync, and `Sleep Stats` verified on physical X4 v2 | 1.00 | Firmware binary stays safely under the 6.25 MB `ota_1` slot budget with zero rollback loops | `RD-004`, `RD-007` |

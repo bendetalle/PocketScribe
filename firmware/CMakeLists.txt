@@ -16,7 +16,7 @@ include($ENV{IDF_PATH}/tools/cmake/project.cmake)
 # tagged release.
 set(PROJECT_VER "0.1.0")
 
-project(draftling)
+project(pocketscribe)
 
 # Draftling requires PSRAM on every supported board. The editor gap
 # buffer (sized dynamically at editor_init() from the free PSRAM, see

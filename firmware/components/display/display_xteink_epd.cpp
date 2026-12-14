@@ -52,6 +52,7 @@
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
+#include <lvgl.h>
 
 #include "display.h"
 #include "bl_ledc.h"
@@ -173,6 +174,14 @@ static bool      s_quick = false;
 static int       s_partial_count = 0;
 static xteink_ctrl_t s_ctrl = XTEINK_CTRL_SSD1677;
 static bool       s_uc81xx_screen_on = false;
+static bool       s_uc8279_settle_pending = false;
+static uint32_t   s_uc8279_last_ms = 0;
+static lv_timer_t *s_uc8279_timer = NULL;
+
+static uint32_t uc8279_now_ms(void)
+{
+    return (uint32_t)(esp_timer_get_time() / 1000);
+}
 
 static int s_clip_x0 = -1, s_clip_y0 = -1, s_clip_x1 = -1, s_clip_y1 = -1;
 
@@ -216,8 +225,10 @@ static void epd_wait_busy_active_high(void)
 static void epd_wait_busy_uc_idle_high(void)
 {
     vTaskDelay(pdMS_TO_TICKS(1));
+    int64_t start = esp_timer_get_time();
     while (gpio_get_level((gpio_num_t)EPD_BUSY_PIN) == 0) {
         vTaskDelay(pdMS_TO_TICKS(1));
+        if (esp_timer_get_time() - start > 10 * 1000 * 1000) break;
     }
 }
 
@@ -676,10 +687,64 @@ static void uc8279_display_full(const uint8_t *fb)
     epd_wait_busy_uc_idle_high();
 
     uc8279_stream_plane(0x10, fb); /* sync OLD <- just-shown frame */
+    s_uc8279_settle_pending = false;
+    s_uc8279_last_ms = uc8279_now_ms();
 }
 
-static void uc8279_display_fast(const uint8_t *fb)
+static void uc8279_settle_pass(void)
 {
+    if (!s_initialized || !s_fb || s_ctrl != XTEINK_CTRL_UC8279) return;
+    uc8279_stream_plane(0x13, s_fb);
+    epd_cmd(0x10); epd_data(s_white_scratch, UC81XX_SCRATCH_BYTES);
+
+    epd_cmd(0x50); epd_data1(0xD7);
+    epd_cmd(0xE0); epd_data1(0x02);
+    epd_cmd(0xE5); epd_data1(0x5A);
+    epd_cmd(0x03); epd_data1(0x20);
+    epd_cmd(0xE1); epd_data1(0x02);
+
+    uc8279_power_on_if_needed();
+
+    const int x_end = PANEL_WIDTH - 1;
+    const int y_start = UC8279_GATE_OFFSET;
+    const int y_end = UC8279_GATE_OFFSET + PANEL_HEIGHT - 1;
+    epd_cmd(0x91); /* PARTIAL_IN */
+    epd_cmd(0x90);
+    epd_data1(0x00); epd_data1(0x00);
+    epd_data1((uint8_t)((x_end >> 8) & 0xFF)); epd_data1((uint8_t)(x_end & 0xFF));
+    epd_data1((uint8_t)((y_start >> 8) & 0xFF)); epd_data1((uint8_t)(y_start & 0xFF));
+    epd_data1((uint8_t)((y_end >> 8) & 0xFF)); epd_data1((uint8_t)(y_end & 0xFF));
+    epd_data1(0x01);
+
+    epd_cmd(0x00); epd_data1(0x17); epd_data1(0x4D);
+    epd_cmd(0x12); /* DISPLAY_REFRESH */
+    epd_wait_busy_uc_idle_high();
+    epd_cmd(0x92); /* PARTIAL_OUT */
+
+    uc8279_stream_plane(0x10, s_fb);
+}
+
+static void uc8279_timer_cb(lv_timer_t *t)
+{
+    (void)t;
+    if (!s_initialized || s_ctrl != XTEINK_CTRL_UC8279) return;
+    const uint32_t since = uc8279_now_ms() - s_uc8279_last_ms;
+    if (s_uc8279_settle_pending && since >= 600) {
+        s_uc8279_settle_pending = false;
+        uc8279_settle_pass();
+        s_uc8279_last_ms = uc8279_now_ms();
+    } else if (s_uc81xx_screen_on && since >= 1500) {
+        epd_cmd(0x02); /* POWER_OFF */
+        epd_wait_busy_uc_idle_high();
+        s_uc81xx_screen_on = false;
+    }
+}
+
+static void uc8279_display_fast(const uint8_t *fb, int x0, int y0, int x1, int y1)
+{
+    if (!s_uc8279_timer) {
+        s_uc8279_timer = lv_timer_create(uc8279_timer_cb, 50, NULL);
+    }
     uc8279_stream_plane(0x13, fb); /* NEW = fb; OLD already holds the previous frame */
 
     epd_cmd(0x50); epd_data1(0xD7);                  /* VCOM_DATA_INTERVAL, fast */
@@ -690,15 +755,17 @@ static void uc8279_display_fast(const uint8_t *fb)
 
     uc8279_power_on_if_needed();
 
-    const int x_end = PANEL_WIDTH - 1;
-    const int y_start = UC8279_GATE_OFFSET;
-    const int y_end = UC8279_GATE_OFFSET + PANEL_HEIGHT - 1;
+    int wx0 = std::max(0, x0) & ~7;
+    int wx1 = std::min(PANEL_WIDTH - 1, std::max(wx0 + 7, x1 | 7));
+    int wy0 = UC8279_GATE_OFFSET + std::max(0, y0);
+    int wy1 = UC8279_GATE_OFFSET + std::min(PANEL_HEIGHT - 1, std::max(y0, y1));
+
     epd_cmd(0x91); /* PARTIAL_IN */
-    epd_cmd(0x90); /* PARTIAL_WINDOW: full visible window, gate-offset addressed */
-    epd_data1(0x00); epd_data1(0x00);
-    epd_data1((uint8_t)((x_end >> 8) & 0xFF)); epd_data1((uint8_t)(x_end & 0xFF));
-    epd_data1((uint8_t)((y_start >> 8) & 0xFF)); epd_data1((uint8_t)(y_start & 0xFF));
-    epd_data1((uint8_t)((y_end >> 8) & 0xFF)); epd_data1((uint8_t)(y_end & 0xFF));
+    epd_cmd(0x90); /* PARTIAL_WINDOW: dirty bounding box, gate-offset addressed */
+    epd_data1((uint8_t)((wx0 >> 8) & 0xFF)); epd_data1((uint8_t)(wx0 & 0xFF));
+    epd_data1((uint8_t)((wx1 >> 8) & 0xFF)); epd_data1((uint8_t)(wx1 & 0xFF));
+    epd_data1((uint8_t)((wy0 >> 8) & 0xFF)); epd_data1((uint8_t)(wy0 & 0xFF));
+    epd_data1((uint8_t)((wy1 >> 8) & 0xFF)); epd_data1((uint8_t)(wy1 & 0xFF));
     epd_data1(0x01);
 
     epd_cmd(0x00); epd_data1(0x17); epd_data1(0x4D); /* PSR rewrite after PON + window */
@@ -707,6 +774,8 @@ static void uc8279_display_fast(const uint8_t *fb)
     epd_cmd(0x92); /* PARTIAL_OUT */
 
     uc8279_stream_plane(0x10, fb); /* sync OLD <- just-shown frame */
+    s_uc8279_settle_pending = true;
+    s_uc8279_last_ms = uc8279_now_ms();
 }
 
 static void uc8279_deep_sleep(void)
@@ -739,12 +808,12 @@ static void ctrl_display_full(const uint8_t *fb)
     }
 }
 
-static void ctrl_display_fast(const uint8_t *fb)
+static void ctrl_display_fast(const uint8_t *fb, int x0, int y0, int x1, int y1)
 {
     switch (s_ctrl) {
     case XTEINK_CTRL_SSD1677: ssd1677_display_fast(fb); break;
     case XTEINK_CTRL_UC8179:  uc8179_display_fast(fb);  break;
-    case XTEINK_CTRL_UC8279:  uc8279_display_fast(fb);  break;
+    case XTEINK_CTRL_UC8279:  uc8279_display_fast(fb, x0, y0, x1, y1);  break;
     }
 }
 
@@ -1044,7 +1113,7 @@ extern "C" void display_flush(void)
         s_partial_count = 0;
         s_needs_initial_full = false;
     } else {
-        ctrl_display_fast(s_fb);
+        ctrl_display_fast(s_fb, x0, y0, x1, y1);
         s_partial_count++;
     }
 
@@ -1093,6 +1162,12 @@ extern "C" void display_deep_sleep_prepare(void)
 #endif
 
     if (s_initialized) {
+        s_initialized = false;
+        s_uc8279_settle_pending = false;
+        if (s_uc8279_timer) {
+            lv_timer_delete(s_uc8279_timer);
+            s_uc8279_timer = NULL;
+        }
         bool asleep = false;
 #if defined(CONFIG_DRAFTLING_EPD_SSD1677_QUICK)
         if (s_quick) asleep = epd_quick_prepare_sleep();
