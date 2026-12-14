@@ -4,6 +4,16 @@
 
 ---
 
+## `v0.9.1` — Minimalist `48×36` Motif & `PocketScribe` Wordmark Across Boot & Sleep (`RD-009`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(Phase 8 polish: simplified 48x36 portable-typewriter motif shared with Sleep Stats + PocketScribe wordmark)*
+- **Initiative:** `RD-009` (`OKR-01.2`)
+- **Stories:** `US-035`, `US-036`, `US-037`
+- **Highlights:**
+  - Simplified `ps_emblem_boot` to an ultra-minimalist `48×36` 1-bit portable-typewriter pictogram (`ps_motif_data.h` / `ps_icons.c`: clean paper sheet, platen bar, 4 key dashes, spacebar, and carry handle).
+  - Added the shared `48×36` motif to `sleep_stats_render()` (`sleep_stats.cpp`) centered above the wordmark, and updated the Sleep Stats header from `"POCKETSCRIBE"` to `"PocketScribe"`.
+  - Bumped `PROJECT_VER` to `0.9.1` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, 9/9 host ASan/UBSan suites passing (`phase4_test`: `151` checks, `phase5_test`: `123` checks), LVGL 9.6 WASM (`Version 0.9.1, build id f2809cef3599`), ESP-IDF `xteink_x4_classic` (`0x335450` bytes, `49%` free), and Context-Free Adversarial Subagent Audit (`PASS`).
+
 ## `v0.9.0` — Custom PocketScribe Boot Loading Screen & Brand Identity (`RD-009`)
 - **Date:** 2026-12-14
 - **Commit:** `HEAD` *(Phase 8 custom 1-bit boot emblem, PocketScribe wordmark & cold-boot splash release)*
