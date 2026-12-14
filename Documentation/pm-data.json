@@ -97,6 +97,20 @@
       "commit": "HEAD",
       "date": "2026-12-14",
       "initiativeId": "RD-009",
+      "notes": "Removed 28px right-hand vertical touch rail from Homescreen/Binder/Outliner (pocketscribe_nav.cpp) and F1 Menu/Settings/Help (editor_ui.cpp) while keeping physical X4 buttons active; fixed ESP-IDF FATFS rename() overwrite in atomic file writers (project_config.cpp, ws_structure.cpp, outliner_ui.cpp, inspector_ui.cpp) so Homescreen sync toggle (S/Space), ws-structure.md, and scene metadata persist on MicroSD; applied Rolodex styling (no horizontal lines on unselected rows, 2px box + 6px accent bar on selected row) to F1 Menu & Settings. Verified zero editor.cpp changes, 9/9 ASan/UBSan suites, LVGL 9.6 WASM (v0.9.5, 575447da5091), ESP-IDF xteink_x4_classic (0x3433d0 bytes, 48% free) flashed to X4 v2 ota_0, and Adversarial Audit PASS.",
+      "storyIds": [
+        "US-035",
+        "US-036",
+        "US-037"
+      ],
+      "title": "Full-Width UI, FATFS Atomic Overwrite Fix & Rolodex Settings",
+      "version": "v0.9.5"
+    },
+    {
+      "backlogIds": [],
+      "commit": "HEAD",
+      "date": "2026-12-14",
+      "initiativeId": "RD-009",
       "notes": "Switched Homescreen/Binder/Move/Outliner to page-chunked pagination (zero-flash within page, full refresh only on page flip); scaled shared 1-bit motif to 96x72 and Montserrat wordmark to 392x47 across Boot and Sleep Stats; replaced kFont5x7 in sleep_stats.cpp with 1-bit Montserrat 16/22/32 (ps_sleep_font.h); added immediate outliner_.flush() on Outliner U/D and Ctrl+Up/Down. Verified zero editor.cpp changes, 9/9 ASan/UBSan suites, LVGL 9.6 WASM (v0.9.4, 2e2d5e5570e4), ESP-IDF xteink_x4_classic (0x3438c0 bytes, 48% free) flashed to X4 v2 ota_0, and Adversarial Audit PASS.",
       "storyIds": [
         "US-035",

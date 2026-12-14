@@ -408,9 +408,16 @@ bool OutlinerModel::set_selected_synopsis(const std::string &new_synopsis)
     bool ok = out.empty() || fwrite(out.data(), 1, out.size(), wf) == out.size();
     if (ok && fflush(wf) != 0) ok = false;
     if (fclose(wf) != 0) ok = false;
-    if (!ok || rename(tmp.c_str(), abs_path.c_str()) != 0) {
+    if (!ok) {
         remove(tmp.c_str());
         return false;
+    }
+    if (rename(tmp.c_str(), abs_path.c_str()) != 0) {
+        remove(abs_path.c_str());
+        if (rename(tmp.c_str(), abs_path.c_str()) != 0) {
+            remove(tmp.c_str());
+            return false;
+        }
     }
 
     item.synopsis = new_synopsis;

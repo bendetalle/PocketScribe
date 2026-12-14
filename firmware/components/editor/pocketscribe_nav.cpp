@@ -769,14 +769,6 @@ static void destroy_overlay(void)
     display_request_full_refresh();
 }
 
-static void on_rail_btn_click(lv_event_t *e)
-{
-    intptr_t code = (intptr_t)lv_event_get_user_data(e);
-    pocketscribe::NavKey k;
-    k.code = (pocketscribe::NavKeyCode)code;
-    dispatch_nav_key(k);
-}
-
 static void on_card_click(lv_event_t *e)
 {
     intptr_t idx = (intptr_t)lv_event_get_user_data(e);
@@ -960,43 +952,6 @@ static std::string battery_badge_str(void)
     return "";
 }
 
-static void paint_x4_rail(lv_obj_t *parent, int x, int h)
-{
-    const int rail_w = 28;
-    lv_obj_t *rail = make_1bit_box(parent, x, 0, rail_w, h);
-    lv_obj_set_style_border_width(rail, 1, 0);
-    lv_obj_set_style_border_color(rail, lv_color_black(), 0);
-    lv_obj_set_style_border_side(rail, LV_BORDER_SIDE_LEFT, 0);
-
-    struct RailBtn {
-        const char *sym;
-        pocketscribe::NavKeyCode code;
-    };
-    static const RailBtn btns[4] = {
-        { LV_SYMBOL_UP,   pocketscribe::NavKeyCode::Up },
-        { LV_SYMBOL_DOWN, pocketscribe::NavKeyCode::Down },
-        { LV_SYMBOL_OK,   pocketscribe::NavKeyCode::Enter },
-        { LV_SYMBOL_LEFT, pocketscribe::NavKeyCode::Escape },
-    };
-
-    int cell_h = h / 4;
-    for (int i = 0; i < 4; i++) {
-        lv_obj_t *btn = make_1bit_box(rail, 1, i * cell_h, rail_w - 1, cell_h);
-        lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(btn, on_rail_btn_click, LV_EVENT_CLICKED,
-                            (void *)(intptr_t)btns[i].code);
-        if (i > 0) {
-            lv_obj_set_style_border_width(btn, 1, 0);
-            lv_obj_set_style_border_color(btn, lv_color_black(), 0);
-            lv_obj_set_style_border_side(btn, LV_BORDER_SIDE_TOP, 0);
-        }
-        lv_obj_t *lbl = lv_label_create(btn);
-        lv_label_set_text(lbl, btns[i].sym);
-        lv_obj_set_style_text_color(lbl, lv_color_black(), 0);
-        lv_obj_center(lbl);
-    }
-}
-
 static void paint_overlay(void)
 {
     lv_display_t *disp = lv_display_get_default();
@@ -1025,22 +980,13 @@ static void paint_overlay(void)
     s_row_bars.clear();
     s_lbl_ftr = nullptr;
 
-#if defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC) || defined(CONFIG_DRAFTLING_MODEL_WEB)
-    const int rail_w = 28;
-#else
-    const int rail_w = 0;
-#endif
-    const int content_w = w - rail_w;
+    const int content_w = w;
     const int header_h = 40;
     const int footer_h = 34;
     const int body_h   = std::max(40, h - header_h - footer_h);
     const bool compact = (content_w < 540);
     const lv_font_t *title_font = ps_title_font();
     const lv_font_t *meta_font  = ps_meta_font();
-
-    if (rail_w > 0) {
-        paint_x4_rail(s_overlay, content_w, h);
-    }
 
     /* ---- Top Breadcrumb Header ---- */
     lv_obj_t *hdr = make_1bit_box(s_overlay, 0, 0, content_w, header_h);

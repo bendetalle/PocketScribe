@@ -116,8 +116,11 @@ static bool write_file_atomic(const std::string &path, const std::string &conten
         return false;
     }
     if (rename(tmp.c_str(), path.c_str()) != 0) {
-        remove(tmp.c_str());
-        return false;
+        remove(path.c_str());
+        if (rename(tmp.c_str(), path.c_str()) != 0) {
+            remove(tmp.c_str());
+            return false;
+        }
     }
     return true;
 }

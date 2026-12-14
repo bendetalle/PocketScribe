@@ -6532,17 +6532,20 @@ static void list_row_set_scroll(lv_obj_t *list, lv_obj_t *btn, bool scroll)
  * styling to every other item.  Used after a full list rebuild. */
 static void ps_set_card_row_selected(lv_obj_t *row, bool selected)
 {
+    lv_obj_set_style_border_color(row, lv_color_black(), 0);
+    lv_obj_set_style_border_side(row, LV_BORDER_SIDE_FULL, 0);
+    lv_obj_set_style_border_width(row, selected ? 2 : 0, 0);
     lv_obj_t *bar = (lv_obj_t *)lv_obj_get_user_data(row);
     if (!bar) {
         bar = lv_obj_create(row);
-        lv_obj_set_size(bar, 6, 44);
+        lv_obj_set_size(bar, 6, 48);
         lv_obj_set_style_bg_color(bar, lv_color_black(), 0);
         lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(bar, 0, 0);
         lv_obj_set_style_radius(bar, 0, 0);
         lv_obj_remove_flag(bar, LV_OBJ_FLAG_SCROLLABLE);
         lv_obj_add_flag(bar, LV_OBJ_FLAG_IGNORE_LAYOUT);
-        lv_obj_align(bar, LV_ALIGN_LEFT_MID, -14, 0);
+        lv_obj_align(bar, LV_ALIGN_LEFT_MID, -18, 0);
         lv_obj_set_user_data(row, bar);
     }
     if (selected) lv_obj_remove_flag(bar, LV_OBJ_FLAG_HIDDEN);
@@ -6560,16 +6563,11 @@ static void apply_list_selection_styles(lv_obj_t *list, int sel)
             lv_obj_set_style_bg_color(child, lv_color_white(), 0);
             lv_obj_set_style_bg_opa(child, LV_OPA_COVER, 0);
             lv_obj_set_style_text_color(child, lv_color_black(), 0);
-            lv_obj_set_style_border_width(child, 2, 0);
-            lv_obj_set_style_border_color(child, lv_color_black(), 0);
-            lv_border_side_t sides = (lv_border_side_t)(LV_BORDER_SIDE_BOTTOM | LV_BORDER_SIDE_LEFT | LV_BORDER_SIDE_RIGHT);
-            if (i == 0) sides = (lv_border_side_t)(sides | LV_BORDER_SIDE_TOP);
-            lv_obj_set_style_border_side(child, sides, 0);
             lv_obj_set_style_radius(child, 0, 0);
-            lv_obj_set_style_pad_left(child, 14, 0);
-            lv_obj_set_style_pad_right(child, 10, 0);
-            lv_obj_set_style_pad_top(child, 10, 0);
-            lv_obj_set_style_pad_bottom(child, 10, 0);
+            lv_obj_set_style_pad_left(child, 18, 0);
+            lv_obj_set_style_pad_right(child, 12, 0);
+            lv_obj_set_style_pad_top(child, 12, 0);
+            lv_obj_set_style_pad_bottom(child, 12, 0);
             ps_set_card_row_selected(child, (int)i == sel);
         } else if ((int)i == sel) {
             lv_obj_set_style_bg_color(child, theme_fg(), 0);
@@ -18046,72 +18044,14 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
  * / theme_bg() reflect the desired palette, and any previously-built
  * screens / overlays / timers have been deleted with their pointers
  * NULLed. */
-static void ps_menu_rail_click_cb(lv_event_t *e)
-{
-    intptr_t kc = (intptr_t)lv_event_get_user_data(e);
-    if (!s_key_queue) return;
-    kb_event_t ev = {};
-    ev.keycode = (uint8_t)kc;
-    ev.pressed = true;
-    xQueueSend(s_key_queue, &ev, 0);
-}
-
 static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
                                  lv_obj_t *list, const char *footer_txt,
                                  lv_obj_t **out_footer_lbl)
 {
     lv_obj_set_style_bg_color(scr, lv_color_white(), 0);
-#if defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC) || defined(CONFIG_DRAFTLING_MODEL_WEB)
-    const int rail_w = 28;
-#else
-    const int rail_w = 0;
-#endif
-    const int cw = SCR_W - rail_w;
+    const int cw = SCR_W;
     const int hdr_h = 40;
     const int ftr_h = 34;
-
-    if (rail_w > 0) {
-        lv_obj_t *rail = lv_obj_create(scr);
-        lv_obj_set_pos(rail, cw, 0);
-        lv_obj_set_size(rail, rail_w, SCR_H);
-        lv_obj_set_style_bg_color(rail, lv_color_white(), 0);
-        lv_obj_set_style_bg_opa(rail, LV_OPA_COVER, 0);
-        lv_obj_set_style_border_width(rail, 1, 0);
-        lv_obj_set_style_border_color(rail, lv_color_black(), 0);
-        lv_obj_set_style_border_side(rail, LV_BORDER_SIDE_LEFT, 0);
-        lv_obj_set_style_radius(rail, 0, 0);
-        lv_obj_set_style_pad_all(rail, 0, 0);
-        lv_obj_remove_flag(rail, LV_OBJ_FLAG_SCROLLABLE);
-
-        static const char *const syms[4] = {
-            LV_SYMBOL_UP, LV_SYMBOL_DOWN, LV_SYMBOL_OK, LV_SYMBOL_LEFT
-        };
-        static const uint8_t kcs[4] = {
-            KB_KEY_UP, KB_KEY_DOWN, KB_KEY_ENTER, KB_KEY_ESCAPE
-        };
-        int cell_h = SCR_H / 4;
-        for (int i = 0; i < 4; i++) {
-            lv_obj_t *btn = lv_obj_create(rail);
-            lv_obj_set_pos(btn, 1, i * cell_h);
-            lv_obj_set_size(btn, rail_w - 1, cell_h);
-            lv_obj_set_style_bg_color(btn, lv_color_white(), 0);
-            lv_obj_set_style_bg_opa(btn, LV_OPA_COVER, 0);
-            lv_obj_set_style_border_width(btn, i > 0 ? 1 : 0, 0);
-            lv_obj_set_style_border_color(btn, lv_color_black(), 0);
-            lv_obj_set_style_border_side(btn, LV_BORDER_SIDE_TOP, 0);
-            lv_obj_set_style_radius(btn, 0, 0);
-            lv_obj_set_style_pad_all(btn, 0, 0);
-            lv_obj_remove_flag(btn, LV_OBJ_FLAG_SCROLLABLE);
-            lv_obj_add_flag(btn, LV_OBJ_FLAG_CLICKABLE);
-            lv_obj_add_event_cb(btn, ps_menu_rail_click_cb, LV_EVENT_CLICKED,
-                                (void *)(intptr_t)kcs[i]);
-
-            lv_obj_t *lbl = lv_label_create(btn);
-            lv_label_set_text(lbl, syms[i]);
-            lv_obj_set_style_text_color(lbl, lv_color_black(), 0);
-            lv_obj_center(lbl);
-        }
-    }
 
     lv_obj_set_pos(hdr_lbl, 14, 10);
     lv_obj_set_width(hdr_lbl, cw - 28);
