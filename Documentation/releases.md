@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.9.5` — Full-Width UI, FATFS Atomic Overwrite Fix & Rolodex Settings (`RD-009`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(Phase 8 polish: remove right-hand touch rail to reclaim 28 px, fix ESP-IDF FATFS rename() overwrite in atomic writers, apply Rolodex styling to F1 Menu & Settings)*
+- **Initiative:** `RD-009` (`OKR-01.2`)
+- **Stories:** `US-035`, `US-036`, `US-037`
+- **Highlights:**
+  - Removed the `28 px` right-hand vertical touch rail (`▲ ▼ ✓ ↩`) from Homescreen/Binder/Outliner (`pocketscribe_nav.cpp`) and `F1` Menu/Settings/Help (`editor_ui.cpp`), reclaiming full screen width while keeping all physical X4 hardware buttons active (`main.cpp`).
+  - Fixed ESP-IDF FATFS `rename(tmp, path)` failure when overwriting existing files (`project_config.cpp`, `ws_structure.cpp`, `outliner_ui.cpp`, `inspector_ui.cpp`), fixing Homescreen `[SYNC: ON/OFF]` (`S`/`Space`), Outliner `ws-structure.md` saves, and Inspector/Synopsis saves on physical X4 MicroSD.
+  - Applied Rolodex selection styling (`2 px` box + `6 px` left accent bar on selected row, zero horizontal lines on unselected rows) to `F1` Menu & Settings (`editor_ui.cpp`).
+  - Bumped `PROJECT_VER` to `0.9.5` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, 9/9 host ASan/UBSan suites passing (`phase4_test`: `151` checks, `phase5_test`: `123` checks), LVGL 9.6 WASM (`Version 0.9.5, build id 575447da5091`), ESP-IDF `xteink_x4_classic` (`0x3433d0` bytes, `48%` free) flashed to X4 v2 `ota_0`, and Context-Free Adversarial Subagent Audit (`PASS`).
+
 ## `v0.9.4` — Page-Chunked Pagination, 2× Boot/Sleep Brand & Montserrat Sleep Stats (`RD-009`)
 - **Date:** 2026-12-14
 - **Commit:** `HEAD` *(Phase 8 polish: page-chunked Homescreen/Binder/Outliner pagination, 96x72 motif + 392x47 Montserrat wordmark, Montserrat Sleep Stats, Outliner U/D immediate flush)*

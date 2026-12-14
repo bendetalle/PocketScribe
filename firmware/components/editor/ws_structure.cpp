@@ -168,8 +168,12 @@ static bool write_file_atomic(const std::string &path, const std::string &data)
         return false;
     }
     if (rename(tmp.c_str(), path.c_str()) != 0) {
-        unlink(tmp.c_str());
-        return false;
+        /* ESP-IDF FATFS does not overwrite an existing destination on rename(). */
+        unlink(path.c_str());
+        if (rename(tmp.c_str(), path.c_str()) != 0) {
+            unlink(tmp.c_str());
+            return false;
+        }
     }
     return true;
 }
