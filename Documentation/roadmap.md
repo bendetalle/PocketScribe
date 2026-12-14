@@ -6,18 +6,7 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-009` — Custom PocketScribe Boot Loading Screen & Brand Identity
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
-- **Domain:** Pocket Writing UX | **Priority:** High
-- **Problem:** Even after replacing `"draftling"` with `"PocketScribe"` (`FONT_26`), the boot / BLE-connect loading screen (`s_scr_ble_prompt` in `firmware/components/editor/editor_ui.cpp:18411-18560`) still looks like a Draftling clone: plain centered title + `"Initializing..."` / BLE status text + 1 px bottom status bar, and X4 cold boot jumps straight past it before the user ever sees it.
-- **Outcome:** Powering on the Xteink X4 v2 displays a bespoke, minimal PocketScribe boot loading screen (custom 1-bit portable-typewriter + travel emblem, bold `PocketScribe` wordmark, clean status/version cue, battery badge) briefly on cold boot before transitioning to the Project Homescreen, and uses the same cohesive card when waiting for a keyboard.
-- **Hypothesis:** Designing a minimal 1-bit portable-typewriter & travel emblem (`LV_COLOR_FORMAT_I1`), `PocketScribe` wordmark layout, and a brief non-blocking cold-boot splash timer on X4 in `editor_ui.cpp` / `main.cpp` will establish unmistakable product identity without adding any latency to `editor.cpp`.
-- **Active Sprint User Stories (`NOW`):**
-  - `US-035`: Minimal 1-Bit Typewriter & Travel Emblem + `PocketScribe` Wordmark
-  - `US-036`: Brief Cold-Boot Splash Transition & Responsive 1-Bit Status Layout
-  - `US-037`: Zero `editor.cpp` Changes, Build/Test Parity & Adversarial Audit
-- **Reference Artifacts:** `firmware/components/editor/ps_icons.c`, `firmware/components/editor/editor_ui.cpp` (`s_scr_ble_prompt`), `firmware/main/main.cpp`
-- **Grounded Backlog Items:** —
+*(Ready for next initiative promotion.)*
 
 ---
 
@@ -43,6 +32,14 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-009` — Custom PocketScribe Boot Loading Screen, Brand Identity & Rolodex UI *(`v0.9.0`–`v0.9.5`)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.9.0` (`8ac9d32`) .. `v0.9.5` (`4dd2d6e`)
+- **Shipped Capabilities (Production Bedrock):**
+  - Built the shared `96×72` 1-bit sculpted keycap (`¶`) + ruled folded page motif and `392×47` smooth Montserrat wordmark (`ps_motif_data.h`, `ps_icons.h`, `ps_icons.c`), wired into both the cold-boot splash (`s_scr_ble_prompt`, `1500 ms` timer in `editor_ui.cpp` / `main.cpp`) and Sleep Stats (`sleep_stats.cpp`) with self-contained Montserrat `16 / 22 / 32` glyph tables (`ps_sleep_font.h`) (`US-035`, `US-036`).
+  - Unified UI typography onto `Montserrat 16 / 22` (`sdkconfig.defaults`, `lv_conf.h`), redesigned Homescreen, Outliner, and `F1` Menu/Settings with Rolodex selection (`2 px` box + `6 px` left accent bar, zero horizontal dividers), page-chunked pagination, full-width layout (reclaiming `28 px` touch rail), `"PocketScribe > Projects (N)"` header, and FATFS atomic overwrite fixes (`project_config.cpp`, `ws_structure.cpp`, `outliner_ui.cpp`, `inspector_ui.cpp`), verified on physical X4 v2 with zero changes to `editor.cpp` (`US-037`).
+- **Delivered Stories:** `US-035`, `US-036`, `US-037`
 
 ### `RD-010` — X4-Native Typography, 1-Bit Iconography, Card Hierarchy & Editor Feel (`Option A`) *(`v0.8.0`–`v0.8.4`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)

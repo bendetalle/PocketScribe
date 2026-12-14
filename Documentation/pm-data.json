@@ -662,8 +662,11 @@
     },
     {
       "backlogIds": [],
-      "bedrock": [],
-      "column": "now",
+      "bedrock": [
+        "Shared 96x72 1-bit sculpted keycap (pilcrow) + ruled folded page motif and 392x47 Montserrat wordmark across Boot (s_scr_ble_prompt, 1500 ms cold-boot splash) and Sleep Stats (sleep_stats.cpp with 1-bit Montserrat 16/22/32 ps_sleep_font.h)",
+        "Unified Montserrat 16/22 UI typography, Rolodex cards (2 px box + 6 px left accent bar, no horizontal dividers) across Homescreen, Outliner, and F1 Menu/Settings, page-chunked pagination, full-width layout, and ESP-IDF FATFS rename() overwrite fix (v0.9.0-v0.9.5)"
+      ],
+      "column": "done",
       "domain": "Pocket Writing UX",
       "hypothesis": "Designing a bespoke 1-bit PocketScribe boot screen in editor_ui.cpp with a minimal portable-typewriter & travel emblem and a brief cold-boot splash timer will establish clear product identity without adding any latency to editor.cpp.",
       "id": "RD-009",
