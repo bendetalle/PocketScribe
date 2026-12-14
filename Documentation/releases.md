@@ -4,6 +4,18 @@
 
 ---
 
+## `v0.9.4` — Page-Chunked Pagination, 2× Boot/Sleep Brand & Montserrat Sleep Stats (`RD-009`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(Phase 8 polish: page-chunked Homescreen/Binder/Outliner pagination, 96x72 motif + 392x47 Montserrat wordmark, Montserrat Sleep Stats, Outliner U/D immediate flush)*
+- **Initiative:** `RD-009` (`OKR-01.2`)
+- **Stories:** `US-035`, `US-036`, `US-037`
+- **Highlights:**
+  - Switched Homescreen, Binder, Move Picker, and Outliner (`pocketscribe_nav.cpp`) to **page-chunked pagination** (`(cursor / max) * max`), so scrolling within a page uses zero-flash `try_fast_selection_update()` and only page boundaries trigger a full-screen refresh (`+ New project` / `+ New scene` shown on the last page).
+  - Upscaled the shared 1-bit motif to `96×72` and the Montserrat wordmark to `392×47` (`ps_motif_data.h`, `ps_icons.h`, `ps_icons.c`) across both Boot (`editor_ui.cpp`) and Sleep Stats (`sleep_stats.cpp`).
+  - Replaced `kFont5x7` in `sleep_stats.cpp` with self-contained 1-bit Montserrat `16 / 22 / 32` glyph tables (`ps_sleep_font.h`), eliminating all bit-style text on the Sleep Stats screen.
+  - Added immediate `outliner_.flush()` on Outliner `U`/`D` (plus `Ctrl+Up`/`Ctrl+Down` aliases) in `pocketscribe_nav.cpp`.
+  - Bumped `PROJECT_VER` to `0.9.4` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, 9/9 host ASan/UBSan suites passing (`phase4_test`: `151` checks, `phase5_test`: `123` checks), LVGL 9.6 WASM (`Version 0.9.4, build id 2e2d5e5570e4`), ESP-IDF `xteink_x4_classic` (`0x3438c0` bytes, `48%` free) flashed to X4 v2 `ota_0`, and Context-Free Adversarial Subagent Audit (`PASS`).
+
 ## `v0.9.3` — Unified Montserrat Sans, Rolodex Cards & Refined Brand Lockup (`RD-009`)
 - **Date:** 2026-12-14
 - **Commit:** `HEAD` *(Phase 8 polish: Montserrat 16/22/36 UI typography, Rolodex Homescreen/Outliner cards, generous padding, and PocketScribe top bar)*

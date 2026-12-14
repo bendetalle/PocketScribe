@@ -328,17 +328,21 @@ NavResult NavController::handle_outliner_key(const NavKey &key)
         return NavResult{NavAction::Redraw, "", "", ""};
     }
     if ((key.alt && !key.ctrl && key.code == NavKeyCode::Up) ||
+        (key.ctrl && !key.alt && key.code == NavKeyCode::Up) ||
         (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
          (key.ch == 'u' || key.ch == 'U'))) {
         if (!outliner_new_row_ && outliner_.reorder_selected(-1)) {
+            outliner_.flush();
             return NavResult{NavAction::Redraw, "", "", ""};
         }
         return NavResult{NavAction::None, "", "", ""};
     }
     if ((key.alt && !key.ctrl && key.code == NavKeyCode::Down) ||
+        (key.ctrl && !key.alt && key.code == NavKeyCode::Down) ||
         (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
          (key.ch == 'd' || key.ch == 'D'))) {
         if (!outliner_new_row_ && outliner_.reorder_selected(1)) {
+            outliner_.flush();
             return NavResult{NavAction::Redraw, "", "", ""};
         }
         return NavResult{NavAction::None, "", "", ""};
@@ -1154,9 +1158,10 @@ static void paint_overlay(void)
         const int card_gap = 6;
         const int action_h = 44;
         int max_cards = std::max(1, (body_h - action_h - 24) / (card_h + card_gap));
-        size_t start = (!s_nav.home_new_row_selected() && s_nav.homescreen().cursor() >= (size_t)max_cards)
-                           ? (s_nav.homescreen().cursor() - (size_t)max_cards + 1)
-                           : 0;
+        size_t active_idx = s_nav.home_new_row_selected()
+                                ? (rows.empty() ? 0 : rows.size() - 1)
+                                : s_nav.homescreen().cursor();
+        size_t start = (active_idx / (size_t)max_cards) * (size_t)max_cards;
         size_t end = std::min(rows.size(), start + (size_t)max_cards);
 
         int y = 0;
@@ -1213,18 +1218,20 @@ static void paint_overlay(void)
             y += card_h + card_gap;
         }
 
-        /* Rolodex + New project action row */
-        bool new_sel = s_nav.home_new_row_selected();
-        lv_obj_t *new_row = make_1bit_box(body, 0, y, inner_w, action_h);
-        lv_obj_add_flag(new_row, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(new_row, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)rows.size());
-        add_left_selection_bar(new_row, action_h, rows.size(), new_sel, true);
+        /* Rolodex + New project action row (shown on the last page) */
+        if (end == rows.size()) {
+            bool new_sel = s_nav.home_new_row_selected();
+            lv_obj_t *new_row = make_1bit_box(body, 0, y, inner_w, action_h);
+            lv_obj_add_flag(new_row, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_add_event_cb(new_row, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)rows.size());
+            add_left_selection_bar(new_row, action_h, rows.size(), new_sel, true);
 
-        lv_obj_t *nl = lv_label_create(new_row);
-        lv_label_set_text(nl, "+ New project");
-        lv_obj_set_style_text_font(nl, title_font, 0);
-        lv_obj_set_style_text_color(nl, lv_color_black(), 0);
-        lv_obj_align(nl, LV_ALIGN_LEFT_MID, 18, 0);
+            lv_obj_t *nl = lv_label_create(new_row);
+            lv_label_set_text(nl, "+ New project");
+            lv_obj_set_style_text_font(nl, title_font, 0);
+            lv_obj_set_style_text_color(nl, lv_color_black(), 0);
+            lv_obj_align(nl, LV_ALIGN_LEFT_MID, 18, 0);
+        }
     } else if (s_nav.mode() == pocketscribe::NavMode::Binder && s_nav.moving_binder_file()) {
         const auto &targets = s_nav.move_targets();
         const pocketscribe::BinderRow *sel_row = s_nav.binder().selected();
@@ -1237,9 +1244,7 @@ static void paint_overlay(void)
 
         const int row_h = 42;
         int max_rows = std::max(1, (body_h - 44) / row_h);
-        size_t start = (s_nav.move_cursor() >= (size_t)max_rows)
-                           ? (s_nav.move_cursor() - (size_t)max_rows + 1)
-                           : 0;
+        size_t start = (s_nav.move_cursor() / (size_t)max_rows) * (size_t)max_rows;
         size_t end = std::min(targets.size(), start + (size_t)max_rows);
         int y = 36;
         for (size_t i = start; i < end; i++) {
@@ -1277,9 +1282,7 @@ static void paint_overlay(void)
         } else {
             const int row_h = 42;
             int max_rows = std::max(1, (body_h - 16) / (row_h + 2));
-            size_t start = (s_nav.binder().cursor() >= (size_t)max_rows)
-                               ? (s_nav.binder().cursor() - (size_t)max_rows + 1)
-                               : 0;
+            size_t start = (s_nav.binder().cursor() / (size_t)max_rows) * (size_t)max_rows;
             size_t end = std::min(rows.size(), start + (size_t)max_rows);
             int y = 0;
             for (size_t i = start; i < end; i++) {
@@ -1328,9 +1331,10 @@ static void paint_overlay(void)
         const int card_gap = 6;
         const int action_h = 44;
         int max_cards = std::max(1, (body_h - action_h - 24) / (card_h + card_gap));
-        size_t start = (!s_nav.outliner_new_row_selected() && s_nav.outliner().cursor() >= (size_t)max_cards)
-                           ? (s_nav.outliner().cursor() - (size_t)max_cards + 1)
-                           : 0;
+        size_t active_idx = s_nav.outliner_new_row_selected()
+                                ? (items.empty() ? 0 : items.size() - 1)
+                                : s_nav.outliner().cursor();
+        size_t start = (active_idx / (size_t)max_cards) * (size_t)max_cards;
         size_t end = std::min(items.size(), start + (size_t)max_cards);
 
         int y = 0;
@@ -1384,18 +1388,20 @@ static void paint_overlay(void)
             y += card_h + card_gap;
         }
 
-        /* Rolodex + New scene action row */
-        bool new_sel = s_nav.outliner_new_row_selected();
-        lv_obj_t *new_row = make_1bit_box(body, 0, y, inner_w, action_h);
-        lv_obj_add_flag(new_row, LV_OBJ_FLAG_CLICKABLE);
-        lv_obj_add_event_cb(new_row, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)items.size());
-        add_left_selection_bar(new_row, action_h, items.size(), new_sel, true);
+        /* Rolodex + New scene action row (shown on the last page) */
+        if (end == items.size()) {
+            bool new_sel = s_nav.outliner_new_row_selected();
+            lv_obj_t *new_row = make_1bit_box(body, 0, y, inner_w, action_h);
+            lv_obj_add_flag(new_row, LV_OBJ_FLAG_CLICKABLE);
+            lv_obj_add_event_cb(new_row, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)items.size());
+            add_left_selection_bar(new_row, action_h, items.size(), new_sel, true);
 
-        lv_obj_t *nl = lv_label_create(new_row);
-        lv_label_set_text(nl, "+ New scene");
-        lv_obj_set_style_text_font(nl, title_font, 0);
-        lv_obj_set_style_text_color(nl, lv_color_black(), 0);
-        lv_obj_align(nl, LV_ALIGN_LEFT_MID, 18, 0);
+            lv_obj_t *nl = lv_label_create(new_row);
+            lv_label_set_text(nl, "+ New scene");
+            lv_obj_set_style_text_font(nl, title_font, 0);
+            lv_obj_set_style_text_color(nl, lv_color_black(), 0);
+            lv_obj_align(nl, LV_ALIGN_LEFT_MID, 18, 0);
+        }
     }
 
     /* ---- Bottom Shortcut Footer Bar ---- */
