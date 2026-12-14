@@ -4162,17 +4162,29 @@ extern "C" void app_main(void)
          * editor_ui_init) keeps that message off the screen on the
          * USB-keyboard path. */
         if (draftling_lvgl_port_lock(-1)) {
+#if defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC)
+            editor_ui_set_ble_prompt_text(
+                (esp_sleep_get_wakeup_causes() & BIT(ESP_SLEEP_WAKEUP_UNDEFINED))
+                    ? "Starting PocketScribe..."
+                    : "Searching for BLE keyboard...");
+#else
             editor_ui_set_ble_prompt_text(
                 "Searching for BLE keyboard...\nPlease turn on your keyboard");
+#endif
             draftling_lvgl_port_unlock();
         }
         ble_keyboard_init();
 #if defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC)
-        /* Cold boot directly to PocketScribe's Project Homescreen so
-         * the user can browse/navigate with X4 hardware buttons while
-         * BLE keyboard connects in the background. */
+        /* On cold boot, keep the PocketScribe splash visible briefly
+         * (~1.5 s) before opening the Project Homescreen while BLE
+         * connects in the background; on wake from deep sleep, jump
+         * straight to Homescreen. */
         if (draftling_lvgl_port_lock(-1)) {
-            editor_ui_show_file_browser();
+            if (esp_sleep_get_wakeup_causes() & BIT(ESP_SLEEP_WAKEUP_UNDEFINED)) {
+                editor_ui_schedule_boot_splash(1500);
+            } else {
+                editor_ui_show_file_browser();
+            }
             draftling_lvgl_port_unlock();
         }
 #endif

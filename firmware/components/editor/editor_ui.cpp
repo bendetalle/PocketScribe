@@ -36,6 +36,7 @@
 #include "projects.h"
 #include "pocketscribe_nav.h"
 #include "inspector_ui.h"
+#include "ps_icons.h"
 #include "dual_boot.h"
 #include "ble_keyboard.h"
 #if defined(CONFIG_DRAFTLING_HAS_USB_HOST)
@@ -1287,6 +1288,7 @@ static lv_timer_t *s_status_clear_timer = NULL;
 /* BLE connection prompt screen */
 static lv_obj_t *s_scr_ble_prompt  = NULL;
 static lv_obj_t *s_ble_prompt_lbl  = NULL;
+static lv_timer_t *s_boot_splash_timer = NULL;
 
 #if defined(CONFIG_DRAFTLING_HAS_WIFI_FILE_SERVER)
 static lv_obj_t *s_scr_wifi_file_server = NULL;
@@ -6087,8 +6089,41 @@ extern "C" void editor_ui_save_session(void)
 
 static void ps_open_modal(char ak);
 
+static void boot_splash_timer_cb(lv_timer_t *t)
+{
+    (void)t;
+    s_boot_splash_timer = NULL;
+    if (lv_scr_act() == s_scr_ble_prompt &&
+        !s_editor_screen_active &&
+        !pocketscribe_modal_is_open()) {
+        editor_ui_show_file_browser();
+    }
+}
+
+extern "C" void editor_ui_schedule_boot_splash(uint32_t delay_ms)
+{
+    if (s_boot_splash_timer) {
+        lv_timer_delete(s_boot_splash_timer);
+        s_boot_splash_timer = NULL;
+    }
+    if (delay_ms == 0) {
+        editor_ui_show_file_browser();
+        return;
+    }
+    s_boot_splash_timer = lv_timer_create(boot_splash_timer_cb, delay_ms, NULL);
+    if (s_boot_splash_timer) {
+        lv_timer_set_repeat_count(s_boot_splash_timer, 1);
+    } else {
+        editor_ui_show_file_browser();
+    }
+}
+
 extern "C" void editor_ui_show_file_browser(void)
 {
+    if (s_boot_splash_timer) {
+        lv_timer_delete(s_boot_splash_timer);
+        s_boot_splash_timer = NULL;
+    }
     /* The row to highlight: the file the editor had open, or on the
      * first call the last project's last selected file. */
     char select[256] = "";
@@ -18428,41 +18463,80 @@ static void build_screens(void)
     lv_obj_set_scrollbar_mode(s_scr_ble_prompt, LV_SCROLLBAR_MODE_OFF);
     lv_obj_remove_flag(s_scr_ble_prompt, LV_OBJ_FLAG_SCROLLABLE);
 
-    /* "PocketScribe" title centered near the top */
+    /* Minimal PocketScribe boot lockup (RD-009 / US-035):
+     * 80x56 1-bit portable-typewriter + travel emblem, bold wordmark,
+     * 2 px divider rule, and crisp status line. Clamped below top-right
+     * touch buttons when touchscreen is enabled. */
+    const int title_fh = lv_font_get_line_height(FONT_30);
+    const int emblem_w = ps_emblem_boot.header.w;
+    const int emblem_h = ps_emblem_boot.header.h;
+    const int lockup_h = emblem_h + 14 + title_fh + 14 + 2 + 18 + 24;
+    int emblem_y = ((int)SCR_H - (int)STATUS_H - lockup_h) / 2;
+    if (emblem_y < 54) emblem_y = 54;
+
+    {
+        lv_obj_t *emblem = lv_image_create(s_scr_ble_prompt);
+        lv_image_set_src(emblem, &ps_emblem_boot);
+        lv_obj_set_style_image_recolor(emblem, theme_fg(), 0);
+        lv_obj_set_style_image_recolor_opa(emblem, LV_OPA_COVER, 0);
+        lv_obj_set_pos(emblem, ((int)SCR_W - emblem_w) / 2, emblem_y);
+    }
+
+    const int title_y = emblem_y + emblem_h + 14;
     {
         lv_obj_t *title = lv_label_create(s_scr_ble_prompt);
         lv_obj_set_width(title, SCR_W);
-        lv_obj_set_style_text_font(title, FONT_26, 0);
+        lv_obj_set_style_text_font(title, FONT_30, 0);
         lv_obj_set_style_text_color(title, theme_fg(), 0);
         lv_obj_set_style_text_align(title, LV_TEXT_ALIGN_CENTER, 0);
         lv_label_set_text(title, "PocketScribe");
-        int fh = lv_font_get_line_height(FONT_26);
-        lv_obj_set_pos(title, 0, SCR_H / 4 - fh / 2);
+        lv_obj_set_pos(title, 0, title_y);
     }
 
-    /* Prompt label below center */
+    const int rule_y = title_y + title_fh + 14;
+    {
+        lv_obj_t *rule = lv_obj_create(s_scr_ble_prompt);
+        lv_obj_set_size(rule, 140, 2);
+        lv_obj_set_pos(rule, ((int)SCR_W - 140) / 2, rule_y);
+        lv_obj_set_style_bg_color(rule, theme_fg(), 0);
+        lv_obj_set_style_bg_opa(rule, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_width(rule, 0, 0);
+        lv_obj_set_style_radius(rule, 0, 0);
+        lv_obj_set_style_pad_all(rule, 0, 0);
+    }
+
+    /* Prompt label below divider rule */
     s_ble_prompt_lbl = lv_label_create(s_scr_ble_prompt);
-    lv_obj_set_width(s_ble_prompt_lbl, SCR_W - 20);
-    lv_obj_set_style_text_font(s_ble_prompt_lbl, FONT_14, 0);
+    lv_obj_set_width(s_ble_prompt_lbl, SCR_W - 40);
+    lv_obj_set_style_text_font(s_ble_prompt_lbl, FONT_16, 0);
     lv_obj_set_style_text_color(s_ble_prompt_lbl, theme_fg(), 0);
     lv_obj_set_style_text_align(s_ble_prompt_lbl, LV_TEXT_ALIGN_CENTER, 0);
     lv_label_set_text(s_ble_prompt_lbl, "Initializing...");
-    lv_obj_set_pos(s_ble_prompt_lbl, 10, SCR_H / 2 + 10);
+    lv_obj_set_pos(s_ble_prompt_lbl, 20, rule_y + 18);
 
-    /* Bottom status-bar separator line (matches editor / browser
-     * screens), with a battery percentage label on the right when
-     * the board has a battery monitor. Lets the user see remaining
-     * charge while the firmware is still scanning for a BLE keyboard
-     * or after the keyboard has disconnected. */
+    /* Bottom status-bar separator line (2 px 1-bit rule), with subtle
+     * version stamp on the left and battery percentage on the right. */
     {
         lv_obj_t *ble_sline = lv_obj_create(s_scr_ble_prompt);
-        lv_obj_set_size(ble_sline, SCR_W, 1);
+        lv_obj_set_size(ble_sline, SCR_W, 2);
         lv_obj_set_pos(ble_sline, 0, SCR_H - STATUS_H);
         lv_obj_set_style_bg_color(ble_sline, theme_fg(), 0);
         lv_obj_set_style_bg_opa(ble_sline, LV_OPA_COVER, 0);
         lv_obj_set_style_border_width(ble_sline, 0, 0);
         lv_obj_set_style_radius(ble_sline, 0, 0);
         lv_obj_set_style_pad_all(ble_sline, 0, 0);
+
+        lv_obj_t *ver_lbl = lv_label_create(s_scr_ble_prompt);
+        lv_obj_set_style_text_font(ver_lbl, FONT_11, 0);
+        lv_obj_set_style_text_color(ver_lbl, theme_fg(), 0);
+#ifdef ESP_PLATFORM
+        lv_label_set_text_fmt(ver_lbl, "v%s", esp_app_get_description()->version);
+#elif defined(DRAFTLING_VERSION)
+        lv_label_set_text_fmt(ver_lbl, "v%s", DRAFTLING_VERSION);
+#else
+        lv_label_set_text(ver_lbl, "PocketScribe");
+#endif
+        lv_obj_set_pos(ver_lbl, STA_IN_R, SCR_H - STATUS_H + 3);
     }
 
 #if defined(CONFIG_DRAFTLING_HAS_BATTERY)
@@ -19109,6 +19183,10 @@ static void teardown_screens(void)
     if (s_status_clear_timer) {
         lv_timer_delete(s_status_clear_timer);
         s_status_clear_timer = NULL;
+    }
+    if (s_boot_splash_timer) {
+        lv_timer_delete(s_boot_splash_timer);
+        s_boot_splash_timer = NULL;
     }
 
     /* Delete every top-level screen we created. Children (status

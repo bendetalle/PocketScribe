@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.9.0` — Custom PocketScribe Boot Loading Screen & Brand Identity (`RD-009`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(Phase 8 custom 1-bit boot emblem, PocketScribe wordmark & cold-boot splash release)*
+- **Initiative:** `RD-009` (`OKR-01.2`)
+- **Stories:** `US-035`, `US-036`, `US-037`
+- **Highlights:**
+  - Added a minimal `80×56` `LV_COLOR_FORMAT_I1` 1-bit portable-typewriter & travel emblem (`ps_emblem_boot` in `ps_icons.h` / `ps_icons.c`) depicting a paper sheet with typed lines, carriage return lever, platen with knobs, sloped keybed, front carry handle, and 4-point compass star (`US-035`).
+  - Redesigned `s_scr_ble_prompt` (`editor_ui.cpp`) with the centered `ps_emblem_boot` emblem, `PocketScribe` (`FONT_30`) wordmark, `2 px` horizontal divider rule, `FONT_16` status label, `2 px` bottom status bar with `v<version>` (`esp_app_get_description()->version` / `DRAFTLING_VERSION`), and `CW2017` battery readout, cleanly framed for `800×480` and `480×800`.
+  - Added `editor_ui_schedule_boot_splash()` (`editor_ui.h` / `editor_ui.cpp`) and wired `main.cpp` on `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC` cold boot (`ESP_SLEEP_WAKEUP_UNDEFINED`) to display the PocketScribe splash for `1500 ms` while BLE initializes in the background before transitioning to Project Homescreen, while keeping wake-from-sleep immediate (`US-036`).
+  - Bumped `PROJECT_VER` to `0.9.0` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, 9/9 host ASan/UBSan suites passing (`phase5_test`: `123` checks), LVGL 9.6 WASM (`Version 0.9.0, build id aaee9ce44298`), ESP-IDF `xteink_x4_classic` (`0x335380` bytes = `3,363,712` bytes, `49%` free in `ota_0`), and Context-Free Adversarial Subagent Audit (`PASS`) (`US-037`).
+
 ## `v0.8.4` — X4 Power `2 s` Hold Sleep & `Up` `2 s` Hold Forget Keyboards (`RD-007`)
 - **Date:** 2026-12-14
 - **Commit:** `HEAD` *(Hardware ergonomics: Power 2 s hold -> deep sleep via editor_ui_request_sleep(), Up 2 s hold -> forget BLE keyboards)*

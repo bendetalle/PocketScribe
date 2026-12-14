@@ -6,24 +6,24 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-*(Ready to promote `RD-009` from `⚡ NEXT`.)*
+### `RD-009` — Custom PocketScribe Boot Loading Screen & Brand Identity
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
+- **Domain:** Pocket Writing UX | **Priority:** High
+- **Problem:** Even after replacing `"draftling"` with `"PocketScribe"` (`FONT_26`), the boot / BLE-connect loading screen (`s_scr_ble_prompt` in `firmware/components/editor/editor_ui.cpp:18411-18560`) still looks like a Draftling clone: plain centered title + `"Initializing..."` / BLE status text + 1 px bottom status bar, and X4 cold boot jumps straight past it before the user ever sees it.
+- **Outcome:** Powering on the Xteink X4 v2 displays a bespoke, minimal PocketScribe boot loading screen (custom 1-bit portable-typewriter + travel emblem, bold `PocketScribe` wordmark, clean status/version cue, battery badge) briefly on cold boot before transitioning to the Project Homescreen, and uses the same cohesive card when waiting for a keyboard.
+- **Hypothesis:** Designing a minimal 1-bit portable-typewriter & travel emblem (`LV_COLOR_FORMAT_I1`), `PocketScribe` wordmark layout, and a brief non-blocking cold-boot splash timer on X4 in `editor_ui.cpp` / `main.cpp` will establish unmistakable product identity without adding any latency to `editor.cpp`.
+- **Active Sprint User Stories (`NOW`):**
+  - `US-035`: Minimal 1-Bit Typewriter & Travel Emblem + `PocketScribe` Wordmark
+  - `US-036`: Brief Cold-Boot Splash Transition & Responsive 1-Bit Status Layout
+  - `US-037`: Zero `editor.cpp` Changes, Build/Test Parity & Adversarial Audit
+- **Reference Artifacts:** `firmware/components/editor/ps_icons.c`, `firmware/components/editor/editor_ui.cpp` (`s_scr_ble_prompt`), `firmware/main/main.cpp`
+- **Grounded Backlog Items:** —
 
 ---
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
-### `RD-009` — Custom PocketScribe Boot Loading Screen & Brand Identity
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
-- **Domain:** Pocket Writing UX | **Priority:** Medium
-- **Problem:** Even after replacing `"draftling"` with `"PocketScribe"` (`FONT_26`), the boot / BLE-connect loading screen (`s_scr_ble_prompt` in `firmware/components/editor/editor_ui.cpp:18353-18421`) still looks like a Draftling clone: plain centered title + `"Initializing..."` / BLE status text + 1 px bottom status bar.
-- **Outcome:** Powering on the Xteink X4 v2 displays a bespoke, unmistakable PocketScribe boot loading screen (custom 1-bit wordmark/emblem, intentional layout, clean BLE-keyboard/wake status cue, battery badge) that sets PocketScribe apart from Draftling from the first second of cold boot.
-- **Hypothesis:** Designing a dedicated 1-bit PocketScribe boot screen in `editor_ui.cpp` (or an isolated `boot_screen` module) with custom 1-bit artwork and crisp typography will establish strong product identity without adding any latency to `editor.cpp`.
-- **Candidate Scope:**
-  - Custom 1-bit PocketScribe wordmark / emblem graphic (nib/notebook/pocket deck motif) & bold typography
-  - Clean BLE-keyboard scan / wake status indicator & battery readout integrated into the boot card
-  - Consistent 1-bit framing across `800×480` (X4 Classic) and `480×800` (portrait / Web)
-- **Reference Artifacts:** `firmware/components/editor/editor_ui.cpp` (`s_scr_ble_prompt`)
-- **Grounded Backlog Items:** —
+*(Ready to promote `RD-006` when capacity opens.)*
 
 ---
 
