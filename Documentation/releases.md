@@ -4,6 +4,25 @@
 
 ---
 
+## `v0.8.2` — Word-Smith Default `Word-Smith/ws-structure.md` Resolution (`BL-005`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(BL-005: unified Word-Smith/ws-structure.md lookup across Inspector, Sleep Stats & Binder)*
+- **Initiative:** `RD-007` (`OKR-02.1`)
+- **Backlog Items:** `BL-005`
+- **Highlights:**
+  - Extracted `ws_find_structure_file()` in `ws_structure.h` / `ws_structure.cpp` and wired `binder_ui.cpp`, `inspector_ui.cpp`, and `sleep_stats.cpp` to resolve `<project>/ws-structure.md`, `<project>/Word-Smith/ws-structure.md`, and sibling `<sd_root>/Word-Smith/ws-structure.md` (and excluded `Word-Smith/ws-structure.md` / `Word-Smith/ws-settings.md` from `Ctrl+K` pinned-reference results).
+  - Verified zero changes to `editor.cpp`, 9/9 ASan/UBSan host suites passing, LVGL 9.6 WASM build, and ESP-IDF `xteink_x4_classic` build (`< 6.25 MB`).
+
+## `v0.8.1` — Build Version Header & Direct Cold-Boot Homescreen (`RD-010`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(Phase 7 patch: visible version badge & direct Homescreen cold boot)*
+- **Initiative:** `RD-010` (`OKR-01.2`)
+- **Stories:** `US-031`, `US-033`
+- **Highlights:**
+  - Updated `PROJECT_VER` to `0.8.1` (`firmware/CMakeLists.txt`) and surfaced `v<version>` in the Homescreen header (`POCKETSCRIBE v0.8.1 > Projects (N)`, `pocketscribe_nav.cpp`) and `F1` Menu header (`POCKETSCRIBE v0.8.1 > Menu`, `editor_ui.cpp`).
+  - Routed X4 cold boot (`main.cpp`) directly to PocketScribe's Project Homescreen (`editor_ui_show_file_browser()`) while `ble_keyboard_init()` connects in the background, and kept Homescreen/Binder/Outliner open on BLE disconnect on X4 (`editor_ui.cpp`), refreshing the header keyboard icon on connect/disconnect.
+  - Verified `phase5_test` (`117` checks `PASS`), LVGL 9.6 WASM (`effcb153da4e`), and ESP-IDF `xteink_x4_classic` (`0x334cb0` bytes, `49%` free).
+
 ## `v0.8.0` — X4-Native Typography, 1-Bit Iconography, Card Hierarchy & Editor Polish (`RD-010`)
 - **Date:** 2026-12-14
 - **Commit:** `HEAD` *(Phase 7 X4-native typography, iconography, card spacing & Option A editor polish release)*

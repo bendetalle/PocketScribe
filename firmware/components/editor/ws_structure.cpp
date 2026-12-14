@@ -488,6 +488,43 @@ WsStructureDoc ws_parse(const char *data, size_t len)
     return doc;
 }
 
+std::string ws_find_structure_file(const std::string &project_root,
+                                   bool *out_vault_wide,
+                                   bool *out_exists)
+{
+    if (out_vault_wide) *out_vault_wide = false;
+    if (out_exists) *out_exists = false;
+
+    auto is_reg = [](const std::string &p) {
+        struct stat st;
+        return stat(p.c_str(), &st) == 0 && S_ISREG(st.st_mode);
+    };
+
+    std::string p1 = project_root + "/ws-structure.md";
+    if (is_reg(p1)) {
+        if (out_exists) *out_exists = true;
+        return p1;
+    }
+
+    std::string p2 = project_root + "/Word-Smith/ws-structure.md";
+    if (is_reg(p2)) {
+        if (out_exists) *out_exists = true;
+        return p2;
+    }
+
+    size_t sl = project_root.find_last_of('/');
+    std::string parent = (sl != std::string::npos && sl > 0) ? project_root.substr(0, sl) : std::string();
+    if (!parent.empty()) {
+        std::string p3 = parent + "/Word-Smith/ws-structure.md";
+        if (is_reg(p3)) {
+            if (out_vault_wide) *out_vault_wide = true;
+            if (out_exists) *out_exists = true;
+            return p3;
+        }
+    }
+    return p1;
+}
+
 WsStructureDoc ws_load_file(const std::string &file_path)
 {
     std::string content;

@@ -183,7 +183,11 @@ static void collect_md_files_rec(const std::string &root,
         if (S_ISDIR(st.st_mode)) {
             collect_md_files_rec(root, rel, out, depth + 1);
         } else if (S_ISREG(st.st_mode)) {
-            if (rel == "ws-structure.md") continue;
+            if (rel == "ws-structure.md" ||
+                rel == "Word-Smith/ws-structure.md" ||
+                rel == "Word-Smith/ws-settings.md") {
+                continue;
+            }
             if (has_md_ext(name)) out.push_back(rel);
         }
     }
@@ -192,9 +196,9 @@ static void collect_md_files_rec(const std::string &root,
 
 static std::string find_ws_structure_path(const std::string &project_root)
 {
-    std::string direct = project_root + "/ws-structure.md";
-    if (file_exists_regular(direct)) return direct;
-    return "";
+    bool exists = false;
+    std::string p = ws_find_structure_file(project_root, nullptr, &exists);
+    return exists ? p : std::string();
 }
 
 static std::string vault_path_for(const std::string &project_name,

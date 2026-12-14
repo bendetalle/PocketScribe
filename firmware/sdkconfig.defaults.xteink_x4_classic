@@ -3,6 +3,7 @@
 
 CONFIG_IDF_TARGET="esp32s3"
 CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC=y
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=16384
 
 # Dual-OTA partition table aligned byte-for-byte with CrossPoint Reader
 # and XType (otadata @ 0xE000, 6.25 MB ota_0 @ 0x10000, 6.25 MB ota_1 @

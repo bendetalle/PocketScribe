@@ -4152,6 +4152,15 @@ extern "C" void app_main(void)
             draftling_lvgl_port_unlock();
         }
         ble_keyboard_init();
+#if defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC)
+        /* Cold boot directly to PocketScribe's Project Homescreen so
+         * the user can browse/navigate with X4 hardware buttons while
+         * BLE keyboard connects in the background. */
+        if (draftling_lvgl_port_lock(-1)) {
+            editor_ui_show_file_browser();
+            draftling_lvgl_port_unlock();
+        }
+#endif
 #else
         ESP_LOGI(TAG, "Bluetooth disabled; waiting for USB keyboard");
         if (draftling_lvgl_port_lock(-1)) {
