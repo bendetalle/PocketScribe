@@ -4,6 +4,15 @@
 
 ---
 
+## `v0.9.2` — Keycap (`¶`) & Folded Page Motif (`RD-009`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(Phase 8 polish: 48x36 keycap with minimal pilcrow + folded page motif across boot & Sleep Stats)*
+- **Initiative:** `RD-009` (`OKR-01.2`)
+- **Stories:** `US-035`, `US-036`, `US-037`
+- **Highlights:**
+  - Updated `ps_motif_data.h`, `ps_icons.h`, and `ps_icons.c` (`ps_emblem_boot`) to the `48×36` 1-bit **Single Keycap (`¶`) + Folded Page** motif, shared across both the cold-boot splash (`editor_ui.cpp`) and Sleep Stats (`sleep_stats.cpp`).
+  - Bumped `PROJECT_VER` to `0.9.2` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, 9/9 host ASan/UBSan suites passing (`phase4_test`: `151` checks, `phase5_test`: `123` checks), LVGL 9.6 WASM (`Version 0.9.2, build id fb732ad0c0eb`), ESP-IDF `xteink_x4_classic` (`0x335450` bytes, `49%` free), and Context-Free Adversarial Subagent Audit (`PASS`).
+
 ## `v0.9.1` — Minimalist `48×36` Motif & `PocketScribe` Wordmark Across Boot & Sleep (`RD-009`)
 - **Date:** 2026-12-14
 - **Commit:** `HEAD` *(Phase 8 polish: simplified 48x36 portable-typewriter motif shared with Sleep Stats + PocketScribe wordmark)*
