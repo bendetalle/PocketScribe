@@ -266,9 +266,13 @@ static uint32_t count_md_recursive(const std::string &dir, int depth)
         struct stat st;
         if (stat(full.c_str(), &st) != 0) continue;
         if (S_ISDIR(st.st_mode)) {
+            if (strcasecmp(de->d_name, "Word-Smith") == 0) continue;
             total += count_md_recursive(full, depth + 1);
         } else if (S_ISREG(st.st_mode)) {
-            if (strcasecmp(de->d_name, "ws-structure.md") == 0) continue;
+            if (strcasecmp(de->d_name, "ws-structure.md") == 0 ||
+                strcasecmp(de->d_name, "ws-settings.md") == 0) {
+                continue;
+            }
             if (ends_with_md(de->d_name)) total++;
         }
     }
@@ -355,6 +359,7 @@ void HomeScreenModel::refresh(const std::string &sd_root, const std::string &sel
     std::vector<std::string> names;
     while (struct dirent *de = readdir(d)) {
         if (!valid_project_dir_name(de->d_name)) continue;
+        if (strcasecmp(de->d_name, "Word-Smith") == 0) continue;
         std::string full = sd_root + "/" + de->d_name;
         struct stat st;
         if (stat(full.c_str(), &st) == 0 && S_ISDIR(st.st_mode)) {
