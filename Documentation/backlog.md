@@ -2,6 +2,37 @@
 
 ---
 
+## 🔥 Active Sprint User Stories (`NOW` — `RD-009`)
+
+### `US-035` — Minimal 1-Bit Typewriter & Travel Emblem + `PocketScribe` Wordmark
+- **Initiative:** `RD-009` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer powering on my Xteink X4 v2, I want a minimal 1-bit emblem that evokes a portable typewriter and travel alongside a crisp `PocketScribe` wordmark on the boot screen, so that the device feels purposefully crafted rather than a generic firmware clone.
+- **Acceptance Criteria:**
+  - **Scenario 1: Minimal 1-Bit Emblem & Wordmark Render Cleanly**
+    - **Given** `s_scr_ble_prompt` renders on `800×480` (X4 Classic) or `480×800` (portrait / Web)
+    - **When** the boot screen is displayed
+    - **Then** a crisp `LV_COLOR_FORMAT_I1` 1-bit portable-typewriter + travel emblem, bold `PocketScribe` wordmark, and subtle version badge render centered with clean 1-bit contrast and zero anti-aliasing mud.
+
+### `US-036` — Brief Cold-Boot Splash Transition & Responsive 1-Bit Status Layout
+- **Initiative:** `RD-009` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As an Xteink X4 v2 user, I want cold boot to display the PocketScribe splash briefly before opening the Project Homescreen (while BLE connects in the background), and to show clean status, battery, and touch controls when waiting for a keyboard, so that the boot experience feels intentional without delaying me.
+- **Acceptance Criteria:**
+  - **Scenario 1: Brief Cold-Boot Splash on X4 Before Homescreen**
+    - **Given** a cold boot on `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC`
+    - **When** `app_main()` initializes SD and BLE
+    - **Then** the PocketScribe boot splash remains visible briefly (~`1.5 s` via non-blocking LVGL timer) before transitioning to the Project Homescreen, and `CW2017` battery + status text align cleanly on both `800×480` and `480×800`.
+
+### `US-037` — Zero `editor.cpp` Changes, Build/Test Parity & Adversarial Audit
+- **Initiative:** `RD-009` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a maintainer, I want `RD-009` verified with zero changes to `editor.cpp`, all 9 host ASan/UBSan test suites, LVGL 9.6 WASM build, ESP-IDF `xteink_x4_classic` build (`< 6.25 MB`), and a Context-Free Adversarial Subagent Audit (`PASS`), so that typing latency and firmware stability remain uncompromised.
+- **Acceptance Criteria:**
+  - **Scenario 1: Full Verification Gate**
+    - **Given** the completed `RD-009` implementation
+    - **When** all host tests, WASM, ESP-IDF `xteink_x4_classic`, and the Adversarial Subagent Audit run
+    - **Then** `editor.cpp` has `0` changes, all 9 host suites pass, WASM & ESP-IDF builds succeed (`< 6.25 MB`), and the Adversarial Audit returns `PASS`.
+
+---
+
 ## ✅ Completed User Stories (`DONE` — `RD-010`)
 
 ### `US-031` — X4-Native Typography Scale & High-Contrast 1-Bit Font Sizing

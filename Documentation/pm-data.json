@@ -621,20 +621,20 @@
     {
       "backlogIds": [],
       "bedrock": [],
-      "column": "next",
+      "column": "now",
       "domain": "Pocket Writing UX",
-      "hypothesis": "Designing a bespoke 1-bit PocketScribe boot screen in editor_ui.cpp will establish clear product identity from the first second of cold boot without adding any latency to editor.cpp.",
+      "hypothesis": "Designing a bespoke 1-bit PocketScribe boot screen in editor_ui.cpp with a minimal portable-typewriter & travel emblem and a brief cold-boot splash timer will establish clear product identity without adding any latency to editor.cpp.",
       "id": "RD-009",
-      "outcome": "Powering on the Xteink X4 v2 displays a clean, unmistakable PocketScribe boot loading screen (custom 1-bit wordmark/emblem, status cue, battery badge) that feels cohesive with the rest of the PocketScribe UI.",
+      "outcome": "Powering on the Xteink X4 v2 displays a minimal, unmistakable PocketScribe boot loading screen (1-bit portable-typewriter & travel emblem, PocketScribe wordmark, status cue, battery badge) briefly on cold boot before opening the Project Homescreen.",
       "parentO": "OKR-01",
-      "priority": "Medium",
-      "problem": "The boot / BLE-connect loading screen (s_scr_ble_prompt in editor_ui.cpp) still looks like a Draftling clone rather than an intentional PocketScribe-native welcome experience.",
-      "scopes": [
-        "Custom 1-bit PocketScribe wordmark / emblem graphic (nib/notebook/pocket deck motif) & bold typography",
-        "Clean BLE-keyboard scan / wake status indicator & battery readout integrated into the boot card",
-        "Consistent 1-bit framing across 800x480 (X4 Classic) and 480x800 (portrait / Web)"
+      "priority": "High",
+      "problem": "The boot / BLE-connect loading screen (s_scr_ble_prompt in editor_ui.cpp) still looks like a Draftling clone and X4 cold boot jumps straight past it before the user sees it.",
+      "scopes": [],
+      "storyIds": [
+        "US-035",
+        "US-036",
+        "US-037"
       ],
-      "storyIds": [],
       "targetOKR": "OKR-01.2",
       "themes": [],
       "title": "Custom PocketScribe Boot Loading Screen & Brand Identity"
@@ -1365,6 +1365,57 @@
       "targetOKR": "OKR-01.2",
       "title": "Option A Editor Polish (Focus Mode Ctrl+H, Crisp Editor Font & Tighter Flush Loop)",
       "want": "XType-style distraction-free Focus Mode, crisper default editor font, and tighter key-to-flush responsiveness"
+    },
+    {
+      "criteria": [
+        {
+          "given": "s_scr_ble_prompt renders on 800x480 or 480x800",
+          "then": "a crisp LV_COLOR_FORMAT_I1 1-bit portable-typewriter + travel emblem, bold PocketScribe wordmark, and subtle version badge render cleanly",
+          "when": "the boot screen is displayed"
+        }
+      ],
+      "id": "US-035",
+      "initiativeId": "RD-009",
+      "persona": "Xteink X4 v2 writer",
+      "soThat": "the device feels purposefully crafted rather than a generic firmware clone",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Minimal 1-Bit Typewriter & Travel Emblem + PocketScribe Wordmark",
+      "want": "a minimal 1-bit emblem evoking a portable typewriter and travel alongside a crisp PocketScribe wordmark"
+    },
+    {
+      "criteria": [
+        {
+          "given": "a cold boot on CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC",
+          "then": "the boot splash remains visible briefly (~1.5 s) before opening Project Homescreen, with aligned battery and status layout",
+          "when": "app_main() initializes SD and BLE"
+        }
+      ],
+      "id": "US-036",
+      "initiativeId": "RD-009",
+      "persona": "Xteink X4 v2 user",
+      "soThat": "the boot experience feels intentional without delaying drafting",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Brief Cold-Boot Splash Transition & Responsive 1-Bit Status Layout",
+      "want": "cold boot to display the PocketScribe splash briefly before opening the Project Homescreen"
+    },
+    {
+      "criteria": [
+        {
+          "given": "the completed RD-009 implementation",
+          "then": "editor.cpp has 0 changes, all 9 host suites pass, WASM & ESP-IDF builds succeed (< 6.25 MB), and Adversarial Audit returns PASS",
+          "when": "all host tests, WASM, ESP-IDF xteink_x4_classic, and Adversarial Audit run"
+        }
+      ],
+      "id": "US-037",
+      "initiativeId": "RD-009",
+      "persona": "firmware maintainer",
+      "soThat": "typing latency and firmware stability remain uncompromised",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Zero editor.cpp Changes, Build/Test Parity & Adversarial Audit",
+      "want": "RD-009 verified with zero editor.cpp changes, full test/build parity, and an Adversarial Subagent Audit PASS"
     }
   ],
   "strategy": [
