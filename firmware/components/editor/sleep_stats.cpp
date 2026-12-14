@@ -1,6 +1,7 @@
 #include "sleep_stats.h"
 #include "project_config.h"
 #include "ws_structure.h"
+#include "ps_motif_data.h"
 
 #if !defined(POCKETSCRIBE_HOST_TEST)
 #include "editor_ui.h"
@@ -380,13 +381,28 @@ void sleep_stats_render(const SleepStatsData &stats,
     const int cx        = width / 2;
 
     /* Vertical rhythm adapts cleanly to 800x480 landscape and 480x800 portrait. */
-    int y = portrait ? (height / 8) : (height / 9);
+    int y = portrait ? (height / 10) : (height / 12);
 
-    /* 1. Brand header + crisp 1px rule */
-    c.draw_text_centered(cx, y, "POCKETSCRIBE", 2, content_w, 4);
-    y += 26;
+    /* 1. Minimalist 1-bit motif + PocketScribe wordmark + crisp 1px rule */
+    {
+        const int mx = cx - PS_MOTIF_W / 2;
+        for (int row = 0; row < PS_MOTIF_H; ++row) {
+            for (int bx = 0; bx < PS_MOTIF_STRIDE; ++bx) {
+                uint8_t byte = kPsMotifBits[row * PS_MOTIF_STRIDE + bx];
+                if (byte == 0) continue;
+                for (int bit = 0; bit < 8; ++bit) {
+                    if (byte & (1u << (7 - bit))) {
+                        c.plot(mx + bx * 8 + bit, y + row, 0x00);
+                    }
+                }
+            }
+        }
+        y += PS_MOTIF_H + 6;
+    }
+    c.draw_text_centered(cx, y, "PocketScribe", 2, content_w, 2);
+    y += 24;
     c.draw_hline(margin_x, y, content_w, 1, 0x00);
-    y += portrait ? 52 : 34;
+    y += portrait ? 44 : 26;
 
     /* 2. Active Project Title (or clean fallback when no project is active) */
     std::string proj_title = !stats.project_label.empty()
