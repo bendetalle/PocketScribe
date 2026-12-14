@@ -93,10 +93,20 @@
   ],
   "releases": [
     {
+      "backlogIds": [],
+      "commit": "HEAD",
+      "date": "2026-12-14",
+      "initiativeId": "RD-007",
+      "notes": "Updated X4 Classic Power button (GPIO3) 2 s long press to trigger editor_ui_request_sleep() (deep sleep + Sleep Stats, prompting on unsaved changes) and moved ble_keyboard_forget_all() to a 2 s hold on Up (BTN_LEFT_PIN). Bumped PROJECT_VER to 0.8.4.",
+      "storyIds": [],
+      "title": "X4 Power 2s Hold Sleep & Up 2s Hold Forget Keyboards",
+      "version": "v0.8.4"
+    },
+    {
       "backlogIds": [
         "BL-006"
       ],
-      "commit": "HEAD",
+      "commit": "471a432",
       "date": "2026-12-14",
       "initiativeId": "RD-007",
       "notes": "Skipped Word-Smith/ directories and ws-settings.md in binder_ui.cpp (scan_dirs, collect_dirs_rec), project_config.cpp (count_md_recursive, HomeScreenModel::refresh), and projects.cpp (project_list, project_stats_walk) while keeping ws_find_structure_file() reading/writing Word-Smith/ws-structure.md behind the scenes. Added test_bl006_hide_word_smith_folder in phase5_test (123 checks PASS); zero editor.cpp changes; 9/9 host ASan/UBSan suites, WASM (v0.8.3, a7bd0489b702), and ESP-IDF (0x334d20 bytes, 49% free) passing.",

@@ -4,6 +4,15 @@
 
 ---
 
+## `v0.8.4` — X4 Power `2 s` Hold Sleep & `Up` `2 s` Hold Forget Keyboards (`RD-007`)
+- **Date:** 2026-12-14
+- **Commit:** `HEAD` *(Hardware ergonomics: Power 2 s hold -> deep sleep via editor_ui_request_sleep(), Up 2 s hold -> forget BLE keyboards)*
+- **Initiative:** `RD-007` (`OKR-03.1`)
+- **Highlights:**
+  - Updated `xteink_x4_classic_power_key_poll_cb()` (`firmware/main/main.cpp`) so holding the Power button (`GPIO3`) for `2 s` triggers `editor_ui_request_sleep()` (prompts to save/discard if unsaved changes exist, otherwise enters deep sleep with the Sleep Stats Screen).
+  - Moved `ble_keyboard_forget_all()` to a `2 s` hold on the `Up` button (`BTN_LEFT_PIN` in `xteink_x4_classic_nav_poll_cb()`), matching `ONEPAGE_C61` ergonomics.
+  - Bumped `PROJECT_VER` to `0.8.4` (`firmware/CMakeLists.txt`).
+
 ## `v0.8.3` — Hide `Word-Smith/` Internal Folder Across Binder & Homescreen (`BL-006`)
 - **Date:** 2026-12-14
 - **Commit:** `HEAD` *(BL-006: skip Word-Smith/ and ws-settings.md in Binder, Move Picker, Homescreen, and project stats)*
