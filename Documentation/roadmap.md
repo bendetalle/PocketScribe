@@ -6,23 +6,7 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-010` — X4-Native Typography, 1-Bit Iconography, Card Hierarchy & Editor Feel (`Option A`)
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
-- **Domain:** Pocket Writing UX | **Priority:** High
-- **Problem:** Physical Xteink X4 v2 hardware testing (`800×480` at `~220 DPI` on `4.26"` E-Ink) revealed that PocketScribe's UI and editor feel lack visual polish and readability compared to XType:
-  1. **Text too small & thin:** `pocketscribe_nav.cpp` leaves card titles/rows on `CONFIG_LV_FONT_DEFAULT_MONTSERRAT_14=y` (`14 px` ≈ `1.6 mm` tall on physical glass), and Montserrat's thin strokes look faint under fast E-Ink refreshes.
-  2. **Cramped spacing:** `46 px` project/outliner cards and `22 px` binder rows are sized around `14 px` text, leaving little breathing room.
-  3. **No 1-bit iconography or visual design:** Aside from `LV_SYMBOL_DOWN`/`RIGHT` in Binder, screens are plain text (`[SYNC: ON]`, `+ New project`) with no folder, document, sync, battery, or keyboard icons.
-  4. **Editor feel (Option A):** While XType also falls back to standard `Uc8279X4Driver` on X4 `UC8279` (`reference/XType/src/Hw.cpp:63-70`), XType's editor feels cleaner and punchier due to bolder 1-bit typography, hide-chrome focus mode (`Ctrl+H`), and a tighter input-to-flush loop.
-- **Outcome:** PocketScribe's Homescreen, Binder, Outliner, `F1` Menu, and Editor feature comfortable, high-contrast E-Ink typography (`18–20 px` titles, `16 px` metadata, solid stroke weights), generous card spacing, crisp 1-bit icons, and an XType-grade distraction-free editor feel with zero changes to `editor.cpp`.
-- **Hypothesis:** Explicit font sizing (`FONT_18`/`FONT_20` titles, `FONT_16` body/meta), `56–64 px` card heights, custom 1-bit icon glyphs, and Option A editor polish (focus mode + tighter flush scheduling) will deliver XType-class visual appeal and drafting satisfaction while preserving split-pane Inspector, Word-Smith `.md`, and the Web simulator.
-- **Active Sprint User Stories (`NOW`):**
-  - `US-031`: X4-Native Typography Scale & High-Contrast 1-Bit Font Sizing
-  - `US-032`: Crisp 1-Bit Iconography (Project, Folder, Scene, Sync, Battery, Keyboard)
-  - `US-033`: Generous Card Breathing Room & `F1` Menu/Settings Hierarchy
-  - `US-034`: Option A Editor Polish (Focus Mode `Ctrl+H`, Crisp Editor Font & Tighter Flush Loop)
-- **Reference Artifacts:** `firmware/components/editor/pocketscribe_nav.cpp`, `firmware/components/editor/editor_ui.cpp`, `firmware/sdkconfig.defaults.xteink_x4_classic`
-- **Grounded Backlog Items:** —
+*(Ready to promote `RD-009` from `⚡ NEXT`.)*
 
 ---
 
@@ -59,6 +43,17 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-010` — X4-Native Typography, 1-Bit Iconography, Card Hierarchy & Editor Feel (`Option A`) *(`v0.8.0`–`v0.8.4`)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.8.0` (`5f7f5f6`) .. `v0.8.4` (`03f8c2d`)
+- **Shipped Capabilities (Production Bedrock):**
+  - Upgraded Homescreen, Binder, Outliner (`pocketscribe_nav.cpp`), and `F1` Menu/Settings/Help (`editor_ui.cpp`) to crisp 1-bit `19 px` (`hires_11`) titles and `16 px` (`hires_9` with `DRAFTLING_HIRES_SLOT_9` / `FONT_9` fallback) metadata while keeping `LV_SYMBOL_*` on `LV_FONT_DEFAULT` in the X4 rail (`US-031`).
+  - Added 8 `16×16` `LV_COLOR_FORMAT_I1` 1-bit icons (`ps_icons.h`, `ps_icons.c`: project, closed/open folder, scene, sync on/off, battery, BLE keyboard) wired into Homescreen, Binder, Outliner, and header status indicators (`US-032`).
+  - Increased card/row geometry (`60 px` cards, `38 px` `+ New` rows, `32 px` Binder/Move rows, `34 px` header, `28 px` footer, `2 px` borders, `6 px` selection bars) while preserving zero-flash `try_fast_selection_update()` (`US-033`).
+  - Implemented Option A editor polish (`US-034`): Focus Mode (`Ctrl+H` hiding/restoring chrome bars, `Ctrl+Shift+H` Find & Replace), crisper default editor font (`s_font_size = 14`), `LVGL_TASK_MIN_DELAY_MS = 5` on `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC` (`lvgl_port.cpp`), `v<version>` headers, direct X4 Homescreen cold boot, `Word-Smith/` directory resolution & hiding (`BL-005`, `BL-006`), and `Power` `2 s` hold sleep + `Up` `2 s` hold forget keyboards (`v0.8.4`), verified on physical X4 v2 with zero changes to `editor.cpp`.
+- **Delivered Stories:** `US-031`, `US-032`, `US-033`, `US-034`
+- **Resolved Backlog Items:** `BL-005`, `BL-006`
 
 ### `RD-007` — Physical Xteink X4 v2 Hardware Bring-Up, Latency Bench & Dual-Boot Verification *(`v0.7.0`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(also completes `OKR-03.1`, Score: `1.00`)*

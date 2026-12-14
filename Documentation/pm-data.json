@@ -640,9 +640,17 @@
       "title": "Custom PocketScribe Boot Loading Screen & Brand Identity"
     },
     {
-      "backlogIds": [],
-      "bedrock": [],
-      "column": "now",
+      "backlogIds": [
+        "BL-005",
+        "BL-006"
+      ],
+      "bedrock": [
+        "Upgraded Homescreen, Binder, Outliner, and F1 Menu/Settings/Help to crisp 1-bit 19 px (hires_11) titles and 16 px (hires_9) metadata (US-031).",
+        "Added 8 16x16 LV_COLOR_FORMAT_I1 1-bit icons (ps_icons.h/c) for projects, folders, scenes, sync, battery, and BLE keyboard (US-032).",
+        "Increased card/row geometry (60 px cards, 32 px Binder rows, 2 px borders, 6 px selection bars) preserving try_fast_selection_update() (US-033).",
+        "Implemented Option A editor polish: Focus Mode (Ctrl+H), default 21 px Hack editor font, LVGL_TASK_MIN_DELAY_MS=5, v0.8.x headers, direct X4 Homescreen cold boot, Word-Smith/ resolution & hiding (BL-005, BL-006), and Power 2s hold sleep (v0.8.4) with zero editor.cpp changes (US-034)."
+      ],
+      "column": "done",
       "domain": "Pocket Writing UX",
       "hypothesis": "Explicit font sizing (FONT_18/FONT_20 titles, FONT_16 body/meta, or a bolder 1-bit-tuned font), 56-64 px card heights, custom 1-bit icon glyphs, and Option A editor polish (focus mode + tighter flush loop) across pocketscribe_nav.cpp and editor_ui.cpp will deliver XType-class visual appeal and drafting satisfaction with zero editor.cpp overhead.",
       "id": "RD-010",
@@ -650,15 +658,17 @@
       "parentO": "OKR-01",
       "priority": "High",
       "problem": "Physical Xteink X4 v2 hardware testing (800x480 at ~220 DPI on 4.26\" E-Ink) revealed that PocketScribe's UI lacks visual appeal and readability compared to XType: (1) text is too small and thin (pocketscribe_nav.cpp defaults to CONFIG_LV_FONT_DEFAULT_MONTSERRAT_14=y, ~1.6 mm tall, with faint strokes under fast E-Ink refresh); (2) 46 px cards and 22 px Binder rows are cramped; (3) aside from LV_SYMBOL_DOWN/RIGHT, there are no 1-bit icons (folder, doc, sync, battery, keyboard) or inviting visual hierarchy.",
-      "scopes": [
-        "Typography Scale & Weight: upgrade Homescreen, Binder, Outliner, and F1 Menu/Settings from 14 px default to 18-20 px titles and 16 px metadata with stronger stroke contrast",
-        "1-Bit Iconography: add crisp 1-bit icons for projects, folders, Markdown scenes, GitHub sync status, BLE keyboard, and battery",
-        "Card Breathing Room & Layout: increase card heights/padding (~56-64 px cards, ~30-34 px binder rows) and refine the button rail and header/footer hierarchy"
+      "release": "v0.8.0–v0.8.4",
+      "scopes": [],
+      "storyIds": [
+        "US-031",
+        "US-032",
+        "US-033",
+        "US-034"
       ],
-      "storyIds": [],
       "targetOKR": "OKR-01.2",
       "themes": [],
-      "title": "X4-Native Typography, 1-Bit Iconography & Card Hierarchy Polish"
+      "title": "X4-Native Typography, 1-Bit Iconography, Card Hierarchy & Editor Feel (Option A)"
     }
   ],
   "stories": [
