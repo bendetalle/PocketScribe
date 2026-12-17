@@ -422,6 +422,132 @@ static int test_sleep_stats(void)
     SleepStatsData ws_fallback = sleep_stats_collect(root, "SampleNovelFolder", "", 50);
     CHECK(ws_fallback.project_target == 50000);
 
+    /* ---- RD-014 / BL-014: Word-Smith/ws-history.md & Session Telemetry ---- */
+    {
+        char vtmpl[] = "/tmp/ps_phase4_vault_XXXXXX";
+        char *vdir = mkdtemp(vtmpl);
+        CHECK(vdir != nullptr);
+        std::string vroot(vdir);
+        std::string proj = vroot + "/Sample Novel";
+        std::string ms   = proj + "/Manuscript";
+        std::string wsdir = vroot + "/Word-Smith";
+        CHECK(mkdir(proj.c_str(), 0755) == 0);
+        CHECK(mkdir(ms.c_str(), 0755) == 0);
+        CHECK(mkdir(wsdir.c_str(), 0755) == 0);
+
+        /* Pure .md fallback when ws-history.md is absent */
+        bool hist_exists = true;
+        sleep_stats_find_history_file(proj, &hist_exists);
+        CHECK(!hist_exists);
+
+        /* Create initial scene with 5 words */
+        CHECK(write_text(ms + "/Ch1.md", "one two three four five\n"));
+        ProjectIndex pidx;
+        IndexEntry pe;
+        pe.words = 5;
+        pe.target = 1000;
+        pe.status = "draft";
+        pidx.entries["Manuscript/Ch1.md"] = pe;
+        CHECK(index_save(proj, pidx));
+
+        /* First commit initializes baseline without creating ws-history.md */
+        SleepStatsData s0 = sleep_stats_commit_session(proj, "Sample Novel",
+                                                       "Manuscript/Ch1.md", 90, "2026-08-12");
+        CHECK(!s0.has_history);
+        CHECK(!s0.has_session_delta);
+        sleep_stats_find_history_file(proj, &hist_exists);
+        CHECK(!hist_exists);
+
+        /* Add sibling /Word-Smith/ws-history.md with outside notes & By note section */
+        const std::string hist_path = wsdir + "/ws-history.md";
+        CHECK(write_text(hist_path,
+            "# My Writing Log\n\n"
+            "<!-- wordsmith:history:start -->\n"
+            "### 2026 — 2 days, +700 net\n\n"
+            "| Date | Added | Deleted | Net |\n"
+            "| --- | ---: | ---: | ---: |\n"
+            "| 2026-08-11 | 400 | 0 | 400 |\n"
+            "| 2026-08-10 | 350 | 50 | 300 |\n\n"
+            "### By note\n\n"
+            "| Date | Note | Added | Deleted | Net |\n"
+            "| --- | --- | ---: | ---: | ---: |\n"
+            "| 2026-08-11 | Sample Novel/Manuscript/Ch1.md | 400 | 0 | 400 |\n"
+            "<!-- wordsmith:history:end -->\n"
+            "\nFooter note outside markers.\n"));
+
+        std::string found_hist = sleep_stats_find_history_file(proj, &hist_exists);
+        CHECK(hist_exists);
+        CHECK(found_hist == hist_path);
+
+        /* Read-only collect on 2026-08-12 morning (today empty, yesterday active -> streak=2) */
+        SleepStatsData morning = sleep_stats_collect(proj, "Sample Novel",
+                                                     "Manuscript/Ch1.md", 88, "2026-08-12");
+        CHECK(morning.has_history);
+        CHECK(!morning.has_today);
+        CHECK(morning.streak_days == 2);
+        CHECK(morning.total_active_days == 2);
+
+        /* Offline fallback (empty today_ymd) still computes streak from latest active day */
+        SleepStatsData offline = sleep_stats_collect(proj, "Sample Novel",
+                                                     "Manuscript/Ch1.md", 88, "");
+        CHECK(offline.has_history);
+        CHECK(!offline.has_today);
+        CHECK(offline.streak_days == 2);
+
+        /* Draft +6 words in Ch1.md and commit session on 2026-08-12 */
+        CHECK(write_text(ms + "/Ch1.md",
+                         "one two three four five six seven eight nine ten eleven\n"));
+        SleepStatsData drafted = sleep_stats_commit_session(proj, "Sample Novel",
+                                                            "Manuscript/Ch1.md", 87, "2026-08-12");
+        CHECK(drafted.has_history);
+        CHECK(drafted.has_session_delta);
+        CHECK(drafted.session_delta == 6);
+        CHECK(drafted.has_today);
+        CHECK(drafted.today_added == 6);
+        CHECK(drafted.today_net == 6);
+        CHECK(drafted.streak_days == 3);
+        CHECK(drafted.total_active_days == 3);
+
+        /* Verify ws-history.md preserved outside text and ### By note verbatim */
+        std::ifstream hf(hist_path);
+        std::string updated_hist((std::istreambuf_iterator<char>(hf)),
+                                 std::istreambuf_iterator<char>());
+        CHECK(updated_hist.find("# My Writing Log") != std::string::npos);
+        CHECK(updated_hist.find("Footer note outside markers.") != std::string::npos);
+        CHECK(updated_hist.find("### By note") != std::string::npos);
+        CHECK(updated_hist.find("| 2026-08-11 | Sample Novel/Manuscript/Ch1.md | 400 | 0 | 400 |") != std::string::npos);
+        CHECK(updated_hist.find("| 2026-08-12 | 6 | 0 | 6 |") != std::string::npos);
+
+        /* Offline commit (no valid clock) must NOT write 1970-01-01 into ws-history.md */
+        CHECK(write_text(ms + "/Ch1.md", "one two\n"));
+        SleepStatsData off_commit = sleep_stats_commit_session(proj, "Sample Novel",
+                                                               "Manuscript/Ch1.md", 86, "");
+        CHECK(off_commit.session_delta == -9);
+        std::ifstream hf2(hist_path);
+        std::string after_off((std::istreambuf_iterator<char>(hf2)),
+                              std::istreambuf_iterator<char>());
+        CHECK(after_off.find("1970-01-01") == std::string::npos);
+
+        /* Extended stats render cleanly on 800x480 landscape & 480x800 portrait (>90% white) */
+        MockFramebuffer fb_ext_land(800, 480);
+        sleep_stats_render(drafted, 800, 480,
+                           MockFramebuffer::clear_cb, MockFramebuffer::pixel_cb, &fb_ext_land);
+        CHECK(fb_ext_land.oob_writes == 0);
+        size_t b_land = fb_ext_land.count_black();
+        CHECK(b_land > 1000);
+        CHECK((double)(fb_ext_land.pixels.size() - b_land) / (double)fb_ext_land.pixels.size() > 0.90);
+
+        MockFramebuffer fb_ext_port(480, 800);
+        sleep_stats_render(drafted, 480, 800,
+                           MockFramebuffer::clear_cb, MockFramebuffer::pixel_cb, &fb_ext_port);
+        CHECK(fb_ext_port.oob_writes == 0);
+        size_t b_port = fb_ext_port.count_black();
+        CHECK(b_port > 1000);
+        CHECK((double)(fb_ext_port.pixels.size() - b_port) / (double)fb_ext_port.pixels.size() > 0.90);
+
+        rm_rf(vroot);
+    }
+
     rm_rf(root);
     return 0;
 }

@@ -4,6 +4,7 @@
  * Strictly isolated from editor.cpp's keystroke path (0 ms typing overhead).
  */
 #include "pocketscribe_nav.h"
+#include "sleep_stats.h"
 
 #include <algorithm>
 #include <cctype>
@@ -761,7 +762,13 @@ bool refresh_project_index_after_sync(const std::string &project_root)
 
     ProjectIndex idx = index_load(project_root);
     index_refresh(project_root, idx, ws_ptr, vault_wide ? proj_name : "");
-    return index_save(project_root, idx);
+    bool ok = index_save(project_root, idx);
+    if (ok) {
+        uint64_t total_words = 0;
+        for (const auto &kv : idx.entries) total_words += kv.second.words;
+        sleep_stats_reset_baseline(project_root, total_words);
+    }
+    return ok;
 }
 
 } /* namespace pocketscribe */

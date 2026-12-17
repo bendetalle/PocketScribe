@@ -4,7 +4,42 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*(No active sprint stories — `RD-015` graduated to `DONE` in `v0.13.0`.)*
+*(No active sprint stories — `RD-014` graduated to `DONE` in `v0.14.0`.)*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-014`)
+
+### `US-054` — Word-Smith `ws-history.md` Parser, Atomic Updater & Graceful Fallback
+- **Initiative:** `RD-014` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As an Obsidian + Word-Smith writer, I want PocketScribe's `sleep_stats.cpp` to locate and parse `ws-history.md` (`<project>/ws-history.md`, `<project>/Word-Smith/ws-history.md`, or `<sd_root>/Word-Smith/ws-history.md`) and atomically update today's row when the clock is valid—while gracefully skipping when `ws-history.md` is absent—so that my writing streak and daily counts stay in sync across desktop and X4 without breaking pure `.md` vaults.
+- **Acceptance Criteria:**
+  - **Scenario 1: Parse Daily Counts & Streak from `ws-history.md`**
+    - **Given** an existing `Word-Smith/ws-history.md` with `<!-- wordsmith:history:start/end -->` markers, daily rows, and a `### By note` table
+    - **When** `sleep_stats_collect()` reads `ws-history.md`
+    - **Then** it extracts today's net/added words, active days count, and current consecutive-day streak (falling back to the latest active day when the offline RTC clock is unset) without modifying `### By note` or outside-marker text.
+  - **Scenario 2: Atomic Pre-Sleep Update & Pure `.md` Fallback**
+    - **Given** a drafting session delta on a project with `ws-history.md` and a valid system date (`year >= 2020`), or a pure `.md` project without `ws-history.md`
+    - **When** `sleep_stats_commit_session()` runs before sleep
+    - **Then** `ws-history.md` is updated atomically when present (never creating a new `ws-history.md` when absent, and never writing `1970-01-01` when offline without SNTP).
+
+### `US-055` — Session Word Delta Tracking & Extended Sleep Stats Rendering
+- **Initiative:** `RD-014` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As a pocket writer putting my X4 to sleep, I want the zero-power Sleep Stats screen to display my session word delta, today's word count, and writing streak cleanly in both `800×480` landscape and `480×800` portrait without clipping the footer or losing the >90% white E-Ink aesthetic.
+- **Acceptance Criteria:**
+  - **Scenario 1: Session Delta & Extended Stats Display**
+    - **Given** a project with updated `.pocketscribe/index.json` and optional `ws-history.md` telemetry
+    - **When** `sleep_stats_render()` renders on `800×480` (0/90/180/270 deg) and `480×800`
+    - **Then** daily/session/streak metrics render legibly above the bottom rule, `>90%` white background is preserved, zero out-of-bounds pixels occur, and Git sync refreshes the baseline so pulled words don't inflate session delta.
+
+### `US-056` — Zero `editor.cpp` Changes & Host/WASM/ESP-IDF Verification Gate
+- **Initiative:** `RD-014` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As a maintainer, I want `RD-014` verified with zero changes to `editor.cpp`, all host ASan/UBSan test suites passing (including new `ws-history.md` & extended Sleep Stats tests in `phase4_test`), and clean WASM + ESP-IDF `xteink_x4_classic` builds.
+- **Acceptance Criteria:**
+  - **Scenario 1: Full Verification Gate**
+    - **Given** the completed `RD-014` implementation
+    - **When** host ASan/UBSan suites, `web_client` WASM, and ESP-IDF `xteink_x4_classic` run
+    - **Then** `editor.cpp` has `0` changes and all tests and builds pass cleanly.
 
 ---
 
@@ -618,7 +653,7 @@
 | **BL-011** | Missing `PageUp` and `PageDown` keyboard shortcuts | Pocket Writing UX | Medium | Done | `RD-013` | `OKR-01.2` | Added `PageUp`/`PageDown` (and `Ctrl+Up`/`Ctrl+Down`) page jumping across Homescreen, Binder, Outliner (`pocketscribe_nav.cpp`), and `Alt+P` QuickPicker (`inspector_ui.cpp`) (`US-044`, `v0.12.0`). |
 | **BL-012** | Pressing `Enter` does not auto-continue Markdown bullets | Pocket Writing UX | Medium | Done | `RD-013` | `OKR-01.2` | Implemented `md_enter(bool shift)` in `md_editor.cpp` for automatic `- ` / `* ` / `+ ` bullet continuation and empty-bullet exit (`US-045`, `v0.12.0`). |
 | **BL-013** | Note pinning (`Alt+P`) cannot cross folders or projects | Pocket Writing UX | Medium | Done | `RD-013` | `OKR-01.2` | Extended `QuickPinPickerModel` and `resolve_pin_abs_path()` (`inspector_ui.cpp`) for cross-folder and cross-project note pinning (`@Project/path/file.md`) (`US-047`, `v0.12.0`). |
-| **BL-014** | Sleep Stats screen needs additional stats & `ws-history.md` support | Hardware / Telemetry | Medium | Open | `RD-014` | `OKR-03.1` | `sleep_stats.cpp` only shows basic project/scene counts and battery; user wants additional writing stats (e.g., `Word-Smith/ws-history.md` daily/session/streak with graceful fallback when `Word-Smith/` is absent). |
+| **BL-014** | Sleep Stats screen needs additional stats & `ws-history.md` support | Hardware / Telemetry | Medium | Done | `RD-014` | `OKR-03.1` | Implemented `sleep_stats_find_history_file()`, `ws-history.md` parser/atomic updater, `.pocketscribe/sleep_state.json` session delta baseline (with Git-sync reset in `pocketscribe_nav.cpp`), and extended Sleep Stats rendering in `sleep_stats.cpp` with graceful fallback when `Word-Smith/` is absent or clock is unset (`phase4_test` `194 checks`, `phase5_test` `123 checks`, `phase3_test` `81 checks`, `phase2`, WASM, ESP-IDF `xteink_x4_classic`). |
 | **BL-015** | Binder and Outliner display YAML `title` key instead of `.md` filename | Pocket Writing UX | Medium | Done | `RD-013` | `OKR-01.2` | Updated `binder_ui.cpp` and `outliner_ui.cpp` to display `.md` filename stems instead of YAML `title` (`US-046`, `v0.12.0`). |
 | **BL-016** | Writing new file/project/scene names flashes excessively | E-Ink Performance | High | Done | `RD-015` | `OKR-01.1` | Fixed `s_lbl_prompt_val` live in-place updates in `pocketscribe_nav.cpp` (`US-052`, `v0.13.0`). |
 | **BL-017** | Excessive E-Ink flashing when navigating non-editor screens | E-Ink Performance | High | Done | `RD-015` | `OKR-01.1` | Skipped `huge` full-refresh promotion on `UC8279` (`display_xteink_epd.cpp`) and removed unconditional `display_request_full_refresh()` / `display_clear(0xFF)` calls in `pocketscribe_nav.cpp`, `editor_ui.cpp`, and `inspector_ui.cpp` (`US-052`, `v0.13.0`). |

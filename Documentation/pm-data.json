@@ -204,9 +204,9 @@
       "id": "BL-014",
       "impact": "sleep_stats.cpp only shows basic project/scene counts and battery; user wants additional writing stats (e.g. Word-Smith/ws-history.md daily/session/streak with graceful fallback when Word-Smith/ is absent).",
       "linkedInitiative": "RD-014",
-      "resolution": "Read/update Word-Smith/ws-history.md and render extended writing stats on the Sleep Stats screen.",
+      "resolution": "Implemented ws-history.md parser/atomic updater, .pocketscribe/sleep_state.json session delta baseline (reset on Git sync), and extended Sleep Stats rendering in sleep_stats.cpp with graceful fallback when Word-Smith/ is absent or clock is unset (US-054..US-056).",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-03.1",
       "title": "Sleep Stats screen needs additional stats & ws-history.md support"
     },
@@ -826,8 +826,8 @@
     {
       "id": "RD-014",
       "title": "Extended Sleep Stats & Word-Smith/ws-history.md Session Telemetry",
-      "horizon": "next",
-      "status": "planned",
+      "horizon": "done",
+      "status": "done",
       "parentObjective": "OKR-03",
       "targetKR": "OKR-03.1",
       "domain": "Hardware & Telemetry",
@@ -837,11 +837,18 @@
       "hypothesis": "Parsing/updating Word-Smith/ws-history.md during pre-sleep stats collection and extending sleep_stats_render() will give writers motivating zero-power feedback while keeping non-Word-Smith vaults unaffected.",
       "scope": [
         "Read/update Word-Smith/ws-history.md in sleep_stats.cpp with graceful fallback when Word-Smith/ is absent (BL-014)",
-        "Additional daily/session/streak stats on the zero-power Sleep Stats screen"
+        "Track session word delta across drafting & sync without inflating session totals on Git pulls",
+        "Render daily/session/streak stats on the zero-power Sleep Stats screen (800x480 & 480x800)"
       ],
       "backlogIds": [
         "BL-014"
-      ]
+      ],
+      "userStories": [
+        "US-054",
+        "US-055",
+        "US-056"
+      ],
+      "release": "v0.14.0"
     },
     {
       "id": "RD-016",
@@ -2044,6 +2051,57 @@
       "targetOKR": "OKR-01.2",
       "title": "Zero editor.cpp Changes, Build/Test Parity & Adversarial Audit",
       "want": "RD-009 verified with zero editor.cpp changes, full test/build parity, and an Adversarial Subagent Audit PASS"
+    },
+    {
+      "criteria": [
+        {
+          "given": "an existing Word-Smith/ws-history.md with history markers, daily rows, and By note table",
+          "then": "sleep_stats_collect() extracts today's words, active days, and streak, and sleep_stats_commit_session() updates it atomically when clock >= 2020 with graceful fallback when absent",
+          "when": "pre-sleep stats collection and commit run"
+        }
+      ],
+      "id": "US-054",
+      "initiativeId": "RD-014",
+      "persona": "Obsidian + Word-Smith writer",
+      "soThat": "writing streak and daily counts stay in sync across desktop and X4 without breaking pure .md vaults",
+      "status": "Done",
+      "targetOKR": "OKR-03.1",
+      "title": "Word-Smith ws-history.md Parser, Atomic Updater & Graceful Fallback",
+      "want": "sleep_stats.cpp to locate, parse, and atomically update ws-history.md with graceful fallback when absent"
+    },
+    {
+      "criteria": [
+        {
+          "given": "a project with updated index.json and optional ws-history.md telemetry",
+          "then": "daily/session/streak metrics render legibly on 800x480 and 480x800 with >90% white background and zero OOB writes",
+          "when": "sleep_stats_render() renders the Sleep Stats screen"
+        }
+      ],
+      "id": "US-055",
+      "initiativeId": "RD-014",
+      "persona": "pocket writer",
+      "soThat": "deep-sleep gives motivating zero-power feedback on daily/session/streak progress",
+      "status": "Done",
+      "targetOKR": "OKR-03.1",
+      "title": "Session Word Delta Tracking & Extended Sleep Stats Rendering",
+      "want": "the Sleep Stats screen to display session delta, daily words, and writing streak cleanly"
+    },
+    {
+      "criteria": [
+        {
+          "given": "the completed RD-014 implementation",
+          "then": "editor.cpp has 0 changes and all host ASan/UBSan, WASM, and ESP-IDF builds pass cleanly",
+          "when": "host tests, WASM, and ESP-IDF xteink_x4_classic builds run"
+        }
+      ],
+      "id": "US-056",
+      "initiativeId": "RD-014",
+      "persona": "maintainer",
+      "soThat": "typing latency and firmware stability remain uncompromised",
+      "status": "Done",
+      "targetOKR": "OKR-03.1",
+      "title": "Zero editor.cpp Changes & Host/WASM/ESP-IDF Verification Gate",
+      "want": "RD-014 verified with zero editor.cpp changes and all test/build suites passing"
     }
   ],
   "strategy": [

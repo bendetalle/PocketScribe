@@ -12,16 +12,6 @@
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
-### `RD-014` — Extended Sleep Stats & `Word-Smith/ws-history.md` Session Telemetry
-- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-02.1`)*
-- **Domain:** Hardware & Telemetry | **Priority:** Medium
-- **Problem:** The Sleep Stats screen (`sleep_stats.cpp`) currently shows project/scene totals and battery, missing daily/session/streak writing metrics and `Word-Smith/ws-history.md` continuity.
-- **Outcome:** Deep-sleep displays richer writing progress stats (including daily words, session delta, and streak when `Word-Smith/ws-history.md` is present) with graceful fallback for pure `.md` vaults.
-- **Hypothesis:** Parsing/updating `Word-Smith/ws-history.md` during pre-sleep stats collection and extending `sleep_stats_render()` will give writers motivating zero-power feedback while keeping non-Word-Smith vaults unaffected.
-- **Scope:**
-  - Read/update `Word-Smith/ws-history.md` in `sleep_stats.cpp` with graceful fallback when `Word-Smith/` is absent (`BL-014`)
-  - Additional daily/session/streak stats on the zero-power Sleep Stats screen
-
 ### `RD-016` — Wrap-Around Cursor Navigation Across All Menus & Lists
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
 - **Domain:** Pocket Writing UX | **Priority:** Low
@@ -51,6 +41,15 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-014` — Extended Sleep Stats & `Word-Smith/ws-history.md` Session Telemetry *(`v0.14.0`)*
+- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-02.1`, Score: `1.00`)*
+- **Domain:** Hardware & Telemetry | **Priority:** Medium | **Release:** `v0.14.0`
+- **Shipped Capabilities (Production Bedrock):**
+  - Added `sleep_stats_find_history_file()`, `ws-history.md` parser (`<!-- wordsmith:history:start/end -->` preserving `### By note` and outside text), civil-calendar consecutive-day streak calculation (with offline latest-active fallback), and atomic pre-sleep updates (`sleep_stats_commit_session()`) with graceful fallback when `Word-Smith/` is absent (`US-054`, `BL-014`).
+  - Added `.pocketscribe/sleep_state.json` session delta tracking with Git-sync baseline reset (`refresh_project_index_after_sync()` in `pocketscribe_nav.cpp`), extended `sleep_stats_render()` (`Today`, `Session`, `Streak` + `file`/`files` wording), and verified zero `editor.cpp` changes across host ASan/UBSan (`phase4_test` 194, `phase5_test` 123, `phase3_test` 81, `phase2`), WASM, and ESP-IDF `xteink_x4_classic` (`US-055`, `US-056`).
+- **Delivered Stories:** `US-054`, `US-055`, `US-056`
+- **Resolved Backlog Items:** `BL-014`
 
 ### `RD-015` — Minimalist `F1` Menu Hierarchy, Non-Editor E-Ink Flicker Reduction & Web Server Removal *(`v0.13.0`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(also advances `OKR-01.1`, Score: `1.00`)*
