@@ -325,11 +325,14 @@ static void test_us008_nav_transitions_and_layouts(const std::string &sd_root)
     assert(r.abs_path == proj + "/Manuscript/Test 1.md");
     assert(!nav.is_open());
 
-    /* 6. Homescreen -> Space toggles sync -> Esc closes cleanly. */
+    /* 6. Homescreen -> 's' toggles sync (Space is a safe no-op) -> Esc closes cleanly. */
     nav.open_homescreen(sd_root, "Bricked Up");
     assert(nav.mode() == NavMode::Homescreen);
     bool before = nav.homescreen().selected()->sync_enabled;
     r = nav.handle_key(NavKey{NavKeyCode::Space, 0, false, false});
+    assert(r.action == NavAction::None);
+    assert(nav.homescreen().selected()->sync_enabled == before);
+    r = nav.handle_key(NavKey{NavKeyCode::Char, 's', false, false});
     assert(r.action == NavAction::Redraw);
     assert(nav.homescreen().selected()->sync_enabled == !before);
 
