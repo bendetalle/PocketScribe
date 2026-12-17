@@ -4,6 +4,15 @@
 
 ---
 
+## `v0.15.2` — Persistent Git Sync Status Bar & `Ctrl+P` Modal Sleep Hotfix
+- **Date:** 2026-12-17
+- **Commit:** `HEAD` *(Hotfix patch on v0.15.1: keep Git sync status messages in the bottom bar without reverting to helper actions mid-sync, plus Ctrl+P sleep from Homescreen/Binder/Outliner and Menu)*
+- **Initiative:** `RD-016` (`OKR-01.2`)
+- **Highlights:**
+  - Fixed `set_status_with_timeout()` (`editor_ui.cpp`) to update `pocketscribe_modal_set_status(msg)` even when `timeout_ms == 0`, switched all in-progress Wi-Fi connecting and Git sync queue status messages (`sync_queue_next_async()`, `sync_project()`, `start_project_sync()`) to persistent `timeout_ms == 0`, and guarded `restore_default_status()` while a sync is running so helper actions never flash back between sync states.
+  - Wired `Ctrl+P` sleep (`editor_ui_request_sleep()`) inside `pocketscribe_modal_is_open()` and `handle_menu_key()` (`d9c44bc`, `editor_ui.cpp`).
+  - Bumped `PROJECT_VER` to `0.15.2` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, host ASan/UBSan suites (`phase5_test` 142, `phase4_test` 194, `phase3_test` 81, `phase2`), LVGL 9.6 WASM, and ESP-IDF `xteink_x4_classic` build & flash to physical X4 v2.
+
 ## `v0.15.1` — `Ctrl+M` Menu Shortcut, `Action: [Key]` Help Bars & `Ctrl+M -> Sync` Sublevel
 - **Date:** 2026-12-17
 - **Commit:** `HEAD` *(Hotfix patch on v0.15.0: all-project Git sync, per-project Sync sublevel with toggle + latest commit, Ctrl+M menu shortcut, Action: [Key] bottom help bars, and Homescreen Sync footer cleanup)*
