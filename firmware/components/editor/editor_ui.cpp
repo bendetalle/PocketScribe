@@ -11484,8 +11484,16 @@ static void handle_menu_key(const kb_event_t *ev)
     default:
         /* Ctrl+M toggles the menu closed as well. */
         if ((ev->modifier & (KB_MOD_LCTRL | KB_MOD_RCTRL)) &&
+            !(ev->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) &&
             kb_layout_shortcut_char(ev->keycode) == 'm') {
             close_menu();
+            break;
+        }
+        /* Ctrl+P enters deep sleep from the menu as well. */
+        if ((ev->modifier & (KB_MOD_LCTRL | KB_MOD_RCTRL)) &&
+            !(ev->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) &&
+            kb_layout_shortcut_char(ev->keycode) == 'p') {
+            editor_ui_request_sleep();
             break;
         }
         /* Letter accelerators of the current level (drawn bold). K
@@ -17375,6 +17383,8 @@ static void process_key_event(const kb_event_t *ev)
             show_help(s_editor_screen_active ? HELP_FROM_EDITOR : HELP_FROM_BROWSER);
         } else if (ctrl && !(e->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) && sc == 'g') {
             start_project_sync();
+        } else if (ctrl && !(e->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) && sc == 'p') {
+            editor_ui_request_sleep();
         } else {
             pocketscribe_modal_handle_key(e);
         }
