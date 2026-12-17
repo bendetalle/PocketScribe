@@ -337,6 +337,16 @@
       "commit": "HEAD",
       "date": "2026-12-17",
       "initiativeId": "RD-016",
+      "notes": "Keep Git sync status messages in the bottom bar from sync start until completion without reverting to helper actions mid-sync (set_status_with_timeout modal forwarding for timeout_ms==0, persistent in-progress sync/WiFi status, restore_default_status guard), plus Ctrl+P sleep handling from Homescreen/Binder/Outliner and Menu. Verified zero editor.cpp changes, host ASan/UBSan suites, LVGL 9.6 WASM, and ESP-IDF xteink_x4_classic build & flash.",
+      "storyIds": [],
+      "title": "Persistent Git Sync Status Bar & Ctrl+P Modal Sleep Hotfix",
+      "version": "v0.15.2"
+    },
+    {
+      "backlogIds": [],
+      "commit": "HEAD",
+      "date": "2026-12-17",
+      "initiativeId": "RD-016",
       "notes": "All-project Git sync on Ctrl+G and Synchronize all; per-project Sync toggle and latest commit SHA/date moved into Menu -> Sync -> <Project>; assigned Ctrl+M as Menu shortcut across all screens; reversed all bottom help/status bars to Action: [Key]; removed Homescreen Sync: [Space/S] footer and help row. Verified zero editor.cpp changes, host ASan/UBSan suites, LVGL 9.6 WASM, and ESP-IDF xteink_x4_classic build & flash.",
       "storyIds": [],
       "title": "Ctrl+M Menu Shortcut, Action: [Key] Help Bars & Ctrl+M -> Sync Sublevel",

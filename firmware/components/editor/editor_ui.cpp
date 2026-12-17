@@ -6416,8 +6416,13 @@ static void editor_default_status(char *buf, size_t n)
  * title / status bar, so the default text never mentions it -- otherwise
  * it would reappear between transient Git-sync progress messages and
  * confuse the user. */
+static bool is_git_sync_active(void);
+
 static void restore_default_status(void)
 {
+    if (is_git_sync_active()) {
+        return;
+    }
     if (s_lbl_status) {
         char st[160];
         editor_default_status(st, sizeof(st));
@@ -6463,7 +6468,7 @@ static void set_status_with_timeout(const char *msg, uint32_t timeout_ms)
     ESP_LOGI(TAG, "Status: %s", msg);
     if (s_lbl_status) lv_label_set_text(s_lbl_status, msg);
     if (s_lbl_br_status) lv_label_set_text(s_lbl_br_status, msg);
-    if (timeout_ms > 0) pocketscribe_modal_set_status(msg);
+    pocketscribe_modal_set_status(msg);
     update_status_visibility();
     bars_show();
     if (s_status_clear_timer) {
@@ -10768,6 +10773,13 @@ static int  s_sync_queue_idx   = 0;
 static int  s_sync_queue_ok    = 0;
 static int  s_sync_queue_err   = 0;
 
+static bool is_git_sync_active(void)
+{
+    return s_sync_after_wifi[0] != '\0' ||
+           s_sync_queue_idx < s_sync_queue_count ||
+           git_sync_get_state() == GIT_SYNC_IN_PROGRESS;
+}
+
 static void companion_ws_sync_dir(char *out, size_t n)
 {
     const char *mnt = sd_card_get_mount_point();
@@ -10829,7 +10841,7 @@ static void sync_queue_next_async(void *arg)
     char sbuf[96];
     snprintf(sbuf, sizeof(sbuf), "Git: syncing %.28s (%d/%d)...",
              name, s_sync_queue_idx + 1, s_sync_queue_count);
-    editor_ui_set_status(sbuf);
+    set_status_with_timeout(sbuf, 0);
 }
 
 /* Sync project p (see start_project_sync()); with connect_wifi, a
@@ -10872,7 +10884,7 @@ static void sync_project(const char *p, bool connect_wifi)
         snprintf(s_sync_after_wifi, sizeof(s_sync_after_wifi), "%s", p);
         /* An attempt already running reports to wifi_state_cb() too. */
         if (wifi_manager_get_state() != WIFI_STATE_CONNECTING) {
-            editor_ui_set_status("WiFi: connecting...");
+            set_status_with_timeout("WiFi: connecting...", 0);
             s_sync_wifi_owned = true;
             wifi_connect_async();
         }
@@ -10882,7 +10894,7 @@ static void sync_project(const char *p, bool connect_wifi)
     s_companion_parent_dir[0] = '\0';
     if (git_sync_start(dir, GIT_SYNC_BOTH) == ESP_OK) {
         snprintf(sbuf, sizeof(sbuf), "Git: syncing %.32s...", p);
-        editor_ui_set_status(sbuf);
+        set_status_with_timeout(sbuf, 0);
     } else {
         const char *err = git_sync_get_last_error();
         snprintf(sbuf, sizeof(sbuf), "Git: %s",
@@ -11005,7 +11017,7 @@ static void start_project_sync(void)
     if (!wifi_manager_network_up()) {
         snprintf(s_sync_after_wifi, sizeof(s_sync_after_wifi), "__SYNC_ALL__");
         if (wifi_manager_get_state() != WIFI_STATE_CONNECTING) {
-            editor_ui_set_status("WiFi: connecting...");
+            set_status_with_timeout("WiFi: connecting...", 0);
             s_sync_wifi_owned = true;
             wifi_connect_async();
         }
