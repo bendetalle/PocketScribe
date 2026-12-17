@@ -1495,7 +1495,7 @@ static esp_err_t guarded_handler(httpd_req_t *req)
             if (is_captive_probe(req->uri)) return captive_probe_success(req);
         }
         return refuse(req, "421 Misdirected Request",
-                      "Open the page at the address shown on the Draftling screen");
+                      "Open the page at the address shown on the PocketScribe screen");
     }
     if (req->method == HTTP_POST && !origin_allowed(req, host))
         return refuse(req, "403 Forbidden", "Request from another site refused");
@@ -1705,7 +1705,7 @@ static void stop_mdns(void)
     portEXIT_CRITICAL(&s_state_mux);
     if (s_mdns_service_added_here) {
         esp_err_t err = mdns_service_remove_for_host(
-            "Draftling File Server", "_http", "_tcp", "draftling");
+            "PocketScribe File Server", "_http", "_tcp", "pocketscribe");
         if (err != ESP_OK && err != ESP_ERR_NOT_FOUND) {
             ESP_LOGW(TAG, "mDNS service removal failed: %s", esp_err_to_name(err));
         }
@@ -1728,21 +1728,21 @@ static esp_err_t start_mdns(void)
         return err;
     }
     failure_stage = "hostname setup";
-    err = mdns_hostname_set("draftling");
+    err = mdns_hostname_set("pocketscribe");
     if (err == ESP_OK) {
         failure_stage = "instance setup";
-        err = mdns_instance_name_set("Draftling");
+        err = mdns_instance_name_set("PocketScribe");
     }
     bool have_service = err == ESP_OK &&
-        mdns_service_exists_with_instance("Draftling File Server", "_http",
-                                          "_tcp", "draftling");
+        mdns_service_exists_with_instance("PocketScribe File Server", "_http",
+                                          "_tcp", "pocketscribe");
     if (err == ESP_OK && !have_service) {
         failure_stage = "HTTP service registration";
-        err = mdns_service_add("Draftling File Server", "_http", "_tcp",
+        err = mdns_service_add("PocketScribe File Server", "_http", "_tcp",
                                80, NULL, 0);
         if (err == ESP_OK) have_service = true;
         if (err == ESP_ERR_INVALID_ARG &&
-            mdns_service_exists_with_instance("Draftling File Server", "_http",
+            mdns_service_exists_with_instance("PocketScribe File Server", "_http",
                                               "_tcp", NULL)) {
             err = ESP_OK;
             have_service = true;

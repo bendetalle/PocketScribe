@@ -205,8 +205,8 @@ static void make_ident(char *out, size_t outsz)
 {
     time_t now = time(NULL);
     if (now < 1735689600) now = 1735689600;   /* floor at 2025-01-01 */
-    const char *name  = s_cfg.author_name[0]  ? s_cfg.author_name  : "Draftling";
-    const char *email = s_cfg.author_email[0] ? s_cfg.author_email : "draftling@localhost";
+    const char *name  = s_cfg.author_name[0]  ? s_cfg.author_name  : "PocketScribe";
+    const char *email = s_cfg.author_email[0] ? s_cfg.author_email : "pocketscribe@localhost";
     snprintf(out, outsz, "%s <%s> %ld +0000", name, email, (long)now);
 }
 
@@ -800,7 +800,7 @@ static esp_err_t do_sync(git_sync_direction_t dir, sync_stats *st)
         char ident[224], iso[32], msg[128];
         make_ident(ident, sizeof(ident));
         iso_now(iso, sizeof(iso));
-        snprintf(msg, sizeof(msg), "Draftling sync: %d file(s) at %s", nfiles, iso);
+        snprintf(msg, sizeof(msg), "PocketScribe sync: %d file(s) at %s", nfiles, iso);
 
         git_oid parents[1];
         int np = 0;
@@ -922,9 +922,9 @@ static esp_err_t do_sync(git_sync_direction_t dir, sync_stats *st)
                 char msg[256];
                 if (nconf)
                     snprintf(msg, sizeof(msg), "%s\n\n[draftling] %d conflict(s) committed with markers",
-                             cc.message ? cc.message : "Draftling sync", nconf);
+                             cc.message ? cc.message : "PocketScribe sync", nconf);
                 else
-                    snprintf(msg, sizeof(msg), "%s", cc.message ? cc.message : "Draftling sync");
+                    snprintf(msg, sizeof(msg), "%s", cc.message ? cc.message : "PocketScribe sync");
                 git_commit_free(&cc);
 
                 git_oid parents[1] = { newbase };

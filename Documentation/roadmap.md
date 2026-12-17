@@ -33,6 +33,14 @@
 
 ## 🟢 DONE (Shipped Capabilities)
 
+### `RD-011` — Optional Sibling `Word-Smith/` Companion Git Sync & PocketScribe Branding *(`v0.10.0`)*
+- **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1` (Score: `1.00`)
+- **Domain:** Obsidian Sync & Data | **Priority:** High | **Release:** `v0.10.0`
+- **Shipped Capabilities (Production Bedrock):**
+  - Added conditional sibling `/sdcard/Word-Smith/` companion sync (`editor_ui.cpp`) gated strictly on `git_sync_is_configured(<sd_root>/Word-Smith)`, keeping non-Word-Smith projects 100% pure `.md` while automatically syncing `ws-structure.md`, `ws-history.md`, and `ws-settings.md` alongside `Sample Novel` / `My Drafts` and refreshing the active project's Outliner/Binder/Inspector (`US-038`).
+  - Updated Git commit author/messages (`git_sync.cpp`), firmware update UI (`editor_ui.cpp`), and Wi-Fi File Server AP/UI/mDNS (`wifi_file_server.*`) from `Draftling` to `PocketScribe`, verified with zero changes to `editor.cpp`, `git_sync` host tests, `phase5_test` (`123 checks`), LVGL 9.6 WASM, and ESP-IDF `xteink_x4_classic` on physical hardware (`US-039`).
+- **Delivered Stories:** `US-038`, `US-039`
+
 ### `RD-009` — Custom PocketScribe Boot Loading Screen, Brand Identity & Rolodex UI *(`v0.9.0`–`v0.9.5`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
 - **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.9.0` (`8ac9d32`) .. `v0.9.5` (`4dd2d6e`)

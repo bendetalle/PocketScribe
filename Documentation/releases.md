@@ -4,6 +4,16 @@
 
 ---
 
+## `v0.10.0` — Optional Sibling `Word-Smith/` Companion Git Sync & PocketScribe Branding (`RD-011`)
+- **Date:** 2026-12-17
+- **Commit:** `HEAD` *(RD-011: automatic sibling Word-Smith/ companion sync when Word-Smith/git.cfg is present, plus PocketScribe commit/UI/Wi-Fi server branding)*
+- **Initiative:** `RD-011` (`OKR-02.1`)
+- **Stories:** `US-038`, `US-039`
+- **Highlights:**
+  - Added optional sibling `Word-Smith/` companion Git sync in `editor_ui.cpp` (`git_sync_cb()`, `companion_ws_sync_async()`): when `<sd_root>/Word-Smith/git.cfg` is configured, syncing any project (`Sample Novel`, `My Drafts`, etc.) automatically runs a follow-up `git_sync` pass on `/sdcard/Word-Smith/` (`ws-structure.md`, `ws-history.md`, `ws-settings.md`), preserves Wi-Fi until both syncs finish, and refreshes the active project's Outliner/Binder/Inspector. Non-Word-Smith users remain 100% unaffected with pure `.md` sync.
+  - Replaced remaining user-facing `"Draftling"` strings with `"PocketScribe"` across Git commit author/messages (`git_sync.cpp`), firmware update prompts/notices (`editor_ui.cpp`), and the Wi-Fi File Server AP SSID, web UI, and mDNS service (`wifi_file_server.h`, `index.html`, `wifi_file_server.cpp`).
+  - Bumped `PROJECT_VER` to `0.10.0` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, `git_sync` host tests (`all checks passed`), `phase5_test` (`123 checks`), LVGL 9.6 WASM build (`Version 0.10.0`), and ESP-IDF `xteink_x4_classic` build.
+
 ## `v0.9.6` — Montserrat Editor, `12 px` X4 Margins, `Ctrl+G` Modal Sync & Outliner Polish (`RD-009`)
 - **Date:** 2026-12-14
 - **Commit:** `HEAD` *(Editor & UX polish: Montserrat editor font scale, 12 px X4 default margins, Ctrl+G modal sync, 6x50 menu accent bar fix, Outliner [E] Tag / + New beat & top-cursor defaults)*
