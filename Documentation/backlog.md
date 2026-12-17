@@ -4,7 +4,38 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*(No active sprint stories — `RD-014` graduated to `DONE` in `v0.14.0`.)*
+*(No active sprint stories — `RD-016` graduated to `DONE` in `v0.15.0`.)*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-016`)
+
+### `US-057` — Wrap-Around Navigation in Homescreen, Binder, Outliner & Move Picker
+- **Initiative:** `RD-016` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a single-handed X4 writer, I want pressing `Up` on the first item or `Down` on the last item in Homescreen (including `+ New project`), Binder, Outliner (including `+ New scene`), and the Move destination picker to wrap around cleanly, so that I can reach bottom/top items in one click.
+- **Acceptance Criteria:**
+  - **Scenario 1: Boundary Wrap-Around in Nav Models & `NavController`**
+    - **Given** a non-empty Homescreen, Binder, Outliner, or Move destination list
+    - **When** the user presses `Up` at index `0` or `Down` at the last item
+    - **Then** the cursor wraps to the last item (including `+ New project` / `+ New scene` where present) or back to index `0`, while `PageUp`/`PageDown` (`abs(delta) > 1`) still clamp cleanly to bounds.
+
+### `US-058` — Wrap-Around Navigation in `F1` Menus, Settings, Pickers & Inspector/QuickPicker
+- **Initiative:** `RD-016` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a keyboard-first writer, I want `Up`/`Down` wrap-around in `F1` Menu, Settings, sub-pickers (Theme, Layouts, Firmware Update, Wi-Fi Scan, Format, USB MSC, File Browser), Linked Inspector, and `Alt+P` QuickPicker, so that cursor behavior is 100% consistent across every menu and list.
+- **Acceptance Criteria:**
+  - **Scenario 1: Consistent Wrap-Around Across `editor_ui.cpp` & `inspector_ui.cpp`**
+    - **Given** any open `F1` Menu, Settings page, picker list, Inspector, or QuickPicker
+    - **When** the user presses `Up` at index `0` or `Down` at `count - 1`
+    - **Then** selection wraps to `count - 1` or `0` respectively without extra full-screen E-Ink flashes.
+
+### `US-059` — Zero `editor.cpp` Changes & Host/WASM/ESP-IDF Verification Gate
+- **Initiative:** `RD-016` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a maintainer, I want `RD-016` verified with zero changes to `editor.cpp`, all host ASan/UBSan test suites passing, and clean WASM + ESP-IDF `xteink_x4_classic` builds.
+- **Acceptance Criteria:**
+  - **Scenario 1: Full Verification Gate**
+    - **Given** the completed `RD-016` implementation
+    - **When** host ASan/UBSan suites, `web_client` WASM, and ESP-IDF `xteink_x4_classic` run
+    - **Then** `editor.cpp` has `0` changes and all tests and builds pass cleanly.
 
 ---
 
@@ -661,4 +692,4 @@
 | **BL-019** | Reorganize `F1` Menu & Settings into minimal top-level + clean sublevels | Pocket Writing UX | Medium | Done | `RD-015` | `OKR-01.2` | Reorganized `F1` Menu to `Settings...` (`Device`, `Connectivity`, merged `System` with `Version` screen), `Sync...` (all Git-configured projects), `Storage...`, `Help (Ctrl+/)`, `Sleep now (Ctrl+P)` (`US-049`, `v0.13.0`). |
 | **BL-020** | Remove "Sync via Browser" and Wi-Fi Web File Server | UX / Cleanliness | Medium | Done | `RD-015` | `OKR-01.2` | Removed `Sync via browser...` and `Web file server...` from `F1` menus in `editor_ui.cpp` (`US-050`, `v0.13.0`). |
 | **BL-021** | Display keyboard shortcut beside each `F1` Menu / Setting item | Pocket Writing UX | Low | Done | `RD-015` | `OKR-01.2` | Added inline shortcut labels `(Ctrl+G)`, `(Ctrl+W)`, `(Ctrl+/)`, `(Ctrl+P)` to `F1` Menu items (`US-051`, `v0.13.0`). |
-| **BL-022** | Wrap-around cursor navigation on all menus and lists | Pocket Writing UX | Low | Open | `RD-016` | `OKR-01.2` | Moving `Down` past the last item in any menu/list should wrap back to the first item, and moving `Up` past the first item should wrap to the last item (`editor_ui.cpp`, `pocketscribe_nav.cpp`, `inspector_ui.cpp`). |
+| **BL-022** | Wrap-around cursor navigation on all menus and lists | Pocket Writing UX | Low | Done | `RD-016` | `OKR-01.2` | Implemented modulo/boundary wrap-around for `Up`/`Down` across `project_config.cpp` (`HomeScreenModel`), `binder_ui.cpp` (`BinderModel`), `outliner_ui.cpp` (`OutlinerModel`), `inspector_ui.cpp` (`FrontmatterInspectorModel`, `QuickPinPickerModel`), `pocketscribe_nav.cpp` (`+ New project`, `+ New scene`, Move Picker), and `editor_ui.cpp` (`F1` Menu, Settings, Theme/Layouts/FWU/Wi-Fi Scan/RootDocs/Format/USB MSC/File Browser), while preserving `PageUp`/`PageDown` clamping (`phase5_test` `142 checks`, `phase4_test` `194 checks`, `phase3_test` `81 checks`, `phase2`, WASM, ESP-IDF `xteink_x4_classic`). |

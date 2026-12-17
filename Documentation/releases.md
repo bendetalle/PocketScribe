@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.15.0` — Wrap-Around Navigation, UI Visual Scale-Up & 6-Step Lexend Deca Editor Sizes (`RD-016`)
+- **Date:** 2026-12-17
+- **Commit:** `HEAD` *(RD-016: wrap-around Up/Down navigation across all menus/lists, PocketScribe header cleanup, scaled-up Homescreen/Binder/Outliner/Menu/Settings visuals, and 6 distinct Lexend Deca editor font sizes)*
+- **Initiative:** `RD-016` (`OKR-01.2`)
+- **Stories:** `US-057`, `US-058`, `US-059`
+- **Highlights:**
+  - Implemented wrap-around `Up`/`Down` cursor navigation across `HomeScreenModel` (`+ New project`), `BinderModel`, `OutlinerModel` (`+ New beat`), `FrontmatterInspectorModel`, `QuickPinPickerModel`, Move Picker, and all `F1` Menu, Settings, and Picker lists in `editor_ui.cpp` (`US-057`, `US-058`, `BL-022`), while preserving `PageUp`/`PageDown` clamping.
+  - Cleaned up top header bars (`PocketScribe > ...` without all-caps, removed version number from Menu header, removed project count from `PocketScribe > Projects`) and scaled up Homescreen (`24/18 pt`, `80 px` cards), Binder (`24/18 pt`, `47 px` rows), Outliner (`24/18 pt`, `78 px` cards), and `F1` Menu/Settings (`28/20 pt`, `64 px` rows).
+  - Generated `ps_font_lexend_14.c`, `ps_font_lexend_26.c`, and `ps_font_lexend_30.c` and wired all 6 Settings font sizes (`9 / 11 / 14 / 16 / 20 / 26 px` → Lexend Deca `14 / 16 / 20 / 22 / 26 / 30 px`) in `body_font()` (`editor_ui.cpp`).
+  - Bumped `PROJECT_VER` to `0.15.0` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, host ASan/UBSan suites (`phase5_test` 142, `phase4_test` 194, `phase3_test` 81, `phase2`), LVGL 9.6 WASM, and ESP-IDF `xteink_x4_classic` build & flash (`US-059`).
+
 ## `v0.14.0` — Extended Sleep Stats & `Word-Smith/ws-history.md` Session Telemetry (`RD-014`)
 - **Date:** 2026-12-17
 - **Commit:** `HEAD` *(RD-014: Word-Smith/ws-history.md parser & atomic updater, .pocketscribe/sleep_state.json session delta with Git-sync baseline reset, Today/Session/Streak Sleep Stats, and file/files wording)*

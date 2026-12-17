@@ -400,6 +400,62 @@ static void test_bl006_hide_word_smith_folder(const std::string &sd_root)
     CHECK(!saw_ws_target);
 }
 
+static void test_rd016_wrap_around_navigation(const std::string &sd_root)
+{
+    std::string p1 = sd_root + "/WrapOne";
+    std::string p2 = sd_root + "/WrapTwo";
+    mkdir_p(p1 + "/Manuscript");
+    mkdir_p(p2 + "/Manuscript");
+    write_text(p1 + "/Manuscript/A.md", "alpha\n");
+    write_text(p1 + "/Manuscript/B.md", "beta\n");
+    write_text(p2 + "/Manuscript/C.md", "gamma\n");
+
+    NavController nav;
+    nav.open_homescreen(sd_root, "");
+    size_t n_proj = nav.homescreen().rows().size();
+    CHECK(n_proj >= 2);
+    CHECK(nav.homescreen().cursor() == 0);
+    CHECK(!nav.home_new_row_selected());
+
+    /* Homescreen: Up from 0 wraps to + New project; Down from + New project wraps to 0 */
+    nav.handle_key({NavKeyCode::Up, 0, false, false});
+    CHECK(nav.home_new_row_selected());
+    nav.handle_key({NavKeyCode::Down, 0, false, false});
+    CHECK(!nav.home_new_row_selected());
+    CHECK(nav.homescreen().cursor() == 0);
+
+    /* Down past last project -> + New project -> Up -> last project */
+    for (size_t i = 0; i < n_proj; ++i) {
+        nav.handle_key({NavKeyCode::Down, 0, false, false});
+    }
+    CHECK(nav.home_new_row_selected());
+    nav.handle_key({NavKeyCode::Up, 0, false, false});
+    CHECK(!nav.home_new_row_selected());
+    CHECK(nav.homescreen().cursor() == n_proj - 1);
+
+    /* Binder: Up from 0 wraps to last; Down from last wraps to 0 */
+    nav.open_binder(p1, "");
+    size_t n_b = nav.binder().rows().size();
+    CHECK(n_b >= 2);
+    CHECK(nav.binder().cursor() == 0);
+    nav.handle_key({NavKeyCode::Up, 0, false, false});
+    CHECK(nav.binder().cursor() == n_b - 1);
+    nav.handle_key({NavKeyCode::Down, 0, false, false});
+    CHECK(nav.binder().cursor() == 0);
+
+    /* Outliner: Up from 0 wraps to + New scene; Down from + New scene wraps to 0 */
+    nav.open_outliner(p1, "Manuscript", "");
+    size_t n_o = nav.outliner().items().size();
+    CHECK(n_o == 2);
+    CHECK(nav.outliner().cursor() == 0);
+    CHECK(!nav.outliner_new_row_selected());
+    nav.handle_key({NavKeyCode::Up, 0, false, false});
+    CHECK(nav.outliner_new_row_selected());
+    nav.handle_key({NavKeyCode::Down, 0, false, false});
+    CHECK(!nav.outliner_new_row_selected());
+    CHECK(nav.outliner().cursor() == 0);
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/pocketscribe_phase5.XXXXXX";
@@ -412,6 +468,7 @@ int main(void)
     test_us022_binder_move_file(sd_root);
     test_rd008_sync_refresh_and_git_configured(sd_root);
     test_bl006_hide_word_smith_folder(sd_root);
+    test_rd016_wrap_around_navigation(sd_root);
 
     std::string cmd = "rm -rf '" + sd_root + "'";
     assert(system(cmd.c_str()) == 0);

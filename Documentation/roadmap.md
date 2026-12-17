@@ -12,15 +12,6 @@
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
-### `RD-016` — Wrap-Around Cursor Navigation Across All Menus & Lists
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
-- **Domain:** Pocket Writing UX | **Priority:** Low
-- **Problem:** Moving `Down` past the last item or `Up` past the first item in `F1` menus, Settings, Homescreen, Binder, Outliner, and QuickPicker currently stops at the boundary instead of wrapping.
-- **Outcome:** Pressing `Down` on the last item wraps smoothly to the first item, and pressing `Up` on the first item wraps to the last item across all menus and navigation lists.
-- **Hypothesis:** Updating cursor clamp logic to modulo wrap-around in `editor_ui.cpp`, `pocketscribe_nav.cpp`, and `inspector_ui.cpp` will make single-handed X4 button navigation faster.
-- **Scope:**
-  - Wrap-around `Up`/`Down` navigation in `F1` Menu, Settings, Homescreen, Binder, Outliner, and QuickPicker (`BL-022`)
-
 *(Ready to promote `RD-006` when capacity opens.)*
 
 ---
@@ -41,6 +32,15 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-016` — Wrap-Around Cursor Navigation Across All Menus & Lists *(`v0.15.0`)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
+- **Domain:** Pocket Writing UX | **Priority:** Low | **Release:** `v0.15.0`
+- **Shipped Capabilities (Production Bedrock):**
+  - Implemented wrap-around `Up`/`Down` cursor navigation across `HomeScreenModel` (`+ New project`), `BinderModel`, `OutlinerModel` (`+ New beat`), `FrontmatterInspectorModel`, `QuickPinPickerModel`, Move Picker, and all `F1` Menu, Settings, and Picker lists (`US-057`, `US-058`, `BL-022`), while preserving `PageUp`/`PageDown` clamping.
+  - Cleaned up `PocketScribe > ...` headers, scaled up Homescreen/Binder/Outliner/Menu/Settings visuals, and added 6 distinct Lexend Deca editor sizes (`14/16/20/22/26/30 px`) mapped 1:1 to Settings font sizes (`US-059`).
+- **Delivered Stories:** `US-057`, `US-058`, `US-059`
+- **Resolved Backlog Items:** `BL-022`
 
 ### `RD-014` — Extended Sleep Stats & `Word-Smith/ws-history.md` Session Telemetry *(`v0.14.0`)*
 - **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-02.1`, Score: `1.00`)*

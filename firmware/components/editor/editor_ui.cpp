@@ -413,8 +413,8 @@ static const font_size_def_t FONT_SIZE_DEFS[FONT_SIZE_COUNT] = { FONT_SIZES(FONT
 #define NVS_KEY_LAST_BOOK "lastbook"   /* book being read at sleep, see editor_ui_save_session() */
 
 /* PocketScribe UI chrome & menu typography: unified Montserrat 22 / 16 */
-#define PS_UI_TITLE_FONT (&lv_font_montserrat_22)
-#define PS_UI_META_FONT  (&lv_font_montserrat_16)
+#define PS_UI_TITLE_FONT (&lv_font_montserrat_28)
+#define PS_UI_META_FONT  (&lv_font_montserrat_20)
 
 static int s_font_size = 14; /* crisp 21 px Hack on X4 HIDPI (US-034) */
 
@@ -487,9 +487,12 @@ static const font_size_def_t *font_size_def(void)
 }
 static const lv_font_t *body_font(void)
 {
+    if (s_font_size <= 9)  return &ps_font_lexend_14;
     if (s_font_size <= 11) return &ps_font_lexend_16;
     if (s_font_size <= 14) return &ps_font_lexend_20;
-    return &ps_font_lexend_22;
+    if (s_font_size <= 16) return &ps_font_lexend_22;
+    if (s_font_size <= 20) return &ps_font_lexend_26;
+    return &ps_font_lexend_30;
 }
 static const lv_font_t *h1_font(void)
 {
@@ -6595,15 +6598,15 @@ static void apply_list_selection_styles(lv_obj_t *list, int sel)
         lv_obj_t *child = lv_obj_get_child(list, i);
         list_row_set_scroll(list, child, (int)i == sel);
         if (card_style) {
-            lv_obj_set_height(child, 54);
+            lv_obj_set_height(child, 64);
             lv_obj_set_style_bg_color(child, lv_color_white(), 0);
             lv_obj_set_style_bg_opa(child, LV_OPA_COVER, 0);
             lv_obj_set_style_text_color(child, lv_color_black(), 0);
             lv_obj_set_style_radius(child, 0, 0);
-            lv_obj_set_style_pad_left(child, 18, 0);
-            lv_obj_set_style_pad_right(child, 12, 0);
-            lv_obj_set_style_pad_top(child, 10, 0);
-            lv_obj_set_style_pad_bottom(child, 10, 0);
+            lv_obj_set_style_pad_left(child, 20, 0);
+            lv_obj_set_style_pad_right(child, 14, 0);
+            lv_obj_set_style_pad_top(child, 12, 0);
+            lv_obj_set_style_pad_bottom(child, 12, 0);
             ps_set_card_row_selected(child, (int)i == sel);
         } else if ((int)i == sel) {
             lv_obj_set_style_bg_color(child, theme_fg(), 0);
@@ -6811,26 +6814,14 @@ static menu_level_t menu_parent_level(menu_level_t lvl)
 static const char *menu_level_header(menu_level_t lvl)
 {
     switch (lvl) {
-    case MENU_LVL_DEVICE:  return "POCKETSCRIBE > Menu > Settings";
-    case MENU_LVL_SYNC:    return "POCKETSCRIBE > Menu > Sync";
-    case MENU_LVL_CONN:    return "POCKETSCRIBE > Menu > Settings > Connectivity";
-    case MENU_LVL_BLE:     return "POCKETSCRIBE > Menu > Settings > Bluetooth";
-    case MENU_LVL_WIFI:    return "POCKETSCRIBE > Menu > Settings > WiFi";
-    case MENU_LVL_SYSTEM:  return "POCKETSCRIBE > Menu > Settings > System";
-    case MENU_LVL_STORAGE: return "POCKETSCRIBE > Menu > Storage";
-    default: {
-        static char root_hdr[64];
-#ifdef ESP_PLATFORM
-        snprintf(root_hdr, sizeof(root_hdr), "POCKETSCRIBE v%s > Menu",
-                 esp_app_get_description()->version);
-#elif defined(DRAFTLING_VERSION)
-        snprintf(root_hdr, sizeof(root_hdr), "POCKETSCRIBE v%s > Menu",
-                 DRAFTLING_VERSION);
-#else
-        snprintf(root_hdr, sizeof(root_hdr), "%s", MENU_HDR_TEXT);
-#endif
-        return root_hdr;
-    }
+    case MENU_LVL_DEVICE:  return "PocketScribe > Menu > Settings";
+    case MENU_LVL_SYNC:    return "PocketScribe > Menu > Sync";
+    case MENU_LVL_CONN:    return "PocketScribe > Menu > Settings > Connectivity";
+    case MENU_LVL_BLE:     return "PocketScribe > Menu > Settings > Bluetooth";
+    case MENU_LVL_WIFI:    return "PocketScribe > Menu > Settings > WiFi";
+    case MENU_LVL_SYSTEM:  return "PocketScribe > Menu > Settings > System";
+    case MENU_LVL_STORAGE: return "PocketScribe > Menu > Storage";
+    default:               return MENU_HDR_TEXT;
     }
 }
 
@@ -7337,12 +7328,12 @@ static int              s_settings_depth = 0;
 static const char *settings_level_header(settings_level_t lvl)
 {
     switch (lvl) {
-    case SET_LVL_EDITOR:   return "POCKETSCRIBE > Settings > Editor";
-    case SET_LVL_DISPLAY:  return "POCKETSCRIBE > Settings > Display";
-    case SET_LVL_MARGINS:  return "POCKETSCRIBE > Settings > Margins";
-    case SET_LVL_KEYBOARD: return "POCKETSCRIBE > Settings > Keyboard";
-    case SET_LVL_SYSTEM:   return "POCKETSCRIBE > Settings > System";
-    default:               return "POCKETSCRIBE > Settings";
+    case SET_LVL_EDITOR:   return "PocketScribe > Settings > Editor";
+    case SET_LVL_DISPLAY:  return "PocketScribe > Settings > Display";
+    case SET_LVL_MARGINS:  return "PocketScribe > Settings > Margins";
+    case SET_LVL_KEYBOARD: return "PocketScribe > Settings > Keyboard";
+    case SET_LVL_SYSTEM:   return "PocketScribe > Settings > System";
+    default:               return "PocketScribe > Settings";
     }
 }
 
@@ -8205,11 +8196,15 @@ static void handle_settings_key(const kb_event_t *ev)
         const int picker_count = COLOR_THEME_COUNT + 1;
         switch (ev->keycode) {
         case KB_KEY_UP:
-            if (s_theme_picker_sel > 0) s_theme_picker_sel--;
+            if (picker_count > 0)
+                s_theme_picker_sel = (s_theme_picker_sel > 0)
+                                         ? (s_theme_picker_sel - 1)
+                                         : (picker_count - 1);
             update_theme_picker_highlight();
             break;
         case KB_KEY_DOWN:
-            if (s_theme_picker_sel < picker_count - 1) s_theme_picker_sel++;
+            if (picker_count > 0)
+                s_theme_picker_sel = (s_theme_picker_sel + 1) % picker_count;
             update_theme_picker_highlight();
             break;
         case KB_KEY_ENTER:
@@ -8255,11 +8250,15 @@ static void handle_settings_key(const kb_event_t *ev)
         const int picker_count = KB_LAYOUT_COUNT + 1;
         switch (ev->keycode) {
         case KB_KEY_UP:
-            if (s_layouts_picker_sel > 0) s_layouts_picker_sel--;
+            if (picker_count > 0)
+                s_layouts_picker_sel = (s_layouts_picker_sel > 0)
+                                           ? (s_layouts_picker_sel - 1)
+                                           : (picker_count - 1);
             update_layouts_picker_highlight();
             break;
         case KB_KEY_DOWN:
-            if (s_layouts_picker_sel < picker_count - 1) s_layouts_picker_sel++;
+            if (picker_count > 0)
+                s_layouts_picker_sel = (s_layouts_picker_sel + 1) % picker_count;
             update_layouts_picker_highlight();
             break;
         case KB_KEY_ENTER:
@@ -8298,7 +8297,10 @@ static void handle_settings_key(const kb_event_t *ev)
 
     switch (ev->keycode) {
     case KB_KEY_UP:
-        if (s_settings_sel > 0) s_settings_sel--;
+        if (s_settings_item_count > 0)
+            s_settings_sel = (s_settings_sel > 0)
+                                 ? (s_settings_sel - 1)
+                                 : (s_settings_item_count - 1);
         if (s_factory_reset_confirm) {
             /* Cancelling confirmation changes the item label, so we
              * need a full rebuild; otherwise just move the highlight. */
@@ -8309,7 +8311,8 @@ static void handle_settings_key(const kb_event_t *ev)
         }
         break;
     case KB_KEY_DOWN:
-        if (s_settings_sel < s_settings_item_count - 1) s_settings_sel++;
+        if (s_settings_item_count > 0)
+            s_settings_sel = (s_settings_sel + 1) % s_settings_item_count;
         if (s_factory_reset_confirm) {
             s_factory_reset_confirm = false;
             refresh_settings_items();
@@ -10491,12 +10494,12 @@ static void handle_fwu_picker_key(const kb_event_t *ev)
 {
     switch (ev->keycode) {
     case KB_KEY_UP:
-        if (s_fwu_sel > 0) s_fwu_sel--;
+        s_fwu_sel = (s_fwu_sel > 0) ? (s_fwu_sel - 1) : 1;
         update_list_highlight(s_menu_list, s_fwu_sel, s_fwu_sel_prev);
         s_fwu_sel_prev = s_fwu_sel;
         break;
     case KB_KEY_DOWN:
-        if (s_fwu_sel < 1) s_fwu_sel++;
+        s_fwu_sel = (s_fwu_sel + 1) % 2;
         update_list_highlight(s_menu_list, s_fwu_sel, s_fwu_sel_prev);
         s_fwu_sel_prev = s_fwu_sel;
         break;
@@ -11148,13 +11151,17 @@ static void handle_menu_key(const kb_event_t *ev)
         int last_row = wifi_scan_rescan_row();
         switch (ev->keycode) {
         case KB_KEY_UP:
-            if (!s_wifi_scan_in_progress && s_wifi_scan_picker_sel > 0)
-                s_wifi_scan_picker_sel--;
+            if (!s_wifi_scan_in_progress && last_row >= 0)
+                s_wifi_scan_picker_sel = (s_wifi_scan_picker_sel > 0)
+                                             ? (s_wifi_scan_picker_sel - 1)
+                                             : last_row;
             update_wifi_scan_picker_highlight();
             break;
         case KB_KEY_DOWN:
-            if (!s_wifi_scan_in_progress && s_wifi_scan_picker_sel < last_row)
-                s_wifi_scan_picker_sel++;
+            if (!s_wifi_scan_in_progress && last_row >= 0)
+                s_wifi_scan_picker_sel = (s_wifi_scan_picker_sel < last_row)
+                                             ? (s_wifi_scan_picker_sel + 1)
+                                             : 0;
             update_wifi_scan_picker_highlight();
             break;
         case KB_KEY_ENTER:
@@ -11173,10 +11180,10 @@ static void handle_menu_key(const kb_event_t *ev)
     if (s_rootdocs_open) {
         switch (ev->keycode) {
         case KB_KEY_UP:
-            if (s_rootdocs_sel > 0) s_rootdocs_sel--;
+            s_rootdocs_sel = (s_rootdocs_sel > 0) ? (s_rootdocs_sel - 1) : s_rootdocs_n;
             break;
         case KB_KEY_DOWN:
-            if (s_rootdocs_sel < s_rootdocs_n) s_rootdocs_sel++;   /* n = "Done" */
+            s_rootdocs_sel = (s_rootdocs_sel < s_rootdocs_n) ? (s_rootdocs_sel + 1) : 0;   /* n = "Done" */
             break;
         case KB_KEY_ENTER:
             rootdocs_picker_activate(s_rootdocs_sel);
@@ -11212,11 +11219,11 @@ static void handle_menu_key(const kb_event_t *ev)
         int last_row = (s_fmt_step == FMT_STEP_WIFI) ? 2 : 1;
         switch (ev->keycode) {
         case KB_KEY_UP:
-            if (s_fmt_sel > 0) s_fmt_sel--;
+            s_fmt_sel = (s_fmt_sel > 0) ? (s_fmt_sel - 1) : last_row;
             update_fmt_picker_highlight();
             break;
         case KB_KEY_DOWN:
-            if (s_fmt_sel < last_row) s_fmt_sel++;
+            s_fmt_sel = (s_fmt_sel < last_row) ? (s_fmt_sel + 1) : 0;
             update_fmt_picker_highlight();
             break;
         case KB_KEY_ENTER:
@@ -11235,11 +11242,11 @@ static void handle_menu_key(const kb_event_t *ev)
     if (s_usbmsc_picker_open) {
         switch (ev->keycode) {
         case KB_KEY_UP:
-            if (s_usbmsc_picker_sel > 0) s_usbmsc_picker_sel--;
+            s_usbmsc_picker_sel = (s_usbmsc_picker_sel > 0) ? (s_usbmsc_picker_sel - 1) : 2;
             update_usbmsc_picker_highlight();
             break;
         case KB_KEY_DOWN:
-            if (s_usbmsc_picker_sel < 2) s_usbmsc_picker_sel++;
+            s_usbmsc_picker_sel = (s_usbmsc_picker_sel + 1) % 3;
             update_usbmsc_picker_highlight();
             break;
         case KB_KEY_ENTER:
@@ -11284,11 +11291,13 @@ static void handle_menu_key(const kb_event_t *ev)
 
     switch (ev->keycode) {
     case KB_KEY_UP:
-        if (s_menu_sel > 0) s_menu_sel--;
+        if (s_menu_item_count > 0)
+            s_menu_sel = (s_menu_sel > 0) ? (s_menu_sel - 1) : (s_menu_item_count - 1);
         update_menu_highlight();
         break;
     case KB_KEY_DOWN:
-        if (s_menu_sel < s_menu_item_count - 1) s_menu_sel++;
+        if (s_menu_item_count > 0)
+            s_menu_sel = (s_menu_sel + 1) % s_menu_item_count;
         update_menu_highlight();
         break;
     case KB_KEY_ENTER:
@@ -16895,7 +16904,8 @@ static void handle_browser_key(const kb_event_t *ev)
 
     switch (ev->keycode) {
     case KB_KEY_UP:
-        if (s_browser_sel > 0) s_browser_sel--;
+        if (child_count > 0)
+            s_browser_sel = (s_browser_sel > 0) ? (s_browser_sel - 1) : ((int)child_count - 1);
         /* Selecting a different file is one of the two conditions
          * that clears a transient status message (e.g. the
          * "File too large" error left over from a previous open
@@ -16904,7 +16914,8 @@ static void handle_browser_key(const kb_event_t *ev)
         cancel_status_clear_and_restore();
         break;
     case KB_KEY_DOWN:
-        if (s_browser_sel < (int)child_count - 1) s_browser_sel++;
+        if (child_count > 0)
+            s_browser_sel = (s_browser_sel + 1) % (int)child_count;
         cancel_status_clear_and_restore();
         break;
     case KB_KEY_ENTER: {
@@ -18296,8 +18307,8 @@ static void ps_add_screen_chrome(lv_obj_t *scr, lv_obj_t *hdr_lbl,
 {
     lv_obj_set_style_bg_color(scr, lv_color_white(), 0);
     const int cw = SCR_W;
-    const int hdr_h = 40;
-    const int ftr_h = 34;
+    const int hdr_h = 46;
+    const int ftr_h = 38;
 
     lv_obj_set_pos(hdr_lbl, 14, 10);
     lv_obj_set_width(hdr_lbl, cw - 28);
@@ -18834,7 +18845,7 @@ static void build_screens(void)
     /* ---- Help screen (F10) ---- */
     s_scr_help = lv_obj_create(NULL);
     s_lbl_help_hdr = lv_label_create(s_scr_help);
-    lv_label_set_text(s_lbl_help_hdr, "POCKETSCRIBE > Help");
+    lv_label_set_text(s_lbl_help_hdr, "PocketScribe > Help");
     s_help_cont = lv_obj_create(s_scr_help);
     ps_add_screen_chrome(s_scr_help, s_lbl_help_hdr, s_help_cont,
                          "[Up/Dn/PgUp/PgDn] Scroll  [Esc] Close", NULL);

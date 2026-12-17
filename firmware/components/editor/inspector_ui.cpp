@@ -426,6 +426,14 @@ void FrontmatterInspectorModel::move_cursor(int delta)
         return;
     }
     int n = (int)fields_.size();
+    if (delta == -1) {
+        cursor_ = (cursor_ == 0) ? (size_t)(n - 1) : (cursor_ - 1);
+        return;
+    }
+    if (delta == 1) {
+        cursor_ = (cursor_ + 1 >= (size_t)n) ? 0 : (cursor_ + 1);
+        return;
+    }
     int next = (int)cursor_ + delta;
     if (next < 0) next = 0;
     if (next >= n) next = n - 1;
@@ -750,6 +758,14 @@ void QuickPinPickerModel::move_cursor(int delta)
         return;
     }
     int n = (int)filtered_.size();
+    if (delta == -1) {
+        cursor_ = (cursor_ == 0) ? (size_t)(n - 1) : (cursor_ - 1);
+        return;
+    }
+    if (delta == 1) {
+        cursor_ = (cursor_ + 1 >= (size_t)n) ? 0 : (cursor_ + 1);
+        return;
+    }
     int next = (int)cursor_ + delta;
     if (next < 0) next = 0;
     if (next >= n) next = n - 1;

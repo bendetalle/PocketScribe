@@ -194,20 +194,26 @@ NavResult NavController::handle_homescreen_key(const NavKey &key)
                 home_new_row_ = false;
                 /* cursor_ is already on the last project row */
             }
-        } else {
-            home_.move_cursor(-1);
+        } else if (!home_.empty()) {
+            if (home_.cursor() == 0) {
+                home_new_row_ = true;
+                home_.move_cursor(-1); /* parks cursor_ on last project row */
+            } else {
+                home_.move_cursor(-1);
+            }
         }
         return NavResult{NavAction::Redraw, "", "", ""};
     }
     if (key.code == NavKeyCode::Down) {
         if (home_.empty()) {
             home_new_row_ = true;
-        } else if (!home_new_row_) {
-            if (home_.cursor() + 1 >= home_.rows().size()) {
-                home_new_row_ = true;
-            } else {
-                home_.move_cursor(1);
-            }
+        } else if (home_new_row_) {
+            home_new_row_ = false;
+            home_.move_cursor(1); /* wraps from last project row to 0 */
+        } else if (home_.cursor() + 1 >= home_.rows().size()) {
+            home_new_row_ = true;
+        } else {
+            home_.move_cursor(1);
         }
         return NavResult{NavAction::Redraw, "", "", ""};
     }
@@ -371,20 +377,26 @@ NavResult NavController::handle_outliner_key(const NavKey &key)
             if (!outliner_.empty()) {
                 outliner_new_row_ = false;
             }
-        } else {
-            outliner_.move_cursor(-1);
+        } else if (!outliner_.empty()) {
+            if (outliner_.cursor() == 0) {
+                outliner_new_row_ = true;
+                outliner_.move_cursor(-1); /* parks cursor_ on last item */
+            } else {
+                outliner_.move_cursor(-1);
+            }
         }
         return NavResult{NavAction::Redraw, "", "", ""};
     }
     if (key.code == NavKeyCode::Down) {
         if (outliner_.empty()) {
             outliner_new_row_ = true;
-        } else if (!outliner_new_row_) {
-            if (outliner_.cursor() + 1 >= outliner_.items().size()) {
-                outliner_new_row_ = true;
-            } else {
-                outliner_.move_cursor(1);
-            }
+        } else if (outliner_new_row_) {
+            outliner_new_row_ = false;
+            outliner_.move_cursor(1); /* wraps from last item to 0 */
+        } else if (outliner_.cursor() + 1 >= outliner_.items().size()) {
+            outliner_new_row_ = true;
+        } else {
+            outliner_.move_cursor(1);
         }
         return NavResult{NavAction::Redraw, "", "", ""};
     }
@@ -554,11 +566,15 @@ NavResult NavController::handle_move_file_key(const NavKey &key)
         return NavResult{NavAction::Redraw, "", "", ""};
     }
     if (key.code == NavKeyCode::Up) {
-        if (move_cursor_ > 0) move_cursor_--;
+        if (!move_targets_.empty()) {
+            move_cursor_ = (move_cursor_ == 0) ? (move_targets_.size() - 1) : (move_cursor_ - 1);
+        }
         return NavResult{NavAction::Redraw, "", "", ""};
     }
     if (key.code == NavKeyCode::Down) {
-        if (move_cursor_ + 1 < move_targets_.size()) move_cursor_++;
+        if (!move_targets_.empty()) {
+            move_cursor_ = (move_cursor_ + 1 >= move_targets_.size()) ? 0 : (move_cursor_ + 1);
+        }
         return NavResult{NavAction::Redraw, "", "", ""};
     }
     if (key.code == NavKeyCode::Enter) {
@@ -909,7 +925,7 @@ static void add_left_selection_bar(lv_obj_t *card, int h, size_t idx, bool selec
     }
     lv_obj_t *bar = lv_obj_create(card);
     lv_obj_set_pos(bar, 0, 0);
-    lv_obj_set_size(bar, 6, h);
+    lv_obj_set_size(bar, 8, h);
     lv_obj_set_style_bg_color(bar, lv_color_black(), 0);
     lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
     lv_obj_set_style_border_width(bar, 0, 0);
@@ -1007,12 +1023,12 @@ static bool try_fast_prompt_update(void)
 
 static const lv_font_t *ps_title_font(void)
 {
-    return &lv_font_montserrat_22;
+    return &lv_font_montserrat_24;
 }
 
 static const lv_font_t *ps_meta_font(void)
 {
-    return &lv_font_montserrat_16;
+    return &lv_font_montserrat_18;
 }
 
 static lv_obj_t *add_icon(lv_obj_t *parent, const lv_image_dsc_t *dsc)
@@ -1078,8 +1094,8 @@ static void paint_overlay(void)
     s_lbl_prompt_val = nullptr;
 
     const int content_w = w;
-    const int header_h = 40;
-    const int footer_h = 34;
+    const int header_h = 42;
+    const int footer_h = 36;
     const int body_h   = std::max(40, h - header_h - footer_h);
     const bool compact = (content_w < 540);
     const lv_font_t *title_font = ps_title_font();
@@ -1095,10 +1111,7 @@ static void paint_overlay(void)
     bool kbd_on = ble_keyboard_is_connected();
 
     if (s_nav.mode() == pocketscribe::NavMode::Homescreen) {
-        char buf[80];
-        snprintf(buf, sizeof(buf), "PocketScribe > Projects (%zu)",
-                 s_nav.homescreen().rows().size());
-        left_crumb = buf;
+        left_crumb = "PocketScribe > Projects";
     } else if (s_nav.mode() == pocketscribe::NavMode::Binder) {
         left_crumb = compact
             ? ("Binder > " + s_nav.binder().project_name())
@@ -1198,10 +1211,10 @@ static void paint_overlay(void)
         lv_obj_set_pos(inp, 10, 32);
     } else if (s_nav.mode() == pocketscribe::NavMode::Homescreen) {
         const auto &rows = s_nav.homescreen().rows();
-        const int card_h = 72;
-        const int card_gap = 6;
-        const int action_h = 44;
-        int max_cards = std::max(1, (body_h - action_h - 24) / (card_h + card_gap));
+        const int card_h = 80;
+        const int card_gap = 7;
+        const int action_h = 48;
+        int max_cards = std::max(1, (body_h - action_h - 20) / (card_h + card_gap));
         size_t active_idx = s_nav.home_new_row_selected()
                                 ? (rows.empty() ? 0 : rows.size() - 1)
                                 : s_nav.homescreen().cursor();
@@ -1218,15 +1231,15 @@ static void paint_overlay(void)
             add_left_selection_bar(card, card_h, i, sel, true);
 
             lv_obj_t *ic_proj = add_icon(card, &ps_icon_project);
-            lv_obj_set_pos(ic_proj, 16, 13);
+            lv_obj_set_pos(ic_proj, 17, 15);
 
             lv_obj_t *l1 = lv_label_create(card);
             lv_label_set_text(l1, r.label.c_str());
             lv_label_set_long_mode(l1, LV_LABEL_LONG_CLIP);
-            lv_obj_set_width(l1, std::max(80, inner_w - 200));
+            lv_obj_set_width(l1, std::max(80, inner_w - 220));
             lv_obj_set_style_text_font(l1, title_font, 0);
             lv_obj_set_style_text_color(l1, lv_color_black(), 0);
-            lv_obj_set_pos(l1, 40, 9);
+            lv_obj_set_pos(l1, 42, 9);
 
             const bool sync_active = (r.sync_enabled && r.git_configured);
             lv_obj_t *sync_lbl = lv_label_create(card);
@@ -1235,10 +1248,10 @@ static void paint_overlay(void)
             lv_label_set_text(sync_lbl, sync_txt);
             lv_obj_set_style_text_font(sync_lbl, meta_font, 0);
             lv_obj_set_style_text_color(sync_lbl, lv_color_black(), 0);
-            lv_obj_align(sync_lbl, LV_ALIGN_TOP_RIGHT, -14, 12);
+            lv_obj_align(sync_lbl, LV_ALIGN_TOP_RIGHT, -14, 13);
 
             lv_obj_t *ic_sync = add_icon(card, sync_active ? &ps_icon_sync_on : &ps_icon_sync_off);
-            lv_obj_align(ic_sync, LV_ALIGN_TOP_RIGHT, -((int)strlen(sync_txt) * 9 + 22), 13);
+            lv_obj_align(ic_sync, LV_ALIGN_TOP_RIGHT, -((int)strlen(sync_txt) * 10 + 22), 14);
 
             char meta[96];
             if (!r.last_file.empty() && !compact) {
@@ -1254,10 +1267,10 @@ static void paint_overlay(void)
             lv_obj_t *l2 = lv_label_create(card);
             lv_label_set_text(l2, meta);
             lv_label_set_long_mode(l2, LV_LABEL_LONG_CLIP);
-            lv_obj_set_width(l2, inner_w - 32);
+            lv_obj_set_width(l2, inner_w - 34);
             lv_obj_set_style_text_font(l2, meta_font, 0);
             lv_obj_set_style_text_color(l2, lv_color_black(), 0);
-            lv_obj_set_pos(l2, 16, 40);
+            lv_obj_set_pos(l2, 17, 45);
 
             y += card_h + card_gap;
         }
@@ -1274,7 +1287,7 @@ static void paint_overlay(void)
             lv_label_set_text(nl, "+ New project");
             lv_obj_set_style_text_font(nl, title_font, 0);
             lv_obj_set_style_text_color(nl, lv_color_black(), 0);
-            lv_obj_align(nl, LV_ALIGN_LEFT_MID, 18, 0);
+            lv_obj_align(nl, LV_ALIGN_LEFT_MID, 19, 0);
         }
     } else if (s_nav.mode() == pocketscribe::NavMode::Binder && s_nav.moving_binder_file()) {
         const auto &targets = s_nav.move_targets();
@@ -1286,11 +1299,11 @@ static void paint_overlay(void)
         lv_obj_set_style_text_color(tl, lv_color_black(), 0);
         lv_obj_set_pos(tl, 4, 2);
 
-        const int row_h = 42;
-        int max_rows = std::max(1, (body_h - 44) / row_h);
+        const int row_h = 47;
+        int max_rows = std::max(1, (body_h - 46) / (row_h + 3));
         size_t start = (s_nav.move_cursor() / (size_t)max_rows) * (size_t)max_rows;
         size_t end = std::min(targets.size(), start + (size_t)max_rows);
-        int y = 36;
+        int y = 38;
         for (size_t i = start; i < end; i++) {
             bool sel = (i == s_nav.move_cursor());
             lv_obj_t *row_obj = make_1bit_box(body, 0, y, inner_w, row_h);
@@ -1305,16 +1318,16 @@ static void paint_overlay(void)
                 lbl_txt += "  (current)";
             }
             lv_obj_t *ic = add_icon(row_obj, &ps_icon_folder_closed);
-            lv_obj_align(ic, LV_ALIGN_LEFT_MID, 16, 0);
+            lv_obj_align(ic, LV_ALIGN_LEFT_MID, 17, 0);
 
             lv_obj_t *ll = lv_label_create(row_obj);
             lv_label_set_text(ll, lbl_txt.c_str());
             lv_label_set_long_mode(ll, LV_LABEL_LONG_CLIP);
-            lv_obj_set_width(ll, inner_w - 52);
+            lv_obj_set_width(ll, inner_w - 54);
             lv_obj_set_style_text_font(ll, title_font, 0);
             lv_obj_set_style_text_color(ll, lv_color_black(), 0);
-            lv_obj_align(ll, LV_ALIGN_LEFT_MID, 40, 0);
-            y += row_h + 2;
+            lv_obj_align(ll, LV_ALIGN_LEFT_MID, 42, 0);
+            y += row_h + 3;
         }
     } else if (s_nav.mode() == pocketscribe::NavMode::Binder) {
         const auto &rows = s_nav.binder().rows();
@@ -1324,8 +1337,8 @@ static void paint_overlay(void)
             lv_obj_set_style_text_font(emp, meta_font, 0);
             lv_obj_set_style_text_color(emp, lv_color_black(), 0);
         } else {
-            const int row_h = 42;
-            int max_rows = std::max(1, (body_h - 16) / (row_h + 2));
+            const int row_h = 47;
+            int max_rows = std::max(1, (body_h - 14) / (row_h + 3));
             size_t start = (s_nav.binder().cursor() / (size_t)max_rows) * (size_t)max_rows;
             size_t end = std::min(rows.size(), start + (size_t)max_rows);
             int y = 0;
@@ -1337,7 +1350,7 @@ static void paint_overlay(void)
                 lv_obj_add_event_cb(row_obj, on_card_click, LV_EVENT_CLICKED, (void *)(intptr_t)i);
                 add_left_selection_bar(row_obj, row_h, i, sel, true);
 
-                int indent_px = 16 + r.depth * 18;
+                int indent_px = 17 + r.depth * 19;
                 const lv_image_dsc_t *ic_dsc = r.is_dir
                     ? (r.expanded ? &ps_icon_folder_open : &ps_icon_folder_closed)
                     : &ps_icon_scene;
@@ -1347,10 +1360,10 @@ static void paint_overlay(void)
                 lv_obj_t *ll = lv_label_create(row_obj);
                 lv_label_set_text(ll, r.name.c_str());
                 lv_label_set_long_mode(ll, LV_LABEL_LONG_CLIP);
-                lv_obj_set_width(ll, std::max(60, inner_w - (indent_px + 24) - 140));
+                lv_obj_set_width(ll, std::max(60, inner_w - (indent_px + 25) - 150));
                 lv_obj_set_style_text_font(ll, title_font, 0);
                 lv_obj_set_style_text_color(ll, lv_color_black(), 0);
-                lv_obj_align(ll, LV_ALIGN_LEFT_MID, indent_px + 24, 0);
+                lv_obj_align(ll, LV_ALIGN_LEFT_MID, indent_px + 25, 0);
 
                 std::string right_txt;
                 if (!r.status.empty() && !r.is_dir) {
@@ -1364,17 +1377,19 @@ static void paint_overlay(void)
                     lv_label_set_text(rl, right_txt.c_str());
                     lv_obj_set_style_text_font(rl, meta_font, 0);
                     lv_obj_set_style_text_color(rl, lv_color_black(), 0);
-                    lv_obj_align(rl, LV_ALIGN_RIGHT_MID, -12, 0);
+                    lv_obj_align(rl, LV_ALIGN_RIGHT_MID, -14, 0);
                 }
-                y += row_h + 2;
+                y += row_h + 3;
             }
         }
     } else if (s_nav.mode() == pocketscribe::NavMode::Outliner) {
         const auto &items = s_nav.outliner().items();
-        const int card_h = 72;
+        const lv_font_t *out_title_font = &lv_font_montserrat_24;
+        const lv_font_t *out_meta_font  = &lv_font_montserrat_18;
+        const int card_h = 78;
         const int card_gap = 6;
-        const int action_h = 44;
-        int max_cards = std::max(1, (body_h - action_h - 24) / (card_h + card_gap));
+        const int action_h = 48;
+        int max_cards = std::max(1, (body_h - action_h - 12) / (card_h + card_gap));
         size_t active_idx = s_nav.outliner_new_row_selected()
                                 ? (items.empty() ? 0 : items.size() - 1)
                                 : s_nav.outliner().cursor();
@@ -1402,21 +1417,21 @@ static void paint_overlay(void)
             }
 
             lv_obj_t *ic_scene = add_icon(card, &ps_icon_scene);
-            lv_obj_set_pos(ic_scene, 16, 13);
+            lv_obj_set_pos(ic_scene, 17, 15);
 
             lv_obj_t *l1 = lv_label_create(card);
             lv_label_set_text(l1, it.title.c_str());
             lv_label_set_long_mode(l1, LV_LABEL_LONG_CLIP);
-            lv_obj_set_width(l1, std::max(80, inner_w - 230));
-            lv_obj_set_style_text_font(l1, title_font, 0);
+            lv_obj_set_width(l1, std::max(80, inner_w - 245));
+            lv_obj_set_style_text_font(l1, out_title_font, 0);
             lv_obj_set_style_text_color(l1, lv_color_black(), 0);
-            lv_obj_set_pos(l1, 40, 9);
+            lv_obj_set_pos(l1, 42, 9);
 
             lv_obj_t *rm = lv_label_create(card);
             lv_label_set_text(rm, right_meta.c_str());
-            lv_obj_set_style_text_font(rm, meta_font, 0);
+            lv_obj_set_style_text_font(rm, out_meta_font, 0);
             lv_obj_set_style_text_color(rm, lv_color_black(), 0);
-            lv_obj_align(rm, LV_ALIGN_TOP_RIGHT, -14, 12);
+            lv_obj_align(rm, LV_ALIGN_TOP_RIGHT, -14, 13);
 
             std::string syn = it.synopsis.empty()
                                   ? "(No synopsis - press E to add)"
@@ -1424,10 +1439,10 @@ static void paint_overlay(void)
             lv_obj_t *l2 = lv_label_create(card);
             lv_label_set_text(l2, syn.c_str());
             lv_label_set_long_mode(l2, LV_LABEL_LONG_CLIP);
-            lv_obj_set_width(l2, inner_w - 32);
-            lv_obj_set_style_text_font(l2, meta_font, 0);
+            lv_obj_set_width(l2, inner_w - 34);
+            lv_obj_set_style_text_font(l2, out_meta_font, 0);
             lv_obj_set_style_text_color(l2, lv_color_black(), 0);
-            lv_obj_set_pos(l2, 16, 40);
+            lv_obj_set_pos(l2, 17, 44);
 
             y += card_h + card_gap;
         }
@@ -1442,9 +1457,9 @@ static void paint_overlay(void)
 
             lv_obj_t *nl = lv_label_create(new_row);
             lv_label_set_text(nl, "+ New beat");
-            lv_obj_set_style_text_font(nl, title_font, 0);
+            lv_obj_set_style_text_font(nl, out_title_font, 0);
             lv_obj_set_style_text_color(nl, lv_color_black(), 0);
-            lv_obj_align(nl, LV_ALIGN_LEFT_MID, 18, 0);
+            lv_obj_align(nl, LV_ALIGN_LEFT_MID, 19, 0);
         }
     }
 
