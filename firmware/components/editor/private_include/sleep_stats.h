@@ -29,6 +29,17 @@ struct SleepStatsData {
     uint32_t    revise_count        = 0;
     uint32_t    done_count          = 0;
     int         battery_pct         = -1; /* 0..100, or -1 if unavailable */
+
+    /* Extended telemetry (RD-014 / BL-014) */
+    int64_t     session_delta       = 0;  /* words added/removed since last baseline */
+    bool        has_session_delta   = false;
+    bool        has_history         = false;
+    bool        has_today           = false;
+    int64_t     today_net           = 0;
+    uint64_t    today_added         = 0;
+    uint32_t    streak_days         = 0;
+    uint32_t    total_active_days   = 0;
+    std::string last_history_date;
 };
 
 typedef void (*SleepStatsClearFn)(uint8_t color, void *ctx);
@@ -37,13 +48,36 @@ typedef void (*SleepStatsPixelFn)(uint16_t x, uint16_t y, uint8_t color, void *c
 /* Format an integer with thousands commas (e.g. 14280 -> "14,280"). */
 std::string sleep_stats_format_number(uint64_t value);
 
-/* Collect active project & word-count stats from .pocketscribe/config.json and
- * .pocketscribe/index.json (with optional ws-structure.md folder target fallback).
- * Gracefully handles missing/empty/corrupt files. */
+/* Locate Word-Smith ws-history.md in priority order:
+ * 1) <project_root>/ws-history.md
+ * 2) <project_root>/Word-Smith/ws-history.md
+ * 3) <parent(project_root)>/Word-Smith/ws-history.md
+ * Sets *out_exists if non-null. Returns candidate path. */
+std::string sleep_stats_find_history_file(const std::string &project_root,
+                                          bool *out_exists = nullptr);
+
+/* Persist the baseline word count in <project_root>/.pocketscribe/sleep_state.json
+ * so subsequent Git pulls do not inflate session_delta. */
+bool sleep_stats_reset_baseline(const std::string &project_root, uint64_t words);
+
+/* Collect active project & word-count stats from .pocketscribe/config.json,
+ * .pocketscribe/index.json, and optional Word-Smith/ws-history.md.
+ * Read-only; today_ymd ("YYYY-MM-DD") may be empty when RTC/SNTP is unset. */
 SleepStatsData sleep_stats_collect(const std::string &project_root,
                                    const std::string &project_name,
                                    const std::string &last_rel_file,
-                                   int battery_pct);
+                                   int battery_pct,
+                                   const std::string &today_ymd = "");
+
+/* Refresh active file in index.json, compute session delta against
+ * .pocketscribe/sleep_state.json, update baseline, and atomically update
+ * Word-Smith/ws-history.md if present and today_ymd is valid (year >= 2020).
+ * Gracefully skips ws-history.md when absent. */
+SleepStatsData sleep_stats_commit_session(const std::string &project_root,
+                                          const std::string &project_name,
+                                          const std::string &last_rel_file,
+                                          int battery_pct,
+                                          const std::string &today_ymd = "");
 
 /* Map a logical canvas pixel (lx, ly) to physical display coordinates (px, py)
  * for rotate_deg in {0, 90, 180, 270} matching lvgl_port.cpp. Returns false if

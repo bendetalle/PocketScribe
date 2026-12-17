@@ -16,6 +16,7 @@ c++ -std=c++17 -Wall -Wextra -Werror -g -O1 \
     "$ED/project_config.cpp" \
     "$ED/binder_ui.cpp" \
     "$ED/outliner_ui.cpp" \
+    "$ED/sleep_stats.cpp" \
     "$ED/pocketscribe_nav.cpp" \
     -o "$OUT/phase2_test"
 

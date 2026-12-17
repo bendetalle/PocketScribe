@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.14.0` — Extended Sleep Stats & `Word-Smith/ws-history.md` Session Telemetry (`RD-014`)
+- **Date:** 2026-12-17
+- **Commit:** `HEAD` *(RD-014: Word-Smith/ws-history.md parser & atomic updater, .pocketscribe/sleep_state.json session delta with Git-sync baseline reset, Today/Session/Streak Sleep Stats, and file/files wording)*
+- **Initiative:** `RD-014` (`OKR-03.1`, `OKR-02.1`)
+- **Stories:** `US-054`, `US-055`, `US-056`
+- **Highlights:**
+  - Added `sleep_stats_find_history_file()`, `ws-history.md` tolerant parser (`<!-- wordsmith:history:start/end -->`, preserving `### By note` and outside-marker text verbatim), civil-calendar consecutive-day streak logic (with offline latest-active fallback when SNTP clock is unset), and atomic pre-sleep updates (`sleep_stats_commit_session()`) with graceful fallback when `Word-Smith/` is absent (`US-054`, `BL-014`).
+  - Added `.pocketscribe/sleep_state.json` session delta tracking (`session_delta`) with automatic baseline reset after Git sync (`refresh_project_index_after_sync()` in `pocketscribe_nav.cpp`) so pulled words do not inflate session totals (`US-055`).
+  - Extended `sleep_stats_render()` (`sleep_stats.cpp`) with `Today`, `Session`, and `Streak` telemetry in the centered single-column layout (`800×480` & `480×800`) and switched `scene`/`scenes` to `file`/`files` (`US-055`).
+  - Bumped `PROJECT_VER` to `0.14.0` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, host ASan/UBSan suites (`phase4_test` 194, `phase5_test` 123, `phase3_test` 81, `phase2`), LVGL 9.6 WASM, and ESP-IDF `xteink_x4_classic` build & flash (`US-056`).
+
 ## `v0.13.0` — Minimalist `F1` Menu Hierarchy, Non-Editor E-Ink Flicker Reduction & Web Server Removal (`RD-015`)
 - **Date:** 2026-12-17
 - **Commit:** `HEAD` *(RD-015: streamlined F1 Menu sublevels, per-project Sync list, inline shortcuts, Web Server/Sync-via-browser removal, UC8279 partial-refresh nav, black-on-white Version screen, and 168x126 PocketScribe icon)*
