@@ -311,9 +311,18 @@ void OutlinerModel::move_cursor(int delta)
         cursor_ = 0;
         return;
     }
+    int n = (int)items_.size();
+    if (delta == -1) {
+        cursor_ = (cursor_ == 0) ? (size_t)(n - 1) : (cursor_ - 1);
+        return;
+    }
+    if (delta == 1) {
+        cursor_ = (cursor_ + 1 >= (size_t)n) ? 0 : (cursor_ + 1);
+        return;
+    }
     int next = (int)cursor_ + delta;
     if (next < 0) next = 0;
-    if (next >= (int)items_.size()) next = (int)items_.size() - 1;
+    if (next >= n) next = n - 1;
     cursor_ = (size_t)next;
 }
 

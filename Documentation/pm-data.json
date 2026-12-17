@@ -324,9 +324,9 @@
       "id": "BL-022",
       "impact": "Moving Down past the last item in any menu/list should wrap back to the first item, and moving Up past the first item should wrap to the last item (editor_ui.cpp, pocketscribe_nav.cpp, inspector_ui.cpp).",
       "linkedInitiative": "RD-016",
-      "resolution": "Add wrap-around Up/Down cursor navigation across all menus and lists.",
+      "resolution": "Implemented wrap-around Up/Down navigation across HomeScreenModel, BinderModel, OutlinerModel, FrontmatterInspectorModel, QuickPinPickerModel, NavController, and all F1/Settings/Picker lists in editor_ui.cpp (US-057..US-059).",
       "severity": "Low",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "Wrap-around cursor navigation on all menus and lists"
     }
@@ -853,8 +853,8 @@
     {
       "id": "RD-016",
       "title": "Wrap-Around Cursor Navigation Across All Menus & Lists",
-      "horizon": "next",
-      "status": "planned",
+      "horizon": "done",
+      "status": "done",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.2",
       "domain": "Pocket Writing UX",
@@ -863,11 +863,17 @@
       "outcome": "Pressing Down on the last item wraps smoothly to the first item, and pressing Up on the first item wraps to the last item across all menus and navigation lists.",
       "hypothesis": "Updating cursor clamp logic to modulo wrap-around in editor_ui.cpp, pocketscribe_nav.cpp, and inspector_ui.cpp will make single-handed X4 button navigation faster.",
       "scope": [
-        "Wrap-around Up/Down navigation in F1 Menu, Settings, Homescreen, Binder, Outliner, and QuickPicker (BL-022)"
+        "Wrap-around Up/Down navigation in F1 Menu, Settings, Pickers, Homescreen, Binder, Outliner, Move Picker, Inspector, and QuickPicker (BL-022)"
       ],
       "backlogIds": [
         "BL-022"
-      ]
+      ],
+      "userStories": [
+        "US-057",
+        "US-058",
+        "US-059"
+      ],
+      "release": "v0.15.0"
     },
     {
       "id": "RD-015",
@@ -2102,6 +2108,57 @@
       "targetOKR": "OKR-03.1",
       "title": "Zero editor.cpp Changes & Host/WASM/ESP-IDF Verification Gate",
       "want": "RD-014 verified with zero editor.cpp changes and all test/build suites passing"
+    },
+    {
+      "criteria": [
+        {
+          "given": "a non-empty Homescreen, Binder, Outliner, or Move destination list",
+          "then": "Up at index 0 and Down at the last item wrap around cleanly while PageUp/PageDown clamp to bounds",
+          "when": "the user presses Up or Down at list boundaries"
+        }
+      ],
+      "id": "US-057",
+      "initiativeId": "RD-016",
+      "persona": "single-handed X4 writer",
+      "soThat": "reaching top/bottom items takes one click",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Wrap-Around Navigation in Homescreen, Binder, Outliner & Move Picker",
+      "want": "Up/Down at boundaries to wrap around in Homescreen, Binder, Outliner, and Move Picker"
+    },
+    {
+      "criteria": [
+        {
+          "given": "any open F1 Menu, Settings page, picker list, Inspector, or QuickPicker",
+          "then": "selection wraps to count - 1 or 0 cleanly without extra full-screen E-Ink flashes",
+          "when": "the user presses Up at index 0 or Down at count - 1"
+        }
+      ],
+      "id": "US-058",
+      "initiativeId": "RD-016",
+      "persona": "keyboard-first writer",
+      "soThat": "cursor behavior is 100% consistent across every menu and list",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Wrap-Around Navigation in F1 Menus, Settings, Pickers & Inspector/QuickPicker",
+      "want": "Up/Down wrap-around across all F1 menus, Settings, pickers, Inspector, and QuickPicker"
+    },
+    {
+      "criteria": [
+        {
+          "given": "the completed RD-016 implementation",
+          "then": "editor.cpp has 0 changes and all host ASan/UBSan, WASM, and ESP-IDF builds pass cleanly",
+          "when": "host tests, WASM, and ESP-IDF xteink_x4_classic builds run"
+        }
+      ],
+      "id": "US-059",
+      "initiativeId": "RD-016",
+      "persona": "maintainer",
+      "soThat": "typing latency and firmware stability remain uncompromised",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Zero editor.cpp Changes & Host/WASM/ESP-IDF Verification Gate",
+      "want": "RD-016 verified with zero editor.cpp changes and all test/build suites passing"
     }
   ],
   "strategy": [
