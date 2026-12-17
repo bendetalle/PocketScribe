@@ -223,13 +223,6 @@ NavResult NavController::handle_homescreen_key(const NavKey &key)
         name_draft_.clear();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
-    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-        (key.ch == 's' || key.ch == 'S')) {
-        if (!home_new_row_ && home_.toggle_selected_sync()) {
-            return NavResult{NavAction::Redraw, "", "", ""};
-        }
-        return NavResult{NavAction::None, "", "", ""};
-    }
     if (key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
         (key.ch == 'b' || key.ch == 'B')) {
         if (!home_new_row_) {
@@ -1235,22 +1228,10 @@ static void paint_overlay(void)
             lv_obj_t *l1 = lv_label_create(card);
             lv_label_set_text(l1, r.label.c_str());
             lv_label_set_long_mode(l1, LV_LABEL_LONG_CLIP);
-            lv_obj_set_width(l1, std::max(80, inner_w - 220));
+            lv_obj_set_width(l1, std::max(80, inner_w - 60));
             lv_obj_set_style_text_font(l1, title_font, 0);
             lv_obj_set_style_text_color(l1, lv_color_black(), 0);
             lv_obj_set_pos(l1, 42, 9);
-
-            const bool sync_active = (r.sync_enabled && r.git_configured);
-            lv_obj_t *sync_lbl = lv_label_create(card);
-            const char *sync_txt = !r.sync_enabled ? "[SYNC: OFF]"
-                                 : (r.git_configured ? "[SYNC: ON]" : "[SYNC: --]");
-            lv_label_set_text(sync_lbl, sync_txt);
-            lv_obj_set_style_text_font(sync_lbl, meta_font, 0);
-            lv_obj_set_style_text_color(sync_lbl, lv_color_black(), 0);
-            lv_obj_align(sync_lbl, LV_ALIGN_TOP_RIGHT, -14, 13);
-
-            lv_obj_t *ic_sync = add_icon(card, sync_active ? &ps_icon_sync_on : &ps_icon_sync_off);
-            lv_obj_align(ic_sync, LV_ALIGN_TOP_RIGHT, -((int)strlen(sync_txt) * 10 + 22), 14);
 
             char meta[96];
             if (!r.last_file.empty() && !compact) {

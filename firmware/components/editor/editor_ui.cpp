@@ -1422,8 +1422,9 @@ enum menu_item_t {
 static menu_level_t s_menu_level = MENU_LVL_ROOT;
 static menu_item_t  s_menu_items[MENU_MAX_ITEMS];
 static int          s_menu_item_count = 0;
-static project_name_t s_menu_sync_projects[8];
-static int          s_menu_sync_project_count = 0;
+static char s_menu_sync_dirs[8][64];
+static int  s_menu_sync_project_count = 0;
+static void companion_ws_sync_dir(char *out, size_t n);
 /* Selection of each parent level, restored on the way back up. */
 static int          s_menu_sel_stack[MENU_MAX_DEPTH];
 static int          s_menu_depth = 0;
@@ -6875,23 +6876,55 @@ static void refresh_menu_items(void)
 
     case MENU_LVL_SYNC:
         /* Top action: Synchronize all enabled projects (Ctrl+G), followed by
-         * per-project manual entries. */
+         * per-repo ON/OFF toggle rows with latest synced commit info. */
         menu_add(MENU_ITEM_GIT_SYNC, "Synchronize all (Ctrl+G)");
         {
             s_menu_sync_project_count = 0;
+            auto add_sync_toggle_row = [&](const char *disp_name, const char *dir) {
+                if (s_menu_sync_project_count >= 8) return;
+                if (!git_sync_is_configured(dir)) return;
+                int idx = s_menu_sync_project_count++;
+                snprintf(s_menu_sync_dirs[idx], sizeof(s_menu_sync_dirs[idx]),
+                         "%s", dir);
+                bool en = pocketscribe::project_config_load(dir).sync_enabled;
+                git_sync_head_info_t hi = {};
+                git_sync_get_head_info(dir, &hi);
+                char lbuf[160];
+                if (hi.has_commit) {
+                    if (hi.date[0] && hi.summary[0]) {
+                        snprintf(lbuf, sizeof(lbuf), "%s: %s [%s %s] %s",
+                                 disp_name, en ? "ON" : "OFF",
+                                 hi.sha7, hi.date, hi.summary);
+                    } else if (hi.date[0]) {
+                        snprintf(lbuf, sizeof(lbuf), "%s: %s [%s %s]",
+                                 disp_name, en ? "ON" : "OFF",
+                                 hi.sha7, hi.date);
+                    } else {
+                        snprintf(lbuf, sizeof(lbuf), "%s: %s [%s] %s",
+                                 disp_name, en ? "ON" : "OFF",
+                                 hi.sha7, hi.summary);
+                    }
+                } else {
+                    snprintf(lbuf, sizeof(lbuf), "%s: %s [not synced]",
+                             disp_name, en ? "ON" : "OFF");
+                }
+                menu_add((menu_item_t)(MENU_ITEM_SYNC_PROJ_BASE + idx), lbuf);
+            };
+
             int np = 0;
             project_name_t *plist = project_list(&np);
             for (int i = 0; plist && i < np && s_menu_sync_project_count < 8; i++) {
                 char dir[64];
                 project_dir(plist[i], dir, sizeof(dir));
-                if (!git_sync_is_configured(dir)) continue;
-                int idx = s_menu_sync_project_count++;
-                snprintf(s_menu_sync_projects[idx], sizeof(s_menu_sync_projects[idx]),
-                         "%s", plist[i]);
-                snprintf(buf, sizeof(buf), "Synchronize: %s", plist[i]);
-                menu_add((menu_item_t)(MENU_ITEM_SYNC_PROJ_BASE + idx), buf);
+                add_sync_toggle_row(plist[i], dir);
             }
             free(plist);
+
+            char ws_dir[64];
+            companion_ws_sync_dir(ws_dir, sizeof(ws_dir));
+            if (ws_dir[0]) {
+                add_sync_toggle_row("Word-Smith", ws_dir);
+            }
         }
         /* Draftbox one-time password -> <project>/git.cfg */
         menu_add(MENU_ITEM_DRAFTBOX, "Connect to a GitHub repo...");
@@ -10974,15 +11007,11 @@ static void menu_activate_item(int row)
     if (act >= MENU_ITEM_SYNC_PROJ_BASE && act <= MENU_ITEM_SYNC_PROJ_MAX) {
         int idx = (int)(act - MENU_ITEM_SYNC_PROJ_BASE);
         if (idx >= 0 && idx < s_menu_sync_project_count) {
-            if (const char *busy = sd_handed_off_msg()) {
-                editor_ui_set_status(busy);
-                close_menu();
-                return;
-            }
-            project_name_t p;
-            snprintf(p, sizeof(p), "%s", s_menu_sync_projects[idx]);
-            close_menu();
-            sync_project(p, true);
+            const char *dir = s_menu_sync_dirs[idx];
+            pocketscribe::ProjectConfig cfg = pocketscribe::project_config_load(dir);
+            cfg.sync_enabled = !cfg.sync_enabled;
+            pocketscribe::project_config_save(dir, cfg);
+            refresh_menu_items();
         }
         return;
     }
@@ -11403,6 +11432,15 @@ static void handle_menu_key(const kb_event_t *ev)
         break;
     case KB_KEY_ENTER:
         menu_activate_item(s_menu_sel);
+        break;
+    case KB_KEY_LEFT:
+    case KB_KEY_RIGHT:
+        if (s_menu_level == MENU_LVL_SYNC &&
+            s_menu_sel >= 0 && s_menu_sel < s_menu_item_count &&
+            s_menu_items[s_menu_sel] >= MENU_ITEM_SYNC_PROJ_BASE &&
+            s_menu_items[s_menu_sel] <= MENU_ITEM_SYNC_PROJ_MAX) {
+            menu_activate_item(s_menu_sel);
+        }
         break;
     case KB_KEY_ESCAPE:
         menu_go_back();
