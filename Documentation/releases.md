@@ -4,6 +4,16 @@
 
 ---
 
+## `v0.15.1` — `Ctrl+M` Menu Shortcut, `Action: [Key]` Help Bars & `Ctrl+M -> Sync` Sublevel
+- **Date:** 2026-12-17
+- **Commit:** `HEAD` *(Hotfix patch on v0.15.0: all-project Git sync, per-project Sync sublevel with toggle + latest commit, Ctrl+M menu shortcut, Action: [Key] bottom help bars, and Homescreen Sync footer cleanup)*
+- **Initiative:** `RD-016` (`OKR-01.2`)
+- **Highlights:**
+  - Updated `Ctrl+G` and `Sync -> Synchronize all` to sync all enabled projects with `git.cfg` (`bad19fb`).
+  - Moved per-project `Sync: ON/OFF` toggle and latest commit SHA + date into `Menu -> Sync -> <Project>` (`MENU_LVL_SYNC_PROJ`) and removed the Homescreen sync toggle & `Sync: [Space/S]` footer/help row (`d03fb3a`, `0053588`, `project_config.cpp`, `editor_ui.cpp`).
+  - Assigned `Ctrl+M` as the Menu shortcut across all screens (`handle_menu_key`, `handle_inpane_browser_key`, and status/guidance strings in `editor_ui.cpp`) and reversed all bottom help/status bars to `Action: [Key]` across `project_config.cpp`, `binder_ui.cpp`, `outliner_ui.cpp`, `pocketscribe_nav.cpp`, `inspector_ui.cpp`, and `editor_ui.cpp`.
+  - Bumped `PROJECT_VER` to `0.15.1` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, host ASan/UBSan suites (`phase5_test` 142, `phase4_test` 194, `phase3_test` 81, `phase2`), LVGL 9.6 WASM, and ESP-IDF `xteink_x4_classic` build & flash to physical X4 v2.
+
 ## `v0.15.0` — Wrap-Around Navigation, UI Visual Scale-Up & 6-Step Lexend Deca Editor Sizes (`RD-016`)
 - **Date:** 2026-12-17
 - **Commit:** `HEAD` *(RD-016: wrap-around Up/Down navigation across all menus/lists, PocketScribe header cleanup, scaled-up Homescreen/Binder/Outliner/Menu/Settings visuals, and 6 distinct Lexend Deca editor font sizes)*

@@ -520,9 +520,9 @@ std::string HomeScreenModel::format_header(size_t project_count, int cols)
 std::string HomeScreenModel::format_footer(int cols)
 {
     if (cols >= 46) {
-        return "[Ent] Binder  [Space/S] Sync  [N] New  [Ctrl+M] Menu";
+        return "Binder: [Ent]  New: [N]  Menu: [Ctrl+M]";
     }
-    return "[Ent] Bind [S] Sync [N] New";
+    return "Bind: [Ent] New: [N]";
 }
 
 } /* namespace pocketscribe */
