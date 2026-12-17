@@ -6874,11 +6874,11 @@ static void refresh_menu_items(void)
         break;
 
     case MENU_LVL_SYNC:
-        /* List all projects configured for Git sync */
+        /* Top action: Synchronize all enabled projects (Ctrl+G), followed by
+         * per-project manual entries. */
+        menu_add(MENU_ITEM_GIT_SYNC, "Synchronize all (Ctrl+G)");
         {
             s_menu_sync_project_count = 0;
-            project_name_t ctx_p;
-            bool has_ctx = context_project(ctx_p, sizeof(ctx_p));
             int np = 0;
             project_name_t *plist = project_list(&np);
             for (int i = 0; plist && i < np && s_menu_sync_project_count < 8; i++) {
@@ -6888,20 +6888,10 @@ static void refresh_menu_items(void)
                 int idx = s_menu_sync_project_count++;
                 snprintf(s_menu_sync_projects[idx], sizeof(s_menu_sync_projects[idx]),
                          "%s", plist[i]);
-                bool is_ctx = has_ctx && strcmp(ctx_p, plist[i]) == 0;
-                snprintf(buf, sizeof(buf), "Synchronize: %s%s", plist[i],
-                         is_ctx ? " (Ctrl+G)" : "");
+                snprintf(buf, sizeof(buf), "Synchronize: %s", plist[i]);
                 menu_add((menu_item_t)(MENU_ITEM_SYNC_PROJ_BASE + idx), buf);
             }
             free(plist);
-            if (s_menu_sync_project_count == 0) {
-                if (has_ctx) {
-                    snprintf(buf, sizeof(buf), "Synchronize: %s (not configured)", ctx_p);
-                } else {
-                    snprintf(buf, sizeof(buf), "Synchronize (no repo configured)");
-                }
-                menu_add(MENU_ITEM_GIT_SYNC, buf);
-            }
         }
         /* Draftbox one-time password -> <project>/git.cfg */
         menu_add(MENU_ITEM_DRAFTBOX, "Connect to a GitHub repo...");
@@ -10722,6 +10712,13 @@ static project_name_t s_sync_after_wifi = "";
 static bool s_companion_ws_sync = false;
 static char s_companion_parent_dir[64] = "";
 
+#define SYNC_QUEUE_MAX 16
+static char s_sync_queue[SYNC_QUEUE_MAX][64];
+static int  s_sync_queue_count = 0;
+static int  s_sync_queue_idx   = 0;
+static int  s_sync_queue_ok    = 0;
+static int  s_sync_queue_err   = 0;
+
 static void companion_ws_sync_dir(char *out, size_t n)
 {
     const char *mnt = sd_card_get_mount_point();
@@ -10733,6 +10730,7 @@ static void companion_ws_sync_dir(char *out, size_t n)
 }
 
 static void sync_wifi_settle_async(void *);
+static void sync_queue_next_async(void *);
 
 static void companion_ws_sync_async(void *arg)
 {
@@ -10748,6 +10746,41 @@ static void companion_ws_sync_async(void *arg)
         return;
     }
     set_status_with_timeout("Git: syncing Word-Smith...", 0);
+}
+
+static void sync_queue_next_async(void *arg)
+{
+    (void)arg;
+    if (s_sync_queue_idx >= s_sync_queue_count) {
+        char buf[96];
+        if (s_sync_queue_err > 0) {
+            snprintf(buf, sizeof(buf), "Git: synced %d/%d (%d error%s)",
+                     s_sync_queue_ok, s_sync_queue_count, s_sync_queue_err,
+                     s_sync_queue_err == 1 ? "" : "s");
+        } else {
+            snprintf(buf, sizeof(buf), "Git: synced %d/%d project%s",
+                     s_sync_queue_ok, s_sync_queue_count,
+                     s_sync_queue_count == 1 ? "" : "s");
+        }
+        s_sync_queue_count = 0;
+        s_sync_queue_idx = 0;
+        set_status_with_timeout(buf, 10000);
+        if (s_sync_wifi_owned) sync_wifi_settle_async(NULL);
+        return;
+    }
+    const char *dir = s_sync_queue[s_sync_queue_idx];
+    if (git_sync_start(dir, GIT_SYNC_BOTH) != ESP_OK) {
+        s_sync_queue_err++;
+        s_sync_queue_idx++;
+        lv_async_call(sync_queue_next_async, NULL);
+        return;
+    }
+    const char *slash = strrchr(dir, '/');
+    const char *name = slash ? (slash + 1) : dir;
+    char sbuf[96];
+    snprintf(sbuf, sizeof(sbuf), "Git: syncing %.28s (%d/%d)...",
+             name, s_sync_queue_idx + 1, s_sync_queue_count);
+    editor_ui_set_status(sbuf);
 }
 
 /* Sync project p (see start_project_sync()); with connect_wifi, a
@@ -10821,10 +10854,18 @@ static void sync_wifi_done(bool connected)
     snprintf(p, sizeof(p), "%s", s_sync_after_wifi);
     s_sync_after_wifi[0] = '\0';
     if (connected) {
-        if (const char *busy = sd_handed_off_msg())
+        if (const char *busy = sd_handed_off_msg()) {
+            s_sync_queue_count = 0;
+            s_sync_queue_idx = 0;
             editor_ui_set_status(busy);
-        else if (project_exists(p))
+        } else if (strcmp(p, "__SYNC_ALL__") == 0) {
+            if (s_sync_queue_count > 0) sync_queue_next_async(NULL);
+        } else if (project_exists(p)) {
             sync_project(p, false);
+        }
+    } else {
+        s_sync_queue_count = 0;
+        s_sync_queue_idx = 0;
     }
     sync_wifi_settle();
 }
@@ -10836,6 +10877,7 @@ static void sync_wifi_settle(void)
 {
     if (!s_sync_wifi_owned) return;
     if (s_sync_after_wifi[0] || s_sync_prompt_project[0] ||
+        s_sync_queue_idx < s_sync_queue_count ||
         git_sync_get_state() == GIT_SYNC_IN_PROGRESS)
         return;
     s_sync_wifi_owned = false;
@@ -10850,20 +10892,79 @@ static void sync_wifi_settle_async(void *)
     sync_wifi_settle();
 }
 
-/* Ctrl+G and F1 -> Sync -> Synchronize: sync context_project(),
- * connecting WiFi first when it is down. */
+/* Ctrl+G and F1 -> Sync -> Synchronize all: sync every project on SD with
+ * git.cfg and sync_enabled == true, plus Word-Smith/ if configured. */
 static void start_project_sync(void)
 {
     if (const char *busy = sd_handed_off_msg()) {
         editor_ui_set_status(busy);
         return;
     }
-    project_name_t p;
-    if (!context_project(p, sizeof(p))) {
-        editor_ui_set_status("Git: select a project first");
+    if (git_sync_get_state() == GIT_SYNC_IN_PROGRESS ||
+        s_sync_queue_idx < s_sync_queue_count) {
+        editor_ui_set_status("Git: a sync is already running");
         return;
     }
-    sync_project(p, true);
+
+    s_sync_queue_count = 0;
+    s_sync_queue_idx = 0;
+    s_sync_queue_ok = 0;
+    s_sync_queue_err = 0;
+    int configured_cnt = 0;
+
+    int np = 0;
+    project_name_t *plist = project_list(&np);
+    for (int i = 0; plist && i < np && s_sync_queue_count < SYNC_QUEUE_MAX; i++) {
+        char dir[64];
+        project_dir(plist[i], dir, sizeof(dir));
+        if (!git_sync_is_configured(dir)) continue;
+        configured_cnt++;
+        if (!pocketscribe::project_config_load(dir).sync_enabled) continue;
+        int unsaved = 0;
+        project_unsaved_docs(plist[i], false, &unsaved);
+        if (unsaved) {
+            project_name_t unsaved_p;
+            snprintf(unsaved_p, sizeof(unsaved_p), "%s", plist[i]);
+            free(plist);
+            s_sync_queue_count = 0;
+            show_sync_save_prompt(unsaved_p, unsaved);
+            return;
+        }
+        snprintf(s_sync_queue[s_sync_queue_count++], sizeof(s_sync_queue[0]),
+                 "%s", dir);
+    }
+    free(plist);
+
+    char ws_dir[64];
+    companion_ws_sync_dir(ws_dir, sizeof(ws_dir));
+    if (ws_dir[0] && git_sync_is_configured(ws_dir) &&
+        s_sync_queue_count < SYNC_QUEUE_MAX) {
+        configured_cnt++;
+        if (pocketscribe::project_config_load(ws_dir).sync_enabled) {
+            snprintf(s_sync_queue[s_sync_queue_count++], sizeof(s_sync_queue[0]),
+                     "%s", ws_dir);
+        }
+    }
+
+    if (s_sync_queue_count == 0) {
+        editor_ui_set_status(configured_cnt > 0
+                                 ? "Git: all projects set to SYNC OFF"
+                                 : "Git: no repo configured (no git.cfg)");
+        return;
+    }
+
+    if (!wifi_manager_network_up()) {
+        snprintf(s_sync_after_wifi, sizeof(s_sync_after_wifi), "__SYNC_ALL__");
+        if (wifi_manager_get_state() != WIFI_STATE_CONNECTING) {
+            editor_ui_set_status("WiFi: connecting...");
+            s_sync_wifi_owned = true;
+            wifi_connect_async();
+        }
+        return;
+    }
+    s_companion_ws_sync = false;
+    s_companion_parent_dir[0] = '\0';
+    sync_queue_next_async(NULL);
 }
 
 static void menu_activate_item(int row)
@@ -18241,6 +18342,14 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
         if (lv_scr_act() == s_scr_browser) {
             refresh_file_list();
         }
+        /* If running a Sync All queue, advance to the next queued project
+         * instead of triggering the single-project companion pass. */
+        if (s_sync_queue_idx < s_sync_queue_count) {
+            s_sync_queue_ok++;
+            s_sync_queue_idx++;
+            lv_async_call(sync_queue_next_async, NULL);
+            break;
+        }
         /* Optional Word-Smith companion sync (RD-011): if <sd>/Word-Smith/git.cfg
          * is configured, sync Word-Smith/ right after the active project so
          * ws-structure.md, ws-history.md, and ws-settings.md stay in sync
@@ -18266,6 +18375,12 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
     case GIT_SYNC_ERROR:
     {
         char buf[128];
+        if (s_sync_queue_idx < s_sync_queue_count) {
+            s_sync_queue_err++;
+            s_sync_queue_idx++;
+            lv_async_call(sync_queue_next_async, NULL);
+            break;
+        }
         if (s_companion_ws_sync) {
             s_companion_ws_sync = false;
             s_companion_parent_dir[0] = '\0';
@@ -18284,8 +18399,9 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
 
     /* A WiFi connection Ctrl+G brought up for this sync goes down
      * again, from the LVGL task once the sync task (and any companion
-     * Word-Smith sync) is done. */
-    if (final && !s_companion_ws_sync && s_sync_wifi_owned)
+     * Word-Smith sync or Sync All queue) is done. */
+    if (final && !s_companion_ws_sync && s_sync_queue_idx >= s_sync_queue_count &&
+        s_sync_wifi_owned)
         lv_async_call(sync_wifi_settle_async, NULL);
 
     draftling_lvgl_port_unlock();
