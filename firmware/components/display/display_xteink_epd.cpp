@@ -1104,7 +1104,8 @@ extern "C" void display_flush(void)
     }
 
     long dirty_area = (long)(x1 - x0 + 1) * (y1 - y0 + 1);
-    bool huge = dirty_area * 4 > (long)s_width * s_height * 3;
+    bool huge = (s_ctrl != XTEINK_CTRL_UC8279) &&
+                (dirty_area * 4 > (long)s_width * s_height * 3);
     bool do_full = s_needs_initial_full || s_force_full || huge ||
                    s_partial_count >= XTEINK_FULL_REFRESH_INTERVAL;
 

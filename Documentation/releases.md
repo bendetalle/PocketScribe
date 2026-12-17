@@ -4,6 +4,18 @@
 
 ---
 
+## `v0.13.0` — Minimalist `F1` Menu Hierarchy, Non-Editor E-Ink Flicker Reduction & Web Server Removal (`RD-015`)
+- **Date:** 2026-12-17
+- **Commit:** `HEAD` *(RD-015: streamlined F1 Menu sublevels, per-project Sync list, inline shortcuts, Web Server/Sync-via-browser removal, UC8279 partial-refresh nav, black-on-white Version screen, and 168x126 PocketScribe icon)*
+- **Initiative:** `RD-015` (`OKR-01.1`, `OKR-01.2`)
+- **Stories:** `US-049`, `US-050`, `US-051`, `US-052`, `US-053`
+- **Highlights:**
+  - Reorganized `F1` Menu (`editor_ui.cpp`) to a minimal top level (`Settings...`, `Sync...`, `Storage...`, `Help (Ctrl+/)`, `Sleep now (Ctrl+P)`) with `Settings...` -> `Device...` (`Editor`, `Display`, `Keyboard`), `Connectivity...` (`WiFi (Ctrl+W)`, `Bluetooth`), `System...` (`Hardware information`, `Version: v<ver>`, `Standby timeout`, firmware updates, `Switch to <CrossPoint>`, `Factory reset`), and per-project Git sync entries under `Sync...` (`US-049`, `US-051`, `BL-019`, `BL-021`).
+  - Removed `Sync via browser...` (`MENU_ITEM_KERMIT`) and `Web file server...` (`MENU_ITEM_WIFI_FILE_SERVER`) from `F1` menus (`US-050`, `BL-020`).
+  - Eliminated full-screen E-Ink flashes on Homescreen/Binder/Outliner/`F1` Menu/QuickPicker transitions by skipping `huge` full-refresh promotion on `UC8279` (`display_xteink_epd.cpp`) and removing unconditional `display_request_full_refresh()` / `display_clear(0xFF)` calls (`pocketscribe_nav.cpp`, `editor_ui.cpp`, `inspector_ui.cpp`) (`US-052`, `BL-016`, `BL-017`).
+  - Added black-on-white Sleep-style Version screen (`show_version_info()`) and upscaled `PS_MOTIF` / `ps_emblem_boot` by `75%` (`96×72` → `168×126`) across Sleep Stats (`sleep_stats.cpp`) and Version/Boot screens while keeping `ps_wordmark_boot` (`392×47`) unchanged.
+  - Bumped `PROJECT_VER` to `0.13.0` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, host ASan/UBSan suites (`phase5_test` 123, `phase4_test` 151, `phase3_test` 81), LVGL 9.6 WASM, and ESP-IDF `xteink_x4_classic` flashed to physical X4 v2.
+
 ## `v0.12.0` — Markdown Drafting Ergonomics (`RD-013`)
 - **Date:** 2026-12-17
 - **Commit:** `HEAD` *(RD-013: PgUp/PgDn nav shortcuts, auto-bullets on Enter, .md filenames in Binder/Outliner, cross-project Alt+P pinning, onboard [X] Del, and in-place prompt typing)*

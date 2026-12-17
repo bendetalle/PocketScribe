@@ -236,7 +236,7 @@
       "linkedInitiative": "RD-015",
       "resolution": "Ensure all filename/project/scene prompts update incrementally with partial E-Ink refreshes.",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-01.1",
       "title": "Writing new file/project/scene names flashes excessively"
     },
@@ -251,7 +251,7 @@
       "linkedInitiative": "RD-015",
       "resolution": "Use fast partial refreshes for non-editor screen/menu transitions where safe.",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-01.1",
       "title": "Excessive E-Ink flashing when navigating non-editor screens"
     },
@@ -281,7 +281,7 @@
       "linkedInitiative": "RD-015",
       "resolution": "Reorganize F1 Menu & Settings into minimal top-level + sublevels modeled on XType comparison.",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "Reorganize F1 Menu & Settings into minimal top-level + clean sublevels"
     },
@@ -296,7 +296,7 @@
       "linkedInitiative": "RD-015",
       "resolution": "Remove Sync via Browser menu entry and Wi-Fi Web File Server.",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "Remove Sync via Browser and Wi-Fi Web File Server"
     },
@@ -311,12 +311,49 @@
       "linkedInitiative": "RD-015",
       "resolution": "Display keyboard shortcut beside each F1 Menu / Setting item.",
       "severity": "Low",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "Display keyboard shortcut beside each F1 Menu / Setting item"
+    },
+    {
+      "category": "Pocket Writing UX",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-022",
+      "impact": "Moving Down past the last item in any menu/list should wrap back to the first item, and moving Up past the first item should wrap to the last item (editor_ui.cpp, pocketscribe_nav.cpp, inspector_ui.cpp).",
+      "linkedInitiative": "RD-016",
+      "resolution": "Add wrap-around Up/Down cursor navigation across all menus and lists.",
+      "severity": "Low",
+      "status": "Open",
+      "targetOKR": "OKR-01.2",
+      "title": "Wrap-around cursor navigation on all menus and lists"
     }
   ],
   "releases": [
+    {
+      "backlogIds": [
+        "BL-016",
+        "BL-017",
+        "BL-019",
+        "BL-020",
+        "BL-021"
+      ],
+      "commit": "HEAD",
+      "date": "2026-12-17",
+      "initiativeId": "RD-015",
+      "notes": "Reorganized F1 Menu to minimal top level (Settings -> Device/Connectivity/merged System, Sync -> all Git-configured projects, Storage, Help (Ctrl+/), Sleep now (Ctrl+P)); removed Sync via browser & Web file server; added UC8279 partial-refresh non-editor transitions; added black-on-white Sleep-style Version screen and upscaled PS_MOTIF/ps_emblem_boot 75% (168x126). Verified zero editor.cpp changes, host ASan/UBSan suites, LVGL 9.6 WASM, and physical X4 v2 hardware.",
+      "storyIds": [
+        "US-049",
+        "US-050",
+        "US-051",
+        "US-052",
+        "US-053"
+      ],
+      "title": "Minimalist F1 Menu Hierarchy, Non-Editor E-Ink Flicker Reduction & Web Server Removal",
+      "version": "v0.13.0"
+    },
     {
       "backlogIds": [
         "BL-011",
@@ -807,10 +844,29 @@
       ]
     },
     {
-      "id": "RD-015",
-      "title": "Minimalist F1 Menu Hierarchy, Non-Editor E-Ink Flicker Reduction & Web Server Removal",
+      "id": "RD-016",
+      "title": "Wrap-Around Cursor Navigation Across All Menus & Lists",
       "horizon": "next",
       "status": "planned",
+      "parentObjective": "OKR-01",
+      "targetKR": "OKR-01.2",
+      "domain": "Pocket Writing UX",
+      "priority": "Low",
+      "problem": "Moving Down past the last item or Up past the first item in F1 menus, Settings, Homescreen, Binder, Outliner, and QuickPicker currently stops at the boundary instead of wrapping.",
+      "outcome": "Pressing Down on the last item wraps smoothly to the first item, and pressing Up on the first item wraps to the last item across all menus and navigation lists.",
+      "hypothesis": "Updating cursor clamp logic to modulo wrap-around in editor_ui.cpp, pocketscribe_nav.cpp, and inspector_ui.cpp will make single-handed X4 button navigation faster.",
+      "scope": [
+        "Wrap-around Up/Down navigation in F1 Menu, Settings, Homescreen, Binder, Outliner, and QuickPicker (BL-022)"
+      ],
+      "backlogIds": [
+        "BL-022"
+      ]
+    },
+    {
+      "id": "RD-015",
+      "title": "Minimalist F1 Menu Hierarchy, Non-Editor E-Ink Flicker Reduction & Web Server Removal",
+      "horizon": "done",
+      "status": "done",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.2",
       "domain": "Pocket Writing UX",
@@ -831,7 +887,15 @@
         "BL-019",
         "BL-020",
         "BL-021"
-      ]
+      ],
+      "userStories": [
+        "US-049",
+        "US-050",
+        "US-051",
+        "US-052",
+        "US-053"
+      ],
+      "release": "v0.13.0"
     },
     {
       "id": "RD-011",
@@ -1124,6 +1188,41 @@
     }
   ],
   "stories": [
+    {
+      "id": "US-049",
+      "title": "Minimalist F1 Menu Top-Level & Sublevels (XType-Inspired)",
+      "initiative": "RD-015",
+      "targetKR": "OKR-01.2",
+      "status": "Done"
+    },
+    {
+      "id": "US-050",
+      "title": "Remove Sync via Browser and Wi-Fi Web File Server",
+      "initiative": "RD-015",
+      "targetKR": "OKR-01.2",
+      "status": "Done"
+    },
+    {
+      "id": "US-051",
+      "title": "Display Keyboard Shortcuts Beside Menu & Setting Items",
+      "initiative": "RD-015",
+      "targetKR": "OKR-01.2",
+      "status": "Done"
+    },
+    {
+      "id": "US-052",
+      "title": "Reduce Non-Editor E-Ink Full-Screen Flashing",
+      "initiative": "RD-015",
+      "targetKR": "OKR-01.1",
+      "status": "Done"
+    },
+    {
+      "id": "US-053",
+      "title": "Zero editor.cpp Changes & Host/WASM/ESP-IDF Verification Gate",
+      "initiative": "RD-015",
+      "targetKR": "OKR-01.2",
+      "status": "Done"
+    },
     {
       "id": "US-044",
       "title": "PageUp and PageDown Navigation Shortcuts",

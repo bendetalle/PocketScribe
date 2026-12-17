@@ -1496,7 +1496,6 @@ extern "C" void pocketscribe_inspector_open_picker(const char *project_root,
     }
     s_insp_ctrl.open_picker();
     paint_picker_overlay();
-    display_request_full_refresh();
 }
 
 extern "C" void pocketscribe_inspector_handle_picker_key(const void *kb_event)
@@ -1569,7 +1568,6 @@ extern "C" void pocketscribe_inspector_handle_pane_key(const void *kb_event,
         s_on_pin   = on_pin;
         s_on_unpin = on_unpin;
         paint_picker_overlay();
-        display_request_full_refresh();
         break;
     default:
         break;

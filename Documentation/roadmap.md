@@ -22,18 +22,14 @@
   - Read/update `Word-Smith/ws-history.md` in `sleep_stats.cpp` with graceful fallback when `Word-Smith/` is absent (`BL-014`)
   - Additional daily/session/streak stats on the zero-power Sleep Stats screen
 
-### `RD-015` — Minimalist `F1` Menu Hierarchy, Non-Editor E-Ink Flicker Reduction & Web Server Removal
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(also advances `OKR-01.1`)*
-- **Domain:** Pocket Writing UX | **Priority:** Medium
-- **Problem:** Non-editor screen transitions and filename prompts flash excessively on E-Ink, the `F1` Menu/Settings hierarchy is cluttered (including unused "Sync via Browser" / Web File Server), and menu items lack inline shortcut hints.
-- **Outcome:** Non-editor navigation and filename entry feel calm with minimal E-Ink flashing, `F1` Menu is minimal with clean sublevels (`Device`, `Sync`, `Storage`, `Help`, `Sleep`) compared against XType, inline shortcuts appear beside items (e.g., `Sync (Ctrl+G)`), and Web File Server / "Sync via Browser" are removed.
-- **Hypothesis:** Replacing unconditional `display_request_full_refresh()` calls on modal/menu transitions with targeted partial refreshes and streamlining `F1` Menu around XType-style sublevels will make navigation noticeably calmer and faster.
+### `RD-016` — Wrap-Around Cursor Navigation Across All Menus & Lists
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
+- **Domain:** Pocket Writing UX | **Priority:** Low
+- **Problem:** Moving `Down` past the last item or `Up` past the first item in `F1` menus, Settings, Homescreen, Binder, Outliner, and QuickPicker currently stops at the boundary instead of wrapping.
+- **Outcome:** Pressing `Down` on the last item wraps smoothly to the first item, and pressing `Up` on the first item wraps to the last item across all menus and navigation lists.
+- **Hypothesis:** Updating cursor clamp logic to modulo wrap-around in `editor_ui.cpp`, `pocketscribe_nav.cpp`, and `inspector_ui.cpp` will make single-handed X4 button navigation faster.
 - **Scope:**
-  - Editor-grade low-flash typing for new file/project/scene name prompts (`BL-016`)
-  - Reduce E-Ink full-screen flashing when navigating non-editor screens (`BL-017`)
-  - Minimal `F1` Menu top-level with `Device`, `Sync`, `Storage`, `Help`, `Sleep` sublevels, compared against XType (`BL-019`)
-  - Remove "Sync via Browser" and Wi-Fi Web File Server (`BL-020`)
-  - Show keyboard shortcut alongside each menu/setting item (`BL-021`)
+  - Wrap-around `Up`/`Down` navigation in `F1` Menu, Settings, Homescreen, Binder, Outliner, and QuickPicker (`BL-022`)
 
 *(Ready to promote `RD-006` when capacity opens.)*
 
@@ -55,6 +51,17 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-015` — Minimalist `F1` Menu Hierarchy, Non-Editor E-Ink Flicker Reduction & Web Server Removal *(`v0.13.0`)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(also advances `OKR-01.1`, Score: `1.00`)*
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.13.0`
+- **Shipped Capabilities (Production Bedrock):**
+  - Reorganized `F1` Menu (`editor_ui.cpp`) to a minimal top level (`Settings...`, `Sync...`, `Storage...`, `Help (Ctrl+/)`, `Sleep now (Ctrl+P)`) with `Settings...` -> `Device...` / `Connectivity...` / `System...` (merged `Standby timeout`, `Factory reset`, `Version: v<ver>`), and per-project Git sync entries under `Sync...` (`US-049`, `US-051`, `BL-019`, `BL-021`).
+  - Removed `Sync via browser...` (`MENU_ITEM_KERMIT`) and `Web file server...` (`MENU_ITEM_WIFI_FILE_SERVER`) from `F1` menus (`US-050`, `BL-020`).
+  - Eliminated full-screen E-Ink flashes on Homescreen/Binder/Outliner/`F1` Menu/QuickPicker transitions via `UC8279` partial refreshes (`display_xteink_epd.cpp`, `pocketscribe_nav.cpp`, `editor_ui.cpp`, `inspector_ui.cpp`) (`US-052`, `BL-016`, `BL-017`).
+  - Added black-on-white Sleep-style Version screen (`show_version_info()`) and upscaled `PS_MOTIF` / `ps_emblem_boot` by `75%` (`168×126`) across Sleep Stats and Version/Boot screens (`US-053`), verified on physical X4 v2 with zero `editor.cpp` changes.
+- **Delivered Stories:** `US-049`, `US-050`, `US-051`, `US-052`, `US-053`
+- **Resolved Backlog Items:** `BL-016`, `BL-017`, `BL-019`, `BL-020`, `BL-021`
 
 ### `RD-013` — Markdown Drafting Ergonomics (`PageUp`/`PageDown`, Auto-Bullets & Cross-Project Pinning) *(`v0.12.0`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)

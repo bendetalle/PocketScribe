@@ -1350,17 +1350,21 @@ static bool      s_menu_open    = false;
  * row index of an item varies -- always go through s_menu_items[]. */
 enum menu_level_t {
     MENU_LVL_ROOT = 0,
+    MENU_LVL_DEVICE,
     MENU_LVL_SYNC,
-    MENU_LVL_CONN,
+    MENU_LVL_CONN,     /* under Device */
     MENU_LVL_BLE,      /* under Connectivity */
     MENU_LVL_WIFI,     /* under Connectivity */
-    MENU_LVL_SYSTEM,
-    MENU_LVL_WIFI_FILE_SERVER, /* under Connectivity */
+    MENU_LVL_SYSTEM,   /* under Device */
+    MENU_LVL_STORAGE,
+    MENU_LVL_WIFI_FILE_SERVER, /* legacy enum kept unused */
 };
 
 enum menu_item_t {
     /* Top level */
     MENU_ITEM_SETTINGS = 0,
+    MENU_ITEM_DEVICE_MENU,
+    MENU_ITEM_STORAGE_MENU,
     MENU_ITEM_KB_LAYOUT,     /* only with more than one active layout */
     MENU_ITEM_SYNC_MENU,
     MENU_ITEM_CONN_MENU,
@@ -1400,16 +1404,23 @@ enum menu_item_t {
     MENU_ITEM_FW_UPDATE,     /* CONFIG_DRAFTLING_HAS_FW_UPDATE, spare OTA slot */
     MENU_ITEM_FW_UPDATE_NET, /* the same, over WiFi */
     MENU_ITEM_DUAL_BOOT_SWITCH, /* US-014: direct BootRecord otadata slot switch */
+    MENU_ITEM_TIMEOUT,
+    MENU_ITEM_RESET,
+    MENU_ITEM_VERSION,
+    MENU_ITEM_SYNC_PROJ_BASE,   /* +0..+7 for per-project sync entries */
+    MENU_ITEM_SYNC_PROJ_MAX = MENU_ITEM_SYNC_PROJ_BASE + 7,
     /* Every level below the top one ends with it */
     MENU_ITEM_BACK,
 };
 
-#define MENU_MAX_ITEMS  12
+#define MENU_MAX_ITEMS  16
 #define MENU_MAX_DEPTH  4
 
 static menu_level_t s_menu_level = MENU_LVL_ROOT;
 static menu_item_t  s_menu_items[MENU_MAX_ITEMS];
 static int          s_menu_item_count = 0;
+static project_name_t s_menu_sync_projects[8];
+static int          s_menu_sync_project_count = 0;
 /* Selection of each parent level, restored on the way back up. */
 static int          s_menu_sel_stack[MENU_MAX_DEPTH];
 static int          s_menu_depth = 0;
@@ -2000,6 +2011,8 @@ static lv_obj_t *s_lbl_help_hdr  = NULL;
 static lv_obj_t *s_help_cont     = NULL;   /* scrollable body */
 static lv_obj_t *s_help_lbl      = NULL;
 static bool      s_help_open     = false;
+static lv_obj_t *s_scr_version   = NULL;
+static bool      s_version_open  = false;
 static help_origin_t s_help_origin = HELP_FROM_EDITOR;
 
 /* BOARD_NAME from the board header, handed over by main.cpp
@@ -5215,6 +5228,7 @@ static void show_leave_prompt(exit_purpose_t purpose);
 #endif
 static void show_help(help_origin_t origin);
 static void show_hwinfo(help_origin_t origin);
+static void show_version_info(help_origin_t origin);
 
 #if defined(CONFIG_DRAFTLING_HAS_USB_MSC) || defined(CONFIG_DRAFTLING_HAS_KERMIT) || \
     defined(CONFIG_DRAFTLING_HAS_WIFI_FILE_SERVER)
@@ -6657,12 +6671,15 @@ static void update_list_highlight(lv_obj_t *list, int sel, int prev_sel)
 static char menu_item_hotkey(menu_item_t id)
 {
     switch (id) {
-    case MENU_ITEM_SETTINGS:    return 's';  /* "Settings..." */
+    case MENU_ITEM_SETTINGS:    return 'd';  /* "Device..." */
+    case MENU_ITEM_DEVICE_MENU: return 's';  /* "Settings..." */
+    case MENU_ITEM_STORAGE_MENU:return 'o';  /* "Storage..." */
     case MENU_ITEM_KB_LAYOUT:   return 'k';  /* "Keyboard: ..." */
     case MENU_ITEM_SYNC_MENU:   return 'y';  /* "Sync..." */
     case MENU_ITEM_CONN_MENU:   return 'c';  /* "Connectivity..." */
-    case MENU_ITEM_SYSTEM_MENU: return 't';  /* "System & Storage..." */
-    case MENU_ITEM_HELP:        return 'h';  /* "Help (F10)" */
+    case MENU_ITEM_SYSTEM_MENU: return 't';  /* "System..." */
+    case MENU_ITEM_HELP:        return 'h';  /* "Help (Ctrl+/)" */
+    case MENU_ITEM_SLEEP:       return 'p';  /* "Sleep now (Ctrl+P)" */
     case MENU_ITEM_BOOKS:       return 'b';  /* "Open a book..." */
     case MENU_ITEM_QUIT:        return 'q';  /* "Quit Draftling" */
     case MENU_ITEM_GIT_SYNC:    return 's';  /* "Synchronize: ..." */
@@ -6683,6 +6700,9 @@ static char menu_item_hotkey(menu_item_t id)
         return wifi_manager_is_connected() ? 'd' : 'c'; /* "Disconnect" / "Connect..." */
     case MENU_ITEM_WIFI_NEW:    return 'n';  /* "Choose network..." */
     case MENU_ITEM_HWINFO:      return 'i';  /* "Hardware information" */
+    case MENU_ITEM_TIMEOUT:     return 't';  /* "Standby timeout: ..." */
+    case MENU_ITEM_RESET:       return 'r';  /* "Factory reset" */
+    case MENU_ITEM_VERSION:     return 'v';  /* "Version..." */
     case MENU_ITEM_USB_MSC:     return 'u';  /* "SD card via USB: ..." */
     case MENU_ITEM_FORMAT_SD:   return 'f';  /* "Format SD card..." */
     case MENU_ITEM_ROOT_DOCS:   return 'o';  /* "Files outside projects..." */
@@ -6781,24 +6801,23 @@ static menu_level_t menu_parent_level(menu_level_t lvl)
 {
     switch (lvl) {
     case MENU_LVL_BLE:
-    case MENU_LVL_WIFI: return MENU_LVL_CONN;
-    case MENU_LVL_WIFI_FILE_SERVER: return MENU_LVL_CONN;
-    default:            return MENU_LVL_ROOT;
+    case MENU_LVL_WIFI:   return MENU_LVL_CONN;
+    case MENU_LVL_CONN:
+    case MENU_LVL_SYSTEM: return MENU_LVL_DEVICE;
+    default:              return MENU_LVL_ROOT;
     }
 }
 
 static const char *menu_level_header(menu_level_t lvl)
 {
     switch (lvl) {
-    case MENU_LVL_SYNC:   return "POCKETSCRIBE > Menu > Sync";
-    case MENU_LVL_CONN:   return "POCKETSCRIBE > Menu > Connectivity";
-    case MENU_LVL_BLE:    return "POCKETSCRIBE > Menu > Bluetooth";
-    case MENU_LVL_WIFI:   return "POCKETSCRIBE > Menu > WiFi";
-    case MENU_LVL_SYSTEM: return "POCKETSCRIBE > Menu > System & Storage";
-#if defined(CONFIG_DRAFTLING_HAS_WIFI_FILE_SERVER)
-    case MENU_LVL_WIFI_FILE_SERVER:
-        return "POCKETSCRIBE > Menu > Web file server";
-#endif
+    case MENU_LVL_DEVICE:  return "POCKETSCRIBE > Menu > Settings";
+    case MENU_LVL_SYNC:    return "POCKETSCRIBE > Menu > Sync";
+    case MENU_LVL_CONN:    return "POCKETSCRIBE > Menu > Settings > Connectivity";
+    case MENU_LVL_BLE:     return "POCKETSCRIBE > Menu > Settings > Bluetooth";
+    case MENU_LVL_WIFI:    return "POCKETSCRIBE > Menu > Settings > WiFi";
+    case MENU_LVL_SYSTEM:  return "POCKETSCRIBE > Menu > Settings > System";
+    case MENU_LVL_STORAGE: return "POCKETSCRIBE > Menu > Storage";
     default: {
         static char root_hdr[64];
 #ifdef ESP_PLATFORM
@@ -6830,6 +6849,9 @@ static void wifi_file_server_start_ui(wifi_file_server_mode_t mode);
 static void wifi_file_server_handle_key(const kb_event_t *ev);
 #endif
 
+static int  find_timeout_option(uint32_t sec);
+static void factory_reset_now(void);
+
 /* Rebuild the rows of the current menu level (s_menu_level). */
 static void refresh_menu_items(void)
 {
@@ -6841,72 +6863,57 @@ static void refresh_menu_items(void)
 
     switch (s_menu_level) {
     case MENU_LVL_ROOT:
-        menu_add(MENU_ITEM_SETTINGS, "Settings...");
-        /* The keyboard layout row only makes sense when there is more
-         * than one layout to cycle through (F1 -> Settings -> Keyboard
-         * -> Active layouts). */
-        if (kb_layout_active_count() > 1) {
-            snprintf(buf, sizeof(buf), "Keyboard: %s  (Enter to cycle)",
-                     kb_layout_name(kb_layout_get()));
-            menu_add(MENU_ITEM_KB_LAYOUT, buf);
-        }
-        {
-            project_name_t p;
-            char dir[64];
-            if (context_project(p, sizeof(p))) {
-                project_dir(p, dir, sizeof(dir));
-                snprintf(buf, sizeof(buf), "Synchronize: %s%s", p,
-                         git_sync_is_configured(dir) ? "" : " (not configured)");
-            } else {
-                snprintf(buf, sizeof(buf), "Synchronize (no project selected)");
-            }
-            menu_add(MENU_ITEM_GIT_SYNC, buf);
-        }
-        menu_add(MENU_ITEM_DRAFTBOX, "Connect to a GitHub repo...");
-#if defined(CONFIG_DRAFTLING_HAS_KERMIT)
-        menu_add(MENU_ITEM_SYNC_MENU, "Sync via browser...");
-#endif
-#if !(defined(CONFIG_DRAFTLING_NETWORK_HOST_MANAGED) && defined(CONFIG_DRAFTLING_NO_BLUETOOTH))
-        /* Nothing to show without WiFi control and Bluetooth (the
-         * Flatpak). */
-        menu_add(MENU_ITEM_CONN_MENU, "Connectivity...");
-#endif
-        menu_add(MENU_ITEM_SYSTEM_MENU, "System & Storage...");
-        menu_add(MENU_ITEM_HELP, "Help");
-        menu_add(MENU_ITEM_SLEEP, "Sleep now");
+        menu_add(MENU_ITEM_DEVICE_MENU, "Settings...");
+        menu_add(MENU_ITEM_SYNC_MENU, "Sync...");
+        menu_add(MENU_ITEM_STORAGE_MENU, "Storage...");
+        menu_add(MENU_ITEM_HELP, "Help (Ctrl+/)");
+        menu_add(MENU_ITEM_SLEEP, "Sleep now (Ctrl+P)");
 #if defined(CONFIG_DRAFTLING_HAS_QUIT)
         menu_add(MENU_ITEM_QUIT, "Quit PocketScribe");
 #endif
         break;
 
+    case MENU_LVL_DEVICE:
+        menu_add(MENU_ITEM_SETTINGS, "Device...");
+#if !(defined(CONFIG_DRAFTLING_NETWORK_HOST_MANAGED) && defined(CONFIG_DRAFTLING_NO_BLUETOOTH))
+        menu_add(MENU_ITEM_CONN_MENU, "Connectivity...");
+#endif
+        menu_add(MENU_ITEM_SYSTEM_MENU, "System...");
+        menu_add(MENU_ITEM_BACK, "Back (Esc)");
+        break;
+
     case MENU_LVL_SYNC:
-        /* Git sync of the project the user works in */
+        /* List all projects configured for Git sync */
         {
-            project_name_t p;
-            char dir[64];
-            if (context_project(p, sizeof(p))) {
-                project_dir(p, dir, sizeof(dir));
-                snprintf(buf, sizeof(buf), "Synchronize: %s%s", p,
-                         git_sync_is_configured(dir) ? "" : " (not configured)");
-            } else {
-                snprintf(buf, sizeof(buf), "Synchronize (no project selected)");
+            s_menu_sync_project_count = 0;
+            project_name_t ctx_p;
+            bool has_ctx = context_project(ctx_p, sizeof(ctx_p));
+            int np = 0;
+            project_name_t *plist = project_list(&np);
+            for (int i = 0; plist && i < np && s_menu_sync_project_count < 8; i++) {
+                char dir[64];
+                project_dir(plist[i], dir, sizeof(dir));
+                if (!git_sync_is_configured(dir)) continue;
+                int idx = s_menu_sync_project_count++;
+                snprintf(s_menu_sync_projects[idx], sizeof(s_menu_sync_projects[idx]),
+                         "%s", plist[i]);
+                bool is_ctx = has_ctx && strcmp(ctx_p, plist[i]) == 0;
+                snprintf(buf, sizeof(buf), "Synchronize: %s%s", plist[i],
+                         is_ctx ? " (Ctrl+G)" : "");
+                menu_add((menu_item_t)(MENU_ITEM_SYNC_PROJ_BASE + idx), buf);
             }
-            menu_add(MENU_ITEM_GIT_SYNC, buf);
+            free(plist);
+            if (s_menu_sync_project_count == 0) {
+                if (has_ctx) {
+                    snprintf(buf, sizeof(buf), "Synchronize: %s (not configured)", ctx_p);
+                } else {
+                    snprintf(buf, sizeof(buf), "Synchronize (no repo configured)");
+                }
+                menu_add(MENU_ITEM_GIT_SYNC, buf);
+            }
         }
         /* Draftbox one-time password -> <project>/git.cfg */
         menu_add(MENU_ITEM_DRAFTBOX, "Connect to a GitHub repo...");
-#if defined(CONFIG_DRAFTLING_HAS_KERMIT)
-        /* Sync via browser: Kermit server on the serial console, serving
-         * the project the user works in (see kermit_start()). */
-        {
-            project_name_t p;
-            if (context_project(p, sizeof(p)))
-                snprintf(buf, sizeof(buf), "Sync via browser: %s...", p);
-            else
-                snprintf(buf, sizeof(buf), "Sync via browser (no project selected)");
-            menu_add(MENU_ITEM_KERMIT, buf);
-        }
-#endif
         menu_add(MENU_ITEM_BACK, "Back (Esc)");
         break;
 
@@ -6947,16 +6954,13 @@ static void refresh_menu_items(void)
     case MENU_LVL_CONN:
 #if !defined(CONFIG_DRAFTLING_NETWORK_HOST_MANAGED)
         /* The host's network (the Flatpak): nothing to control. */
-        menu_add(MENU_ITEM_WIFI_MENU, "WiFi...");
+        menu_add(MENU_ITEM_WIFI_MENU, "WiFi... (Ctrl+W)");
 #endif
 #if !defined(CONFIG_DRAFTLING_NO_BLUETOOTH)
         /* Without a BLE keyboard host (keyboards connected natively:
          * USB, the Linux program's own keyboard) there is nothing to
          * show or scan for. */
         menu_add(MENU_ITEM_BLE_MENU, "Bluetooth...");
-#endif
-#if defined(CONFIG_DRAFTLING_HAS_WIFI_FILE_SERVER)
-        menu_add(MENU_ITEM_WIFI_FILE_SERVER, "Web file server...");
 #endif
         menu_add(MENU_ITEM_BACK, "Back (Esc)");
         break;
@@ -6994,27 +6998,27 @@ static void refresh_menu_items(void)
 
     case MENU_LVL_SYSTEM:
         menu_add(MENU_ITEM_HWINFO, "Hardware information");
-#if defined(CONFIG_DRAFTLING_HAS_USB_MSC)
-        /* SD card via USB. Shows the staged choice (s_usbmsc_pending_mode),
-         * not necessarily what usb_msc is doing right now -- see the
-         * picker opened from menu_activate_item() and applied by
-         * commit_usb_msc_pending_mode(). See usbmsc_item_disabled() for
-         * when it is disabled instead. */
-        if (usbmsc_item_disabled()) {
-#if defined(CONFIG_DRAFTLING_STORAGE_FLASH)
-            snprintf(buf, sizeof(buf), "SD card via USB: (no SD card, internal storage)");
+        {
+            const char *ver =
+#ifdef ESP_PLATFORM
+                esp_app_get_description()->version;
+#elif defined(DRAFTLING_VERSION)
+                DRAFTLING_VERSION;
 #else
-            snprintf(buf, sizeof(buf), "SD card via USB: (no SD card)");
+                "dev";
 #endif
-        } else {
-            snprintf(buf, sizeof(buf), "SD card via USB: %s  (Enter to change)",
-                     usb_msc_mode_name(s_usbmsc_pending_mode));
+            snprintf(buf, sizeof(buf), "Version: v%s", ver);
+            menu_add(MENU_ITEM_VERSION, buf);
         }
-        menu_add(MENU_ITEM_USB_MSC, buf);
-#endif
-        menu_add(MENU_ITEM_FORMAT_SD,
-                 sd_card_is_mounted() ? "Format " STORAGE_NAME "..."
-                                      : "Format " STORAGE_NAME "... (no " STORAGE_NAME ")");
+        {
+            uint32_t cur = standby_get_timeout();
+            const char *cur_label = "custom";
+            int tidx = find_timeout_option(cur);
+            if (tidx >= 0 && tidx < TIMEOUT_OPTION_COUNT)
+                cur_label = TIMEOUT_LABELS[tidx];
+            snprintf(buf, sizeof(buf), "Standby timeout: %s  (Enter to change)", cur_label);
+            menu_add(MENU_ITEM_TIMEOUT, buf);
+        }
 #if defined(CONFIG_DRAFTLING_FW_UPDATE_OFFER)
         if (fw_update_supported()) {
             menu_add(MENU_ITEM_FW_UPDATE, "Update firmware from " STORAGE_NAME "...");
@@ -7031,6 +7035,30 @@ static void refresh_menu_items(void)
             menu_add(MENU_ITEM_DUAL_BOOT_SWITCH, buf);
         }
 #endif
+        menu_add(MENU_ITEM_RESET,
+                 s_factory_reset_confirm
+                     ? "Factory reset -- ENTER again to confirm"
+                     : "Factory reset");
+        menu_add(MENU_ITEM_BACK, "Back (Esc)");
+        break;
+
+    case MENU_LVL_STORAGE:
+#if defined(CONFIG_DRAFTLING_HAS_USB_MSC)
+        if (usbmsc_item_disabled()) {
+#if defined(CONFIG_DRAFTLING_STORAGE_FLASH)
+            snprintf(buf, sizeof(buf), "SD card via USB: (no SD card, internal storage)");
+#else
+            snprintf(buf, sizeof(buf), "SD card via USB: (no SD card)");
+#endif
+        } else {
+            snprintf(buf, sizeof(buf), "SD card via USB: %s  (Enter to change)",
+                     usb_msc_mode_name(s_usbmsc_pending_mode));
+        }
+        menu_add(MENU_ITEM_USB_MSC, buf);
+#endif
+        menu_add(MENU_ITEM_FORMAT_SD,
+                 sd_card_is_mounted() ? "Format " STORAGE_NAME "..."
+                                      : "Format " STORAGE_NAME "... (no " STORAGE_NAME ")");
         menu_add(MENU_ITEM_BACK, "Back (Esc)");
         break;
     }
@@ -7135,13 +7163,6 @@ static void show_menu(void)
     refresh_menu_items();
     sync_battery_labels();
 #if defined(CONFIG_DRAFTLING_DISPLAY_EPD)
-    /* Same missing-repaint bug already fixed for the editor, file
-     * browser, and BLE-prompt-restore screen transitions: a bare
-     * lv_scr_load() does not reliably force this screen's widgets to
-     * redraw from a stale framebuffer on this backend.
-     * epd_full_screen_repaint() doesn't apply here -- it only
-     * invalidates s_scr (the editor screen), not s_scr_menu. */
-    display_clear(0xFF);
     lv_obj_invalidate(s_scr_menu);
 #endif
     lv_scr_load(s_scr_menu);
@@ -7361,7 +7382,6 @@ static void refresh_settings_items(void)
         settings_add(SET_ITEM_EDITOR_MENU, "Editor...");
         settings_add(SET_ITEM_DISPLAY_MENU, "Display...");
         settings_add(SET_ITEM_KEYBOARD_MENU, "Keyboard...");
-        settings_add(SET_ITEM_SYSTEM_MENU, "System...");
         break;
 
     case SET_LVL_EDITOR:
@@ -10846,9 +10866,31 @@ static void start_project_sync(void)
 static void menu_activate_item(int row)
 {
     if (row < 0 || row >= s_menu_item_count) return;
-    switch (s_menu_items[row]) {
+    menu_item_t act = s_menu_items[row];
+    if (act >= MENU_ITEM_SYNC_PROJ_BASE && act <= MENU_ITEM_SYNC_PROJ_MAX) {
+        int idx = (int)(act - MENU_ITEM_SYNC_PROJ_BASE);
+        if (idx >= 0 && idx < s_menu_sync_project_count) {
+            if (const char *busy = sd_handed_off_msg()) {
+                editor_ui_set_status(busy);
+                close_menu();
+                return;
+            }
+            project_name_t p;
+            snprintf(p, sizeof(p), "%s", s_menu_sync_projects[idx]);
+            close_menu();
+            sync_project(p, true);
+        }
+        return;
+    }
+    switch (act) {
     case MENU_ITEM_SETTINGS:
         show_settings();
+        break;
+    case MENU_ITEM_DEVICE_MENU:
+        menu_enter_level(MENU_LVL_DEVICE);
+        break;
+    case MENU_ITEM_STORAGE_MENU:
+        menu_enter_level(MENU_LVL_STORAGE);
         break;
     case MENU_ITEM_SYNC_MENU:
         menu_enter_level(MENU_LVL_SYNC);
@@ -10866,7 +10908,25 @@ static void menu_activate_item(int row)
         menu_enter_level(MENU_LVL_WIFI);
         break;
     case MENU_ITEM_BACK:
+        s_factory_reset_confirm = false;
         menu_go_back();
+        break;
+    case MENU_ITEM_TIMEOUT: {
+        uint32_t cur = standby_get_timeout();
+        int tidx = find_timeout_option(cur);
+        tidx = (tidx + 1) % TIMEOUT_OPTION_COUNT;
+        standby_set_timeout(TIMEOUT_OPTIONS[tidx]);
+        refresh_menu_items();
+        break;
+    }
+    case MENU_ITEM_RESET:
+        if (s_factory_reset_confirm) {
+            if (save_before("Save and reset", factory_reset_now, NULL))
+                factory_reset_now();
+        } else {
+            s_factory_reset_confirm = true;
+            refresh_menu_items();
+        }
         break;
     case MENU_ITEM_CLOSE:
         close_menu();
@@ -11033,6 +11093,10 @@ static void menu_activate_item(int row)
     case MENU_ITEM_HWINFO:
         s_menu_open = false;
         show_hwinfo(s_editor_screen_active ? HELP_FROM_EDITOR : HELP_FROM_BROWSER);
+        break;
+    case MENU_ITEM_VERSION:
+        s_menu_open = false;
+        show_version_info(s_editor_screen_active ? HELP_FROM_EDITOR : HELP_FROM_BROWSER);
         break;
     case MENU_ITEM_HELP:
         /* The help describes the screen the menu was opened from. */
@@ -11673,6 +11737,92 @@ static void show_hwinfo(help_origin_t origin)
     build_hwinfo_text(text, help_cols());
     show_help_page(origin,
                    "Hardware information - Esc or Enter to close", text);
+}
+
+static void show_version_info(help_origin_t origin)
+{
+    (void)origin;
+    if (s_scr_version) {
+        lv_obj_delete(s_scr_version);
+        s_scr_version = NULL;
+    }
+    s_scr_version = lv_obj_create(NULL);
+    lv_obj_set_style_bg_color(s_scr_version, lv_color_white(), 0);
+    lv_obj_set_style_bg_opa(s_scr_version, LV_OPA_COVER, 0);
+    lv_obj_set_style_pad_all(s_scr_version, 0, 0);
+    lv_obj_set_style_border_width(s_scr_version, 0, 0);
+    lv_obj_set_scrollbar_mode(s_scr_version, LV_SCROLLBAR_MODE_OFF);
+    lv_obj_remove_flag(s_scr_version, LV_OBJ_FLAG_SCROLLABLE);
+
+    const int emblem_w   = ps_emblem_boot.header.w;
+    const int emblem_h   = ps_emblem_boot.header.h;
+    const int wordmark_w = ps_wordmark_boot.header.w;
+    const int wordmark_h = ps_wordmark_boot.header.h;
+    const int lockup_h   = emblem_h + 18 + wordmark_h + 18 + 2 + 20 + 28;
+    int emblem_y = ((int)SCR_H - lockup_h) / 2;
+    if (emblem_y < 40) emblem_y = 40;
+
+    lv_obj_t *emblem = lv_image_create(s_scr_version);
+    lv_image_set_src(emblem, &ps_emblem_boot);
+    lv_obj_set_style_image_recolor(emblem, lv_color_black(), 0);
+    lv_obj_set_style_image_recolor_opa(emblem, LV_OPA_COVER, 0);
+    lv_obj_set_pos(emblem, ((int)SCR_W - emblem_w) / 2, emblem_y);
+
+    const int title_y = emblem_y + emblem_h + 18;
+    lv_obj_t *title = lv_image_create(s_scr_version);
+    lv_image_set_src(title, &ps_wordmark_boot);
+    lv_obj_set_style_image_recolor(title, lv_color_black(), 0);
+    lv_obj_set_style_image_recolor_opa(title, LV_OPA_COVER, 0);
+    lv_obj_set_pos(title, ((int)SCR_W - wordmark_w) / 2, title_y);
+
+    const int rule_w = ((int)SCR_W - 80 < 392) ? (int)SCR_W - 80 : 392;
+    const int rule_y = title_y + wordmark_h + 18;
+    lv_obj_t *rule = lv_obj_create(s_scr_version);
+    lv_obj_set_pos(rule, ((int)SCR_W - rule_w) / 2, rule_y);
+    lv_obj_set_size(rule, rule_w, 2);
+    lv_obj_set_style_bg_color(rule, lv_color_black(), 0);
+    lv_obj_set_style_bg_opa(rule, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_width(rule, 0, 0);
+    lv_obj_set_style_radius(rule, 0, 0);
+
+    const char *ver =
+#ifdef ESP_PLATFORM
+        esp_app_get_description()->version;
+#elif defined(DRAFTLING_VERSION)
+        DRAFTLING_VERSION;
+#else
+        "dev";
+#endif
+    char vbuf[48];
+    snprintf(vbuf, sizeof(vbuf), "v%s", ver);
+    lv_obj_t *vlbl = lv_label_create(s_scr_version);
+    lv_label_set_text(vlbl, vbuf);
+    lv_obj_set_style_text_font(vlbl, PS_UI_TITLE_FONT, 0);
+    lv_obj_set_style_text_color(vlbl, lv_color_black(), 0);
+    lv_obj_align(vlbl, LV_ALIGN_TOP_MID, 0, rule_y + 20);
+
+    lv_obj_t *hint = lv_label_create(s_scr_version);
+    lv_label_set_text(hint, "[Esc / Enter] Back");
+    lv_obj_set_style_text_font(hint, PS_UI_META_FONT, 0);
+    lv_obj_set_style_text_color(hint, lv_color_black(), 0);
+    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -16);
+
+    s_version_open = true;
+    lv_obj_invalidate(s_scr_version);
+    lv_scr_load(s_scr_version);
+}
+
+static void handle_version_key(const kb_event_t *e)
+{
+    if (!s_version_open) return;
+    if (e->keycode == KB_KEY_ESCAPE || e->keycode == KB_KEY_ENTER ||
+        e->keycode == KB_KEY_KP_ENTER || e->keycode == KB_KEY_SPACE) {
+        s_version_open = false;
+        s_menu_open = true;
+        refresh_menu_items();
+        lv_obj_invalidate(s_scr_menu);
+        lv_scr_load(s_scr_menu);
+    }
 }
 
 /* ---- File information (Alt+I) ----
@@ -17012,6 +17162,8 @@ static void process_key_event(const kb_event_t *ev)
     } else if (s_dbx_open) {
         /* Raised from the F1 menu, like the WiFi password prompt. */
         handle_dbx_prompt_key(e);
+    } else if (s_version_open) {
+        handle_version_key(e);
     } else if (s_help_open) {
         handle_help_key(e);
     } else if (s_menu_open) {
