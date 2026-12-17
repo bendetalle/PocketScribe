@@ -98,6 +98,17 @@ typedef struct {
 
 void git_sync_project_status(const char *project_dir, git_sync_project_status_t *st);
 
+typedef struct {
+    bool has_commit;
+    char sha7[8];     /* 7-char short SHA of latest synced commit */
+    char summary[48]; /* first line of commit message */
+    char date[64];    /* "YYYY-MM-DD HH:MM" UTC */
+} git_sync_head_info_t;
+
+/* Read the latest synced commit (refs/remotes/origin/<branch>, or HEAD)
+ * from <project_dir>/.git/ with zero network calls. */
+bool git_sync_get_head_info(const char *project_dir, git_sync_head_info_t *out);
+
 /* Connect to a Draftbox repository (github.com/clackups/draftbox):
  * exchange the 8-digit one-time password for an access token via
  * https://<site>/api/v1/token-exchange, then write the returned clone

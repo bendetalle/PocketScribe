@@ -1695,6 +1695,84 @@ extern "C" void git_sync_project_status(const char *project_dir,
     free(c);
 }
 
+extern "C" bool git_sync_get_head_info(const char *project_dir,
+                                        git_sync_head_info_t *out)
+{
+    if (!out) return false;
+    memset(out, 0, sizeof(*out));
+    if (!project_dir || !project_dir[0]) return false;
+    if (s_state == GIT_SYNC_IN_PROGRESS) return false;
+
+    git_cfg_t *c = (git_cfg_t *)calloc(1, sizeof(git_cfg_t));
+    if (!c) return false;
+    bool ok = false;
+    if (load_config(c, project_dir)) {
+        char remoteref[96];
+        snprintf(remoteref, sizeof(remoteref), "refs/remotes/origin/%s", c->branch);
+        char refpath[400];
+        snprintf(refpath, sizeof(refpath), "%s/.git/%s", project_dir, remoteref);
+        const char *ref_to_read = sd_card_file_exists(refpath) ? remoteref : "HEAD";
+
+        if (git_repo_open(project_dir) == ESP_OK) {
+            git_oid oid = {};
+            if (git_ref_read(ref_to_read, &oid) == ESP_OK) {
+                snprintf(out->sha7, sizeof(out->sha7), "%.7s", oid.hex);
+                out->has_commit = true;
+
+                git_obj_type ot = GIT_OBJ_COMMIT;
+                git_buf buf = {};
+                if (git_odb_read(&oid, &ot, &buf) == ESP_OK && ot == GIT_OBJ_COMMIT &&
+                    buf.data && buf.len > 0) {
+                    const char *s = (const char *)buf.data;
+                    const char *end = s + buf.len;
+                    /* Extract committer timestamp if present */
+                    const char *cm = strstr(s, "\ncommitter ");
+                    if (cm && cm < end) {
+                        const char *nl = (const char *)memchr(cm + 1, '\n', (size_t)(end - (cm + 1)));
+                        const char *line_end = nl ? nl : end;
+                        /* Walk back past tz and parse unix timestamp */
+                        const char *p = line_end;
+                        while (p > cm && (p[-1] == ' ' || p[-1] == '\r')) p--;
+                        while (p > cm && p[-1] != ' ') p--; /* skip tz */
+                        while (p > cm && p[-1] == ' ') p--;
+                        const char *ts_end = p;
+                        while (p > cm && p[-1] >= '0' && p[-1] <= '9') p--;
+                        if (p < ts_end) {
+                            time_t t = (time_t)strtoll(p, NULL, 10);
+                            struct tm tm_utc = {};
+                            if (t > 0 && gmtime_r(&t, &tm_utc)) {
+                                snprintf(out->date, sizeof(out->date),
+                                         "%04d-%02d-%02d %02d:%02d",
+                                         tm_utc.tm_year + 1900, tm_utc.tm_mon + 1,
+                                         tm_utc.tm_mday, tm_utc.tm_hour, tm_utc.tm_min);
+                            }
+                        }
+                    }
+                    /* Extract first line of commit message after blank line */
+                    const char *msg = strstr(s, "\n\n");
+                    if (msg && msg + 2 < end) {
+                        msg += 2;
+                        while (msg < end && (*msg == '\r' || *msg == '\n')) msg++;
+                        size_t k = 0;
+                        while (msg + k < end && k + 1 < sizeof(out->summary) &&
+                               msg[k] != '\r' && msg[k] != '\n') {
+                            out->summary[k] = msg[k];
+                            k++;
+                        }
+                        out->summary[k] = '\0';
+                    }
+                }
+                git_buf_free(&buf);
+                ok = true;
+            }
+            git_repo_close();
+        }
+    }
+    memset(c, 0, sizeof(*c));
+    free(c);
+    return ok;
+}
+
 extern "C" git_sync_file_status_t git_sync_file_status(const char *project_dir,
                                                       const char *name)
 {
