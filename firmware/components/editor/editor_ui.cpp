@@ -1360,6 +1360,7 @@ enum menu_level_t {
     MENU_LVL_WIFI,     /* under Connectivity */
     MENU_LVL_SYSTEM,   /* under Device */
     MENU_LVL_STORAGE,
+    MENU_LVL_SYNC_PROJ, /* under Sync */
     MENU_LVL_WIFI_FILE_SERVER, /* legacy enum kept unused */
 };
 
@@ -1412,6 +1413,8 @@ enum menu_item_t {
     MENU_ITEM_VERSION,
     MENU_ITEM_SYNC_PROJ_BASE,   /* +0..+7 for per-project sync entries */
     MENU_ITEM_SYNC_PROJ_MAX = MENU_ITEM_SYNC_PROJ_BASE + 7,
+    MENU_ITEM_SYNC_PROJ_TOGGLE,
+    MENU_ITEM_SYNC_PROJ_COMMIT,
     /* Every level below the top one ends with it */
     MENU_ITEM_BACK,
 };
@@ -1423,7 +1426,10 @@ static menu_level_t s_menu_level = MENU_LVL_ROOT;
 static menu_item_t  s_menu_items[MENU_MAX_ITEMS];
 static int          s_menu_item_count = 0;
 static char s_menu_sync_dirs[8][64];
+static char s_menu_sync_names[8][48];
 static int  s_menu_sync_project_count = 0;
+static char s_menu_sync_sel_dir[64] = "";
+static char s_menu_sync_sel_name[48] = "";
 static void companion_ws_sync_dir(char *out, size_t n);
 /* Selection of each parent level, restored on the way back up. */
 static int          s_menu_sel_stack[MENU_MAX_DEPTH];
@@ -6805,10 +6811,11 @@ static menu_level_t menu_parent_level(menu_level_t lvl)
 {
     switch (lvl) {
     case MENU_LVL_BLE:
-    case MENU_LVL_WIFI:   return MENU_LVL_CONN;
+    case MENU_LVL_WIFI:      return MENU_LVL_CONN;
     case MENU_LVL_CONN:
-    case MENU_LVL_SYSTEM: return MENU_LVL_DEVICE;
-    default:              return MENU_LVL_ROOT;
+    case MENU_LVL_SYSTEM:    return MENU_LVL_DEVICE;
+    case MENU_LVL_SYNC_PROJ: return MENU_LVL_SYNC;
+    default:                 return MENU_LVL_ROOT;
     }
 }
 
@@ -6822,6 +6829,12 @@ static const char *menu_level_header(menu_level_t lvl)
     case MENU_LVL_WIFI:    return "PocketScribe > Menu > Settings > WiFi";
     case MENU_LVL_SYSTEM:  return "PocketScribe > Menu > Settings > System";
     case MENU_LVL_STORAGE: return "PocketScribe > Menu > Storage";
+    case MENU_LVL_SYNC_PROJ: {
+        static char sync_proj_hdr[80];
+        snprintf(sync_proj_hdr, sizeof(sync_proj_hdr),
+                 "PocketScribe > Menu > Sync > %.32s", s_menu_sync_sel_name);
+        return sync_proj_hdr;
+    }
     default:               return MENU_HDR_TEXT;
     }
 }
@@ -6876,39 +6889,19 @@ static void refresh_menu_items(void)
 
     case MENU_LVL_SYNC:
         /* Top action: Synchronize all enabled projects (Ctrl+G), followed by
-         * per-repo ON/OFF toggle rows with latest synced commit info. */
+         * clean per-project sublevel entries. */
         menu_add(MENU_ITEM_GIT_SYNC, "Synchronize all (Ctrl+G)");
         {
             s_menu_sync_project_count = 0;
-            auto add_sync_toggle_row = [&](const char *disp_name, const char *dir) {
+            auto add_sync_proj_row = [&](const char *disp_name, const char *dir) {
                 if (s_menu_sync_project_count >= 8) return;
                 if (!git_sync_is_configured(dir)) return;
                 int idx = s_menu_sync_project_count++;
                 snprintf(s_menu_sync_dirs[idx], sizeof(s_menu_sync_dirs[idx]),
                          "%s", dir);
-                bool en = pocketscribe::project_config_load(dir).sync_enabled;
-                git_sync_head_info_t hi = {};
-                git_sync_get_head_info(dir, &hi);
-                char lbuf[160];
-                if (hi.has_commit) {
-                    if (hi.date[0] && hi.summary[0]) {
-                        snprintf(lbuf, sizeof(lbuf), "%s: %s [%s %s] %s",
-                                 disp_name, en ? "ON" : "OFF",
-                                 hi.sha7, hi.date, hi.summary);
-                    } else if (hi.date[0]) {
-                        snprintf(lbuf, sizeof(lbuf), "%s: %s [%s %s]",
-                                 disp_name, en ? "ON" : "OFF",
-                                 hi.sha7, hi.date);
-                    } else {
-                        snprintf(lbuf, sizeof(lbuf), "%s: %s [%s] %s",
-                                 disp_name, en ? "ON" : "OFF",
-                                 hi.sha7, hi.summary);
-                    }
-                } else {
-                    snprintf(lbuf, sizeof(lbuf), "%s: %s [not synced]",
-                             disp_name, en ? "ON" : "OFF");
-                }
-                menu_add((menu_item_t)(MENU_ITEM_SYNC_PROJ_BASE + idx), lbuf);
+                snprintf(s_menu_sync_names[idx], sizeof(s_menu_sync_names[idx]),
+                         "%s", disp_name);
+                menu_add((menu_item_t)(MENU_ITEM_SYNC_PROJ_BASE + idx), disp_name);
             };
 
             int np = 0;
@@ -6916,18 +6909,41 @@ static void refresh_menu_items(void)
             for (int i = 0; plist && i < np && s_menu_sync_project_count < 8; i++) {
                 char dir[64];
                 project_dir(plist[i], dir, sizeof(dir));
-                add_sync_toggle_row(plist[i], dir);
+                add_sync_proj_row(plist[i], dir);
             }
             free(plist);
 
             char ws_dir[64];
             companion_ws_sync_dir(ws_dir, sizeof(ws_dir));
             if (ws_dir[0]) {
-                add_sync_toggle_row("Word-Smith", ws_dir);
+                add_sync_proj_row("Word-Smith", ws_dir);
             }
         }
         /* Draftbox one-time password -> <project>/git.cfg */
         menu_add(MENU_ITEM_DRAFTBOX, "Connect to a GitHub repo...");
+        menu_add(MENU_ITEM_BACK, "Back (Esc)");
+        break;
+
+    case MENU_LVL_SYNC_PROJ:
+        {
+            bool en = pocketscribe::project_config_load(s_menu_sync_sel_dir).sync_enabled;
+            snprintf(buf, sizeof(buf), "Sync: %s", en ? "ON" : "OFF");
+            menu_add(MENU_ITEM_SYNC_PROJ_TOGGLE, buf);
+
+            git_sync_head_info_t hi = {};
+            git_sync_get_head_info(s_menu_sync_sel_dir, &hi);
+            char cbuf[96];
+            if (hi.has_commit) {
+                if (hi.date[0]) {
+                    snprintf(cbuf, sizeof(cbuf), "Commit: %s (%s)", hi.sha7, hi.date);
+                } else {
+                    snprintf(cbuf, sizeof(cbuf), "Commit: %s", hi.sha7);
+                }
+            } else {
+                snprintf(cbuf, sizeof(cbuf), "Commit: not synced yet");
+            }
+            menu_add(MENU_ITEM_SYNC_PROJ_COMMIT, cbuf);
+        }
         menu_add(MENU_ITEM_BACK, "Back (Esc)");
         break;
 
@@ -11007,11 +11023,29 @@ static void menu_activate_item(int row)
     if (act >= MENU_ITEM_SYNC_PROJ_BASE && act <= MENU_ITEM_SYNC_PROJ_MAX) {
         int idx = (int)(act - MENU_ITEM_SYNC_PROJ_BASE);
         if (idx >= 0 && idx < s_menu_sync_project_count) {
-            const char *dir = s_menu_sync_dirs[idx];
-            pocketscribe::ProjectConfig cfg = pocketscribe::project_config_load(dir);
-            cfg.sync_enabled = !cfg.sync_enabled;
-            pocketscribe::project_config_save(dir, cfg);
-            refresh_menu_items();
+            snprintf(s_menu_sync_sel_dir, sizeof(s_menu_sync_sel_dir),
+                     "%s", s_menu_sync_dirs[idx]);
+            snprintf(s_menu_sync_sel_name, sizeof(s_menu_sync_sel_name),
+                     "%s", s_menu_sync_names[idx]);
+            menu_enter_level(MENU_LVL_SYNC_PROJ);
+        }
+        return;
+    }
+    if (act == MENU_ITEM_SYNC_PROJ_TOGGLE) {
+        pocketscribe::ProjectConfig cfg =
+            pocketscribe::project_config_load(s_menu_sync_sel_dir);
+        cfg.sync_enabled = !cfg.sync_enabled;
+        pocketscribe::project_config_save(s_menu_sync_sel_dir, cfg);
+        refresh_menu_items();
+        return;
+    }
+    if (act == MENU_ITEM_SYNC_PROJ_COMMIT) {
+        git_sync_head_info_t hi = {};
+        if (git_sync_get_head_info(s_menu_sync_sel_dir, &hi) && hi.has_commit &&
+            hi.summary[0]) {
+            char msg[80];
+            snprintf(msg, sizeof(msg), "%s: %s", hi.sha7, hi.summary);
+            editor_ui_set_status(msg);
         }
         return;
     }
@@ -11435,10 +11469,9 @@ static void handle_menu_key(const kb_event_t *ev)
         break;
     case KB_KEY_LEFT:
     case KB_KEY_RIGHT:
-        if (s_menu_level == MENU_LVL_SYNC &&
+        if (s_menu_level == MENU_LVL_SYNC_PROJ &&
             s_menu_sel >= 0 && s_menu_sel < s_menu_item_count &&
-            s_menu_items[s_menu_sel] >= MENU_ITEM_SYNC_PROJ_BASE &&
-            s_menu_items[s_menu_sel] <= MENU_ITEM_SYNC_PROJ_MAX) {
+            s_menu_items[s_menu_sel] == MENU_ITEM_SYNC_PROJ_TOGGLE) {
             menu_activate_item(s_menu_sel);
         }
         break;
