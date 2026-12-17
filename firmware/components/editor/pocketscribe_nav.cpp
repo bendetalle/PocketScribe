@@ -223,9 +223,8 @@ NavResult NavController::handle_homescreen_key(const NavKey &key)
         name_draft_.clear();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
-    if (key.code == NavKeyCode::Space ||
-        (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-         (key.ch == 's' || key.ch == 'S'))) {
+    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
+        (key.ch == 's' || key.ch == 'S')) {
         if (!home_new_row_ && home_.toggle_selected_sync()) {
             return NavResult{NavAction::Redraw, "", "", ""};
         }
