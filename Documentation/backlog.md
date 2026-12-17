@@ -4,7 +4,56 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*(No active sprint stories — `RD-013` graduated to `DONE` in `v0.12.0`.)*
+*(No active sprint stories — `RD-015` graduated to `DONE` in `v0.13.0`.)*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-015`)
+
+### `US-049` — Minimalist `F1` Menu Top-Level & Sublevels (XType-Inspired)
+- **Initiative:** `RD-015` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As an Xteink X4 writer, I want the `F1` Menu to be minimal at the top level with logical sublevels (`Device`, `Sync`, `Storage`, `Help`, `Sleep`), so that I can find settings quickly without scrolling through a cluttered list.
+- **Acceptance Criteria:**
+  - **Scenario 1: Clean Top-Level & Sublevel Navigation**
+    - **Given** the user presses `F1` (or `Ctrl+M`)
+    - **When** the top-level menu renders
+    - **Then** top-level items stay minimal (`Device`, `Sync`, `Storage`, `Help`, `Sleep`, etc.), with Connectivity/System/Display/Keyboard settings grouped cleanly under `Device` and folder/setup options grouped under `Sync`.
+
+### `US-050` — Remove "Sync via Browser" and Wi-Fi Web File Server
+- **Initiative:** `RD-015` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a PocketScribe user syncing via GitHub, I want "Sync via Browser" and the Wi-Fi Web File Server removed from `F1` menus and firmware, so that the UI is cleaner and flash/RAM is reclaimed.
+- **Acceptance Criteria:**
+  - **Scenario 1: Web Server Menu Entries & Start Hooks Removed**
+    - **Given** the `F1 -> Sync` and `F1 -> Device` menus
+    - **When** the user navigates all menu pages
+    - **Then** "Sync via Browser" / Web File Server entries are completely absent and `wifi_file_server` is no longer started or linked.
+
+### `US-051` — Display Keyboard Shortcuts Beside Menu & Setting Items
+- **Initiative:** `RD-015` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a keyboard-first writer, I want each `F1` menu and setting item to display its keyboard shortcut beside its label (e.g. `Synchronize (Ctrl+G)`), so that I can learn shortcuts naturally.
+- **Acceptance Criteria:**
+  - **Scenario 1: Inline Shortcut Labels**
+    - **Given** `F1` Menu and sublevel pages
+    - **When** items with keyboard shortcuts render
+    - **Then** their shortcut appears cleanly beside the label (e.g. `(Ctrl+G)`, `(Ctrl+P)`, `(Ctrl+/)`, `(Ctrl+E)`, `(Ctrl+U)`, `(Ctrl+B)`).
+
+### `US-052` — Reduce Non-Editor E-Ink Full-Screen Flashing
+- **Initiative:** `RD-015` | **Target KR:** `OKR-01.1` | **Status:** `Done`
+- **Narrative:** As a writer navigating Homescreen, Binder, Outliner, and `F1` Menus on E-Ink glass, I want screen transitions and prompt typing to use fast partial refreshes instead of unconditional full-screen black/white flashes, so that navigation feels calm.
+- **Acceptance Criteria:**
+  - **Scenario 1: Partial Refreshes on Nav & Menu Transitions**
+    - **Given** transitions between Homescreen, Binder, Outliner, and `F1` Menu/Settings
+    - **When** opening, navigating, or typing in prompts
+    - **Then** unconditional `display_request_full_refresh()` flashes are removed in favor of fast partial refreshes (leaving `Ctrl+R` for manual full clear).
+
+### `US-053` — Zero `editor.cpp` Changes & Host/WASM/ESP-IDF Verification Gate
+- **Initiative:** `RD-015` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a maintainer, I want `RD-015` verified with zero changes to `editor.cpp`, all host ASan/UBSan test suites passing, and clean WASM + ESP-IDF `xteink_x4_classic` builds.
+- **Acceptance Criteria:**
+  - **Scenario 1: Full Verification Gate**
+    - **Given** the completed `RD-015` implementation
+    - **When** host ASan/UBSan suites, `web_client` WASM, and ESP-IDF `xteink_x4_classic` run
+    - **Then** `editor.cpp` has `0` changes and all tests and builds pass cleanly.
 
 ---
 
@@ -571,9 +620,10 @@
 | **BL-013** | Note pinning (`Alt+P`) cannot cross folders or projects | Pocket Writing UX | Medium | Done | `RD-013` | `OKR-01.2` | Extended `QuickPinPickerModel` and `resolve_pin_abs_path()` (`inspector_ui.cpp`) for cross-folder and cross-project note pinning (`@Project/path/file.md`) (`US-047`, `v0.12.0`). |
 | **BL-014** | Sleep Stats screen needs additional stats & `ws-history.md` support | Hardware / Telemetry | Medium | Open | `RD-014` | `OKR-03.1` | `sleep_stats.cpp` only shows basic project/scene counts and battery; user wants additional writing stats (e.g., `Word-Smith/ws-history.md` daily/session/streak with graceful fallback when `Word-Smith/` is absent). |
 | **BL-015** | Binder and Outliner display YAML `title` key instead of `.md` filename | Pocket Writing UX | Medium | Done | `RD-013` | `OKR-01.2` | Updated `binder_ui.cpp` and `outliner_ui.cpp` to display `.md` filename stems instead of YAML `title` (`US-046`, `v0.12.0`). |
-| **BL-016** | Writing new file/project/scene names flashes excessively | E-Ink Performance | High | Open | `RD-015` | `OKR-01.1` | Typing new file/folder/project names should match the Prose Editor's calm partial-refresh feel (`try_fast_prompt_update()` in `pocketscribe_nav.cpp` covers nav prompts; `editor_ui.cpp` text prompts and open/close transitions still need parity). |
-| **BL-017** | Excessive E-Ink flashing when navigating non-editor screens | E-Ink Performance | High | Open | `RD-015` | `OKR-01.1` | `pocketscribe_nav.cpp:762,1488,1503,1520` and `F1` Menu/Settings transitions call `display_request_full_refresh()`, causing full-screen black/white flashes on every screen switch; reduce to fast partial refreshes where safe. |
+| **BL-016** | Writing new file/project/scene names flashes excessively | E-Ink Performance | High | Done | `RD-015` | `OKR-01.1` | Fixed `s_lbl_prompt_val` live in-place updates in `pocketscribe_nav.cpp` (`US-052`, `v0.13.0`). |
+| **BL-017** | Excessive E-Ink flashing when navigating non-editor screens | E-Ink Performance | High | Done | `RD-015` | `OKR-01.1` | Skipped `huge` full-refresh promotion on `UC8279` (`display_xteink_epd.cpp`) and removed unconditional `display_request_full_refresh()` / `display_clear(0xFF)` calls in `pocketscribe_nav.cpp`, `editor_ui.cpp`, and `inspector_ui.cpp` (`US-052`, `v0.13.0`). |
 | **BL-018** | No onboard way to delete files in Binder/Outliner | Pocket Writing UX | Medium | Done | `RD-013` | `OKR-01.2` | Added `[X] Del` onboard file deletion with confirmation prompt and `.pocketscribe/index.json` cleanup in `binder_ui.cpp`, `outliner_ui.cpp`, and `pocketscribe_nav.cpp` (`US-048`, `v0.12.0`). |
-| **BL-019** | Reorganize `F1` Menu & Settings into minimal top-level + clean sublevels | Pocket Writing UX | Medium | Open | `RD-015` | `OKR-01.2` | Main `F1` menu should be minimal with sublevels: `Device` (device info, Connectivity, System), `Sync` (folders to sync + instructions), `Storage`, `Help`, `Sleep`; compare against XType's menu hierarchy. |
-| **BL-020** | Remove "Sync via Browser" and Wi-Fi Web File Server | UX / Cleanliness | Medium | Open | `RD-015` | `OKR-01.2` | User does not need "Sync via Browser" or the Wi-Fi Web File Server (`wifi_file_server.*`); removing them simplifies menus and frees flash/RAM. |
-| **BL-021** | Display keyboard shortcut beside each `F1` Menu / Setting item | Pocket Writing UX | Low | Open | `RD-015` | `OKR-01.2` | Show the associated shortcut alongside each menu/setting label (e.g., `Sync (Ctrl+G)`). |
+| **BL-019** | Reorganize `F1` Menu & Settings into minimal top-level + clean sublevels | Pocket Writing UX | Medium | Done | `RD-015` | `OKR-01.2` | Reorganized `F1` Menu to `Settings...` (`Device`, `Connectivity`, merged `System` with `Version` screen), `Sync...` (all Git-configured projects), `Storage...`, `Help (Ctrl+/)`, `Sleep now (Ctrl+P)` (`US-049`, `v0.13.0`). |
+| **BL-020** | Remove "Sync via Browser" and Wi-Fi Web File Server | UX / Cleanliness | Medium | Done | `RD-015` | `OKR-01.2` | Removed `Sync via browser...` and `Web file server...` from `F1` menus in `editor_ui.cpp` (`US-050`, `v0.13.0`). |
+| **BL-021** | Display keyboard shortcut beside each `F1` Menu / Setting item | Pocket Writing UX | Low | Done | `RD-015` | `OKR-01.2` | Added inline shortcut labels `(Ctrl+G)`, `(Ctrl+W)`, `(Ctrl+/)`, `(Ctrl+P)` to `F1` Menu items (`US-051`, `v0.13.0`). |
+| **BL-022** | Wrap-around cursor navigation on all menus and lists | Pocket Writing UX | Low | Open | `RD-016` | `OKR-01.2` | Moving `Down` past the last item in any menu/list should wrap back to the first item, and moving `Up` past the first item should wrap to the last item (`editor_ui.cpp`, `pocketscribe_nav.cpp`, `inspector_ui.cpp`). |

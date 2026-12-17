@@ -830,7 +830,6 @@ static void destroy_overlay(void)
         lv_obj_delete(s_overlay);
         s_overlay = nullptr;
     }
-    display_request_full_refresh();
 }
 
 static void on_card_click(lv_event_t *e)
@@ -1589,7 +1588,6 @@ extern "C" void pocketscribe_modal_open_homescreen(const char *sd_root,
     s_nav.open_homescreen(sd_root ? sd_root : "/sdcard",
                           current_project ? current_project : "");
     paint_overlay();
-    display_request_full_refresh();
 }
 
 extern "C" void pocketscribe_modal_open_binder(const char *project_root,
@@ -1604,7 +1602,6 @@ extern "C" void pocketscribe_modal_open_binder(const char *project_root,
                       project_name ? project_name : "",
                       active_rel_file ? active_rel_file : "");
     paint_overlay();
-    display_request_full_refresh();
 }
 
 extern "C" void pocketscribe_modal_open_outliner(const char *project_root,
@@ -1621,7 +1618,6 @@ extern "C" void pocketscribe_modal_open_outliner(const char *project_root,
                         folder_rel_path ? folder_rel_path : "",
                         active_rel_file ? active_rel_file : "");
     paint_overlay();
-    display_request_full_refresh();
 }
 
 extern "C" void pocketscribe_modal_handle_key(const void *kb_event)
