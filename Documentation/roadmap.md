@@ -6,11 +6,47 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-*(Ready for next initiative promotion.)*
+*(Ready for next initiative promotion from `⚡ NEXT`.)*
 
 ---
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
+
+### `RD-013` — Markdown Drafting Ergonomics (`PageUp`/`PageDown`, Auto-Bullets & Cross-Project Pinning)
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
+- **Domain:** Pocket Writing UX | **Priority:** High
+- **Problem:** Long-form drafting and research workflows on the X4 lack `PageUp`/`PageDown` navigation, automatic Markdown bullet continuation on `Enter`, and the ability to pin reference notes across folders and projects.
+- **Outcome:** Writers can jump pages via `PageUp`/`PageDown`, continue Markdown lists automatically on `Enter`, and pin any `.md` note across folders or projects in the secondary pane.
+- **Hypothesis:** Adding page-scroll bindings, lightweight newline bullet continuation, and vault-wide project/folder resolution in the `Alt+P` picker will speed up multi-document drafting without adding keystroke latency.
+- **Scope:**
+  - `PageUp` / `PageDown` keyboard shortcuts for Editor and navigation lists (`BL-011`)
+  - Automatic Markdown bullet/list continuation on `Enter` with empty-bullet exit (`BL-012`)
+  - Cross-folder and cross-project note pinning in `Alt+P` quick picker and `.pocketscribe/config.json` (`BL-013`)
+  - Use `.md` filename instead of YAML `title` key in Binder and Outliner (`BL-015`)
+  - Onboard file deletion with confirmation and index/structure cleanup (`BL-018`)
+
+### `RD-014` — Extended Sleep Stats & `Word-Smith/ws-history.md` Session Telemetry
+- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-02.1`)*
+- **Domain:** Hardware & Telemetry | **Priority:** Medium
+- **Problem:** The Sleep Stats screen (`sleep_stats.cpp`) currently shows project/scene totals and battery, missing daily/session/streak writing metrics and `Word-Smith/ws-history.md` continuity.
+- **Outcome:** Deep-sleep displays richer writing progress stats (including daily words, session delta, and streak when `Word-Smith/ws-history.md` is present) with graceful fallback for pure `.md` vaults.
+- **Hypothesis:** Parsing/updating `Word-Smith/ws-history.md` during pre-sleep stats collection and extending `sleep_stats_render()` will give writers motivating zero-power feedback while keeping non-Word-Smith vaults unaffected.
+- **Scope:**
+  - Read/update `Word-Smith/ws-history.md` in `sleep_stats.cpp` with graceful fallback when `Word-Smith/` is absent (`BL-014`)
+  - Additional daily/session/streak stats on the zero-power Sleep Stats screen
+
+### `RD-015` — Minimalist `F1` Menu Hierarchy, Non-Editor E-Ink Flicker Reduction & Web Server Removal
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(also advances `OKR-01.1`)*
+- **Domain:** Pocket Writing UX | **Priority:** Medium
+- **Problem:** Non-editor screen transitions and filename prompts flash excessively on E-Ink, the `F1` Menu/Settings hierarchy is cluttered (including unused "Sync via Browser" / Web File Server), and menu items lack inline shortcut hints.
+- **Outcome:** Non-editor navigation and filename entry feel calm with minimal E-Ink flashing, `F1` Menu is minimal with clean sublevels (`Device`, `Sync`, `Storage`, `Help`, `Sleep`) compared against XType, inline shortcuts appear beside items (e.g., `Sync (Ctrl+G)`), and Web File Server / "Sync via Browser" are removed.
+- **Hypothesis:** Replacing unconditional `display_request_full_refresh()` calls on modal/menu transitions with targeted partial refreshes and streamlining `F1` Menu around XType-style sublevels will make navigation noticeably calmer and faster.
+- **Scope:**
+  - Editor-grade low-flash typing for new file/project/scene name prompts (`BL-016`)
+  - Reduce E-Ink full-screen flashing when navigating non-editor screens (`BL-017`)
+  - Minimal `F1` Menu top-level with `Device`, `Sync`, `Storage`, `Help`, `Sleep` sublevels, compared against XType (`BL-019`)
+  - Remove "Sync via Browser" and Wi-Fi Web File Server (`BL-020`)
+  - Show keyboard shortcut alongside each menu/setting item (`BL-021`)
 
 *(Ready to promote `RD-006` when capacity opens.)*
 
@@ -32,6 +68,17 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-012` — X4 Bezel Margins, Lexend Deca 14pt Typography & E-Ink Flicker Reduction *(`v0.11.0`)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(also advances `OKR-01.2`, Score: `1.00`)*
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.11.0`
+- **Shipped Capabilities (Production Bedrock):**
+  - Added `DEFAULT_MARGIN_V = 12` (`s_top`, `s_bottom`) on `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC` (`display_margins.cpp`) so the Prose Editor clears the physical X4 top bezel (`US-040`, `BL-007`).
+  - Removed the legacy `24 px` right-hand button rail from `paint_inspector_panel()` (`inspector_ui.cpp`) so the secondary pane uses full width (`US-041`, `BL-008`).
+  - Added `try_fast_prompt_update()` (`pocketscribe_nav.cpp`) and state caching in `paint_inspector_panel()` (`inspector_ui.cpp`) to eliminate full-screen E-Ink flashes during tag edits and 2-pane drafting (`US-042`, `BL-009`).
+  - Generated 4-bit anti-aliased LVGL Lexend Deca fonts (`ps_font_lexend_16`, `ps_font_lexend_20`, `ps_font_lexend_22`) and wired them into `body_font()` (`editor_ui.cpp`), verified with zero `editor.cpp` changes (`US-043`, `BL-010`).
+- **Delivered Stories:** `US-040`, `US-041`, `US-042`, `US-043`
+- **Resolved Backlog Items:** `BL-007`, `BL-008`, `BL-009`, `BL-010`
 
 ### `RD-011` — Optional Sibling `Word-Smith/` Companion Git Sync & PocketScribe Branding *(`v0.10.0`)*
 - **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1` (Score: `1.00`)

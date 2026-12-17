@@ -903,6 +903,26 @@ static bool try_fast_selection_update(void)
     return true;
 }
 
+static bool try_fast_prompt_update(void)
+{
+    if (!s_overlay || !s_lbl_ftr) return false;
+    if (!nav_prompt_active() || !s_rendered_prompt) return false;
+    if (s_rendered_mode != s_nav.mode()) return false;
+    if (s_rendered_moving != s_nav.moving_binder_file()) return false;
+
+    lv_display_t *disp = lv_display_get_default();
+    int w = disp ? lv_display_get_horizontal_resolution(disp) : 800;
+    int h = disp ? lv_display_get_vertical_resolution(disp) : 480;
+    if (w != s_rendered_w || h != s_rendered_h) return false;
+
+    pocketscribe::NavScreenBuffer text_buf = s_nav.render(w, h);
+    if (text_buf.footer != s_rendered_footer) {
+        lv_label_set_text(s_lbl_ftr, text_buf.footer.c_str());
+        s_rendered_footer = text_buf.footer;
+    }
+    return true;
+}
+
 static const lv_font_t *ps_title_font(void)
 {
     return &lv_font_montserrat_22;
@@ -1424,6 +1444,9 @@ static void dispatch_nav_key(const pocketscribe::NavKey &k)
     case pocketscribe::NavAction::Redraw:
         if ((k.code == pocketscribe::NavKeyCode::Up || k.code == pocketscribe::NavKeyCode::Down) &&
             try_fast_selection_update()) {
+            break;
+        }
+        if (try_fast_prompt_update()) {
             break;
         }
         paint_overlay();

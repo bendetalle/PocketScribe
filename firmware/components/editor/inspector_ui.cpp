@@ -1077,6 +1077,21 @@ static lv_obj_t *s_pick_header  = nullptr;
 static lv_obj_t *s_pick_body    = nullptr;
 static lv_obj_t *s_pick_footer  = nullptr;
 
+static int         s_insp_cached_w = 0;
+static int         s_insp_cached_h = 0;
+static std::string s_insp_cached_hdr;
+static std::string s_insp_cached_body;
+static std::string s_insp_cached_ftr;
+
+static void reset_insp_cache(void)
+{
+    s_insp_cached_w = 0;
+    s_insp_cached_h = 0;
+    s_insp_cached_hdr.clear();
+    s_insp_cached_body.clear();
+    s_insp_cached_ftr.clear();
+}
+
 static void on_insp_panel_deleted(lv_event_t *e)
 {
     (void)e;
@@ -1084,6 +1099,7 @@ static void on_insp_panel_deleted(lv_event_t *e)
     s_insp_header = nullptr;
     s_insp_body   = nullptr;
     s_insp_footer = nullptr;
+    reset_insp_cache();
 }
 
 static void on_pick_overlay_deleted(lv_event_t *e)
@@ -1112,6 +1128,7 @@ static void hide_inspector_panel(void)
     if (s_insp_panel) {
         lv_obj_add_flag(s_insp_panel, LV_OBJ_FLAG_HIDDEN);
     }
+    reset_insp_cache();
 }
 
 static void paint_inspector_panel(lv_obj_t *pane1_cont, int w, int h, bool focused)
@@ -1127,6 +1144,39 @@ static void paint_inspector_panel(lv_obj_t *pane1_cont, int w, int h, bool focus
         s_insp_header = nullptr;
         s_insp_body   = nullptr;
         s_insp_footer = nullptr;
+        reset_insp_cache();
+    }
+
+    const int content_w = w;
+    pocketscribe::InspectorScreenBuffer screen =
+        s_insp_ctrl.inspector().render(content_w, h, focused);
+    std::string body_text;
+    for (size_t i = 0; i < screen.body.size(); i++) {
+        if (i > 0) body_text += '\n';
+        body_text += screen.body[i];
+    }
+
+    bool was_hidden = !s_insp_panel || lv_obj_has_flag(s_insp_panel, LV_OBJ_FLAG_HIDDEN);
+    if (!was_hidden && s_insp_header && s_insp_body && s_insp_footer &&
+        w == s_insp_cached_w && h == s_insp_cached_h) {
+        if (screen.header == s_insp_cached_hdr &&
+            body_text == s_insp_cached_body &&
+            screen.footer == s_insp_cached_ftr) {
+            return;
+        }
+        if (screen.header != s_insp_cached_hdr) {
+            lv_label_set_text(s_insp_header, screen.header.c_str());
+            s_insp_cached_hdr = screen.header;
+        }
+        if (body_text != s_insp_cached_body) {
+            lv_label_set_text(s_insp_body, body_text.c_str());
+            s_insp_cached_body = body_text;
+        }
+        if (screen.footer != s_insp_cached_ftr) {
+            lv_label_set_text(s_insp_footer, screen.footer.c_str());
+            s_insp_cached_ftr = screen.footer;
+        }
+        return;
     }
 
     if (!s_insp_panel) {
@@ -1147,50 +1197,7 @@ static void paint_inspector_panel(lv_obj_t *pane1_cont, int w, int h, bool focus
     s_insp_body   = nullptr;
     s_insp_footer = nullptr;
 
-#if defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC) || defined(CONFIG_DRAFTLING_MODEL_WEB)
-    const int rail_w = (w >= 120) ? 24 : 0;
-#else
-    const int rail_w = 0;
-#endif
-    const int content_w = w - rail_w;
     const int inner_w = (content_w > 16) ? (content_w - 16) : content_w;
-
-    if (rail_w > 0) {
-        lv_obj_t *rail = lv_obj_create(s_insp_panel);
-        lv_obj_set_pos(rail, content_w, 0);
-        lv_obj_set_size(rail, rail_w, h);
-        lv_obj_set_style_bg_color(rail, lv_color_white(), 0);
-        lv_obj_set_style_bg_opa(rail, LV_OPA_COVER, 0);
-        lv_obj_set_style_border_width(rail, 1, 0);
-        lv_obj_set_style_border_color(rail, lv_color_black(), 0);
-        lv_obj_set_style_border_side(rail, LV_BORDER_SIDE_LEFT, 0);
-        lv_obj_set_style_radius(rail, 0, 0);
-        lv_obj_set_style_pad_all(rail, 0, 0);
-        lv_obj_clear_flag(rail, LV_OBJ_FLAG_SCROLLABLE);
-
-        static const char *const syms[4] = {
-            LV_SYMBOL_UP, LV_SYMBOL_DOWN, LV_SYMBOL_OK, LV_SYMBOL_LEFT
-        };
-        int cell_h = h / 4;
-        for (int i = 0; i < 4; i++) {
-            lv_obj_t *cell = lv_obj_create(rail);
-            lv_obj_set_pos(cell, 1, i * cell_h);
-            lv_obj_set_size(cell, rail_w - 1, cell_h);
-            lv_obj_set_style_bg_color(cell, lv_color_white(), 0);
-            lv_obj_set_style_bg_opa(cell, LV_OPA_COVER, 0);
-            lv_obj_set_style_border_width(cell, i > 0 ? 1 : 0, 0);
-            lv_obj_set_style_border_color(cell, lv_color_black(), 0);
-            lv_obj_set_style_border_side(cell, LV_BORDER_SIDE_TOP, 0);
-            lv_obj_set_style_radius(cell, 0, 0);
-            lv_obj_set_style_pad_all(cell, 0, 0);
-            lv_obj_clear_flag(cell, LV_OBJ_FLAG_SCROLLABLE);
-
-            lv_obj_t *lbl = lv_label_create(cell);
-            lv_label_set_text(lbl, syms[i]);
-            lv_obj_set_style_text_color(lbl, lv_color_black(), 0);
-            lv_obj_center(lbl);
-        }
-    }
 
     s_insp_header = lv_label_create(s_insp_panel);
     lv_obj_set_style_text_color(s_insp_header, lv_color_black(), 0);
@@ -1223,17 +1230,15 @@ static void paint_inspector_panel(lv_obj_t *pane1_cont, int w, int h, bool focus
     lv_obj_set_width(s_insp_footer, inner_w);
     lv_obj_set_pos(s_insp_footer, 8, h - 18);
 
-    pocketscribe::InspectorScreenBuffer screen =
-        s_insp_ctrl.inspector().render(content_w, h, focused);
-
     lv_label_set_text(s_insp_header, screen.header.c_str());
-    std::string body_text;
-    for (size_t i = 0; i < screen.body.size(); i++) {
-        if (i > 0) body_text += '\n';
-        body_text += screen.body[i];
-    }
     lv_label_set_text(s_insp_body, body_text.c_str());
     lv_label_set_text(s_insp_footer, screen.footer.c_str());
+
+    s_insp_cached_w    = w;
+    s_insp_cached_h    = h;
+    s_insp_cached_hdr  = screen.header;
+    s_insp_cached_body = body_text;
+    s_insp_cached_ftr  = screen.footer;
 
     lv_obj_remove_flag(s_insp_panel, LV_OBJ_FLAG_HIDDEN);
     lv_obj_move_foreground(s_insp_panel);
