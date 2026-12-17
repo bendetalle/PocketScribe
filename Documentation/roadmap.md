@@ -12,19 +12,6 @@
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
-### `RD-013` — Markdown Drafting Ergonomics (`PageUp`/`PageDown`, Auto-Bullets & Cross-Project Pinning)
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
-- **Domain:** Pocket Writing UX | **Priority:** High
-- **Problem:** Long-form drafting and research workflows on the X4 lack `PageUp`/`PageDown` navigation, automatic Markdown bullet continuation on `Enter`, and the ability to pin reference notes across folders and projects.
-- **Outcome:** Writers can jump pages via `PageUp`/`PageDown`, continue Markdown lists automatically on `Enter`, and pin any `.md` note across folders or projects in the secondary pane.
-- **Hypothesis:** Adding page-scroll bindings, lightweight newline bullet continuation, and vault-wide project/folder resolution in the `Alt+P` picker will speed up multi-document drafting without adding keystroke latency.
-- **Scope:**
-  - `PageUp` / `PageDown` keyboard shortcuts for Editor and navigation lists (`BL-011`)
-  - Automatic Markdown bullet/list continuation on `Enter` with empty-bullet exit (`BL-012`)
-  - Cross-folder and cross-project note pinning in `Alt+P` quick picker and `.pocketscribe/config.json` (`BL-013`)
-  - Use `.md` filename instead of YAML `title` key in Binder and Outliner (`BL-015`)
-  - Onboard file deletion with confirmation and index/structure cleanup (`BL-018`)
-
 ### `RD-014` — Extended Sleep Stats & `Word-Smith/ws-history.md` Session Telemetry
 - **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-02.1`)*
 - **Domain:** Hardware & Telemetry | **Priority:** Medium
@@ -68,6 +55,18 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-013` — Markdown Drafting Ergonomics (`PageUp`/`PageDown`, Auto-Bullets & Cross-Project Pinning) *(`v0.12.0`)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.12.0`
+- **Shipped Capabilities (Production Bedrock):**
+  - Added `PageUp`/`PageDown` (and `Ctrl+Up`/`Ctrl+Down`) page jumping across Homescreen, Binder, Outliner (`pocketscribe_nav.cpp`), and `Alt+P` QuickPicker (`inspector_ui.cpp`) (`US-044`, `BL-011`).
+  - Implemented `md_enter(bool shift)` (`md_editor.cpp`) for automatic `- ` / `* ` / `+ ` bullet continuation and empty-bullet list exit (`US-045`, `BL-012`).
+  - Switched `BinderModel` (`binder_ui.cpp`) and `OutlinerModel` (`outliner_ui.cpp`) to display `.md` filenames instead of YAML `title` keys (`US-046`, `BL-015`).
+  - Extended `QuickPinPickerModel` and `resolve_pin_abs_path()` (`inspector_ui.cpp`) for cross-folder and cross-project note pinning (`@Project/path/file.md`) (`US-047`, `BL-013`).
+  - Added onboard `[X] Del` file deletion with confirmation prompt and index cleanup (`binder_ui.cpp`, `outliner_ui.cpp`, `pocketscribe_nav.cpp`), plus `s_lbl_prompt_val` live prompt updates (`US-048`, `BL-018`), verified on physical X4 v2 with zero `editor.cpp` changes.
+- **Delivered Stories:** `US-044`, `US-045`, `US-046`, `US-047`, `US-048`
+- **Resolved Backlog Items:** `BL-011`, `BL-012`, `BL-013`, `BL-015`, `BL-018`
 
 ### `RD-012` — X4 Bezel Margins, Lexend Deca 14pt Typography & E-Ink Flicker Reduction *(`v0.11.0`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(also advances `OKR-01.2`, Score: `1.00`)*

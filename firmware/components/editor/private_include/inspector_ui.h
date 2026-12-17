@@ -73,6 +73,8 @@ enum class InspectorKeyCode {
     None,
     Up,
     Down,
+    PageUp,
+    PageDown,
     Enter,
     Escape,
     Backspace,

@@ -147,10 +147,26 @@ NavResult NavController::handle_key(const NavKey &key)
 {
     if (mode_ == NavMode::None) return NavResult{NavAction::None, "", "", ""};
     if (editing_synopsis_) return handle_synopsis_edit_key(key);
+    if (confirming_delete_) return handle_delete_confirm_key(key);
     if (moving_binder_file_) return handle_move_file_key(key);
     if (creating_project_ || creating_scene_ ||
         creating_binder_file_ || creating_binder_folder_) {
         return handle_name_create_key(key);
+    }
+
+    if (key.code == NavKeyCode::PageUp || key.code == NavKeyCode::PageDown) {
+        int steps = (mode_ == NavMode::Binder) ? 8 : 5;
+        NavKey step = key;
+        step.code = (key.code == NavKeyCode::PageUp) ? NavKeyCode::Up : NavKeyCode::Down;
+        for (int i = 0; i < steps; i++) {
+            switch (mode_) {
+            case NavMode::Homescreen: handle_homescreen_key(step); break;
+            case NavMode::Binder:     handle_binder_key(step);     break;
+            case NavMode::Outliner:   handle_outliner_key(step);   break;
+            case NavMode::None:       break;
+            }
+        }
+        return NavResult{NavAction::Redraw, "", "", ""};
     }
 
     switch (mode_) {
@@ -288,6 +304,15 @@ NavResult NavController::handle_binder_key(const NavKey &key)
         }
         return NavResult{NavAction::None, "", "", ""};
     }
+    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
+        (key.ch == 'x' || key.ch == 'X')) {
+        if (const BinderRow *sel = binder_.selected(); sel && !sel->is_dir) {
+            confirming_delete_ = true;
+            delete_target_label_ = sel->name;
+            return NavResult{NavAction::Redraw, "", "", ""};
+        }
+        return NavResult{NavAction::None, "", "", ""};
+    }
     if (key.code == NavKeyCode::Enter) {
         std::string rel_file;
         if (binder_.activate_selected(rel_file)) {
@@ -382,6 +407,17 @@ NavResult NavController::handle_outliner_key(const NavKey &key)
             if (const OutlinerItem *sel = outliner_.selected()) {
                 editing_synopsis_ = true;
                 synopsis_draft_ = sel->synopsis;
+                return NavResult{NavAction::Redraw, "", "", ""};
+            }
+        }
+        return NavResult{NavAction::None, "", "", ""};
+    }
+    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
+        (key.ch == 'x' || key.ch == 'X')) {
+        if (!outliner_new_row_) {
+            if (const OutlinerItem *sel = outliner_.selected()) {
+                confirming_delete_ = true;
+                delete_target_label_ = sel->title;
                 return NavResult{NavAction::Redraw, "", "", ""};
             }
         }
@@ -485,6 +521,30 @@ NavResult NavController::handle_name_create_key(const NavKey &key)
     return NavResult{NavAction::None, "", "", ""};
 }
 
+NavResult NavController::handle_delete_confirm_key(const NavKey &key)
+{
+    if (key.code == NavKeyCode::Escape ||
+        (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
+         (key.ch == 'n' || key.ch == 'N'))) {
+        confirming_delete_ = false;
+        delete_target_label_.clear();
+        return NavResult{NavAction::Redraw, "", "", ""};
+    }
+    if (key.code == NavKeyCode::Enter ||
+        (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
+         (key.ch == 'y' || key.ch == 'Y'))) {
+        if (mode_ == NavMode::Binder) {
+            binder_.delete_selected_file();
+        } else if (mode_ == NavMode::Outliner) {
+            outliner_.delete_selected();
+        }
+        confirming_delete_ = false;
+        delete_target_label_.clear();
+        return NavResult{NavAction::Redraw, "", "", ""};
+    }
+    return NavResult{NavAction::None, "", "", ""};
+}
+
 NavResult NavController::handle_move_file_key(const NavKey &key)
 {
     if (key.code == NavKeyCode::Escape) {
@@ -543,6 +603,10 @@ NavScreenBuffer NavController::render(int width_px, int height_px) const
 
     if (mode_ == NavMode::Binder) {
         buf.header = binder_.format_header(buf.cols);
+        if (confirming_delete_) {
+            buf.footer = "Delete \"" + delete_target_label_ + "\"? [Y/Ent] Yes  [N/Esc] Cancel";
+            return buf;
+        }
         if (moving_binder_file_) {
             buf.footer = "[Up/Dn] Folder  [Enter] Move Here  [Esc] Cancel";
             for (size_t i = 0; i < move_targets_.size(); i++) {
@@ -579,6 +643,10 @@ NavScreenBuffer NavController::render(int width_px, int height_px) const
 
     if (mode_ == NavMode::Outliner) {
         buf.header = outliner_.format_header(buf.cols);
+        if (confirming_delete_) {
+            buf.footer = "Delete \"" + delete_target_label_ + "\"? [Y/Ent] Yes  [N/Esc] Cancel";
+            return buf;
+        }
         if (editing_synopsis_) {
             buf.footer = "[Enter] Save Synopsis  [Esc] Cancel";
             buf.body.push_back("Edit Synopsis:");
@@ -634,7 +702,8 @@ bool NavController::on_project_synced(const std::string &project_root)
     refresh_project_index_after_sync(project_root);
     if (!is_open()) return false;
     if (editing_synopsis_ || creating_project_ || creating_scene_ ||
-        creating_binder_file_ || creating_binder_folder_ || moving_binder_file_) {
+        creating_binder_file_ || creating_binder_folder_ || moving_binder_file_ ||
+        confirming_delete_) {
         return false;
     }
 
@@ -728,6 +797,7 @@ static std::string uppercase_ascii(const std::string &s)
 static pocketscribe::NavController     s_nav;
 static lv_obj_t                       *s_overlay    = nullptr;
 static lv_obj_t                       *s_lbl_ftr    = nullptr;
+static lv_obj_t                       *s_lbl_prompt_val = nullptr;
 static pocketscribe_open_file_cb_t     s_on_file    = nullptr;
 static pocketscribe_open_project_cb_t  s_on_project = nullptr;
 
@@ -754,6 +824,7 @@ static void destroy_overlay(void)
 {
     s_row_bars.clear();
     s_lbl_ftr = nullptr;
+    s_lbl_prompt_val = nullptr;
     s_modal_status.clear();
     if (s_overlay) {
         lv_obj_delete(s_overlay);
@@ -851,7 +922,7 @@ static bool nav_prompt_active(void)
 {
     return s_nav.editing_synopsis() || s_nav.creating_project() ||
            s_nav.creating_scene() || s_nav.creating_binder_file() ||
-           s_nav.creating_binder_folder();
+           s_nav.creating_binder_folder() || s_nav.confirming_delete();
 }
 
 static size_t current_nav_sel_idx(void)
@@ -915,6 +986,11 @@ static bool try_fast_prompt_update(void)
     int h = disp ? lv_display_get_vertical_resolution(disp) : 480;
     if (w != s_rendered_w || h != s_rendered_h) return false;
 
+    if (s_lbl_prompt_val) {
+        std::string draft = s_nav.editing_synopsis() ? s_nav.synopsis_draft() : s_nav.name_draft();
+        std::string line = "> " + draft + "_";
+        lv_label_set_text(s_lbl_prompt_val, line.c_str());
+    }
     pocketscribe::NavScreenBuffer text_buf = s_nav.render(w, h);
     if (text_buf.footer != s_rendered_footer) {
         lv_label_set_text(s_lbl_ftr, text_buf.footer.c_str());
@@ -977,6 +1053,7 @@ static void paint_overlay(void)
         s_overlay = nullptr;
         s_row_bars.clear();
         s_lbl_ftr = nullptr;
+        s_lbl_prompt_val = nullptr;
     }
     if (!s_overlay) {
         s_overlay = lv_obj_create(active_scr);
@@ -992,6 +1069,7 @@ static void paint_overlay(void)
     lv_obj_clean(s_overlay);
     s_row_bars.clear();
     s_lbl_ftr = nullptr;
+    s_lbl_prompt_val = nullptr;
 
     const int content_w = w;
     const int header_h = 40;
@@ -1104,6 +1182,7 @@ static void paint_overlay(void)
         lv_obj_set_pos(t, 10, 0);
 
         lv_obj_t *inp = lv_label_create(box);
+        s_lbl_prompt_val = inp;
         std::string line = "> " + draft + "_";
         lv_label_set_text(inp, line.c_str());
         lv_label_set_long_mode(inp, LV_LABEL_LONG_WRAP);
@@ -1396,8 +1475,10 @@ static pocketscribe::NavKey translate_kb_event(const kb_event_t *ev)
     k.ctrl = (ev->modifier & (KB_MOD_LCTRL | KB_MOD_RCTRL)) != 0;
 
     switch (ev->keycode) {
-    case KB_KEY_UP:        k.code = pocketscribe::NavKeyCode::Up;        return k;
-    case KB_KEY_DOWN:      k.code = pocketscribe::NavKeyCode::Down;      return k;
+    case KB_KEY_UP:        k.code = (k.ctrl && !k.alt) ? pocketscribe::NavKeyCode::PageUp   : pocketscribe::NavKeyCode::Up;   return k;
+    case KB_KEY_DOWN:      k.code = (k.ctrl && !k.alt) ? pocketscribe::NavKeyCode::PageDown : pocketscribe::NavKeyCode::Down; return k;
+    case KB_KEY_PAGEUP:    k.code = pocketscribe::NavKeyCode::PageUp;    return k;
+    case KB_KEY_PAGEDOWN:  k.code = pocketscribe::NavKeyCode::PageDown;  return k;
     case KB_KEY_LEFT:      k.code = pocketscribe::NavKeyCode::Left;      return k;
     case KB_KEY_RIGHT:     k.code = pocketscribe::NavKeyCode::Right;     return k;
     case KB_KEY_ENTER:

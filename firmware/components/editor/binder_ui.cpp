@@ -113,14 +113,10 @@ void BinderModel::scan_dirs(const std::string &abs_dir, const std::string &rel_d
             child.is_dir = false;
 
             auto it = index_.entries.find(rel_child);
+            child.display_name = strip_md_ext(name);
             if (it != index_.entries.end()) {
-                child.display_name = it->second.title.empty()
-                                         ? strip_md_ext(name)
-                                         : it->second.title;
                 child.words = it->second.words;
                 child.status = it->second.status;
-            } else {
-                child.display_name = strip_md_ext(name);
             }
 
             /* Overlay flag from ws-structure.md if not cached in index. */
@@ -444,9 +440,9 @@ std::string BinderModel::format_row(size_t idx, int cols) const
 std::string BinderModel::format_footer(int cols)
 {
     if (cols >= 46) {
-        return "[Ent] Open  [N] File  [F] Dir  [M] Move  [Tab] Outliner  [Esc] Home";
+        return "[Ent] Open  [N] File  [F] Dir  [M] Move  [Tab] Outliner  [X] Del";
     }
-    return "[Ent] Open [N/F] New [M] Move [Tab] Out";
+    return "[Ent] Open [N/F] New [M] Move [X] Del";
 }
 
 static bool valid_single_segment_name(const std::string &name)
@@ -580,6 +576,24 @@ bool BinderModel::move_selected_file(const std::string &dest_folder_rel)
     if (!dest_folder_rel.empty()) expanded_.insert(dest_folder_rel);
     load(project_root_, project_name_, new_rel);
     select_path(new_rel);
+    return true;
+}
+
+bool BinderModel::delete_selected_file()
+{
+    const BinderRow *sel = selected();
+    if (!sel || sel->is_dir || project_root_.empty()) return false;
+    std::string abs_path = project_root_ + "/" + sel->rel_path;
+    if (std::remove(abs_path.c_str()) != 0) return false;
+
+    index_.entries.erase(sel->rel_path);
+    index_save(project_root_, index_);
+
+    size_t prev_cursor = cursor_;
+    load(project_root_, project_name_, "");
+    if (!rows_.empty()) {
+        cursor_ = std::min(prev_cursor, rows_.size() - 1);
+    }
     return true;
 }
 
