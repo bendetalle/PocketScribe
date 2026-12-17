@@ -128,8 +128,48 @@ static bool md_line_is_plain(const char *lt, size_t ll)
 
 static bool md_enter(bool shift)
 {
-    (void)shift;
-    return false;
+    if (shift) return false;
+
+    int line = 0, col = 0;
+    editor_get_cursor_pos(&line, &col);
+    size_t ll = 0;
+    const char *lt = editor_get_line(line, &ll);
+    if (!lt || ll == 0) return false;
+
+    /* Match optional leading spaces/tabs + '-', '*', or '+' followed by ' '. */
+    size_t indent = 0;
+    while (indent < ll && (lt[indent] == ' ' || lt[indent] == '\t')) indent++;
+    if (indent + 1 >= ll) return false;
+    char marker = lt[indent];
+    if ((marker != '-' && marker != '*' && marker != '+') || lt[indent + 1] != ' ') {
+        return false;
+    }
+
+    size_t prefix_len = indent + 2;
+    if ((size_t)col < prefix_len) return false;
+
+    /* If the bullet line has no text after the prefix, clear the prefix
+     * (exit list) on Enter. */
+    bool only_ws = true;
+    for (size_t i = prefix_len; i < ll; i++) {
+        if (lt[i] != ' ' && lt[i] != '\t') {
+            only_ws = false;
+            break;
+        }
+    }
+    if (only_ws && !editor_selection_active()) {
+        for (int i = 0; i < col; i++) editor_delete_back();
+        return true;
+    }
+
+    editor_delete_selection();
+    if (!editor_insert_newline()) return false;
+
+    char prefix[72];
+    if (prefix_len > sizeof(prefix)) prefix_len = sizeof(prefix);
+    memcpy(prefix, lt, prefix_len);
+    editor_insert_text(prefix, prefix_len);
+    return true;
 }
 
 static bool md_tab(bool append_only)

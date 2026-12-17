@@ -161,7 +161,7 @@
       "linkedInitiative": "RD-013",
       "resolution": "Add PageUp and PageDown keyboard shortcuts for Editor and navigation lists.",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "Missing PageUp and PageDown keyboard shortcuts"
     },
@@ -176,7 +176,7 @@
       "linkedInitiative": "RD-013",
       "resolution": "Add lightweight automatic Markdown bullet continuation on Enter with empty-bullet exit.",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "Pressing Enter does not auto-continue Markdown bullets"
     },
@@ -191,7 +191,7 @@
       "linkedInitiative": "RD-013",
       "resolution": "Extend Alt+P quick picker and config persistence to pin .md notes across folders and projects.",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "Note pinning (Alt+P) cannot cross folders or projects"
     },
@@ -221,7 +221,7 @@
       "linkedInitiative": "RD-013",
       "resolution": "Use .md filename (stripped of .md) in Binder and Outliner instead of YAML frontmatter title.",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "Binder and Outliner display YAML title key instead of .md filename"
     },
@@ -266,7 +266,7 @@
       "linkedInitiative": "RD-013",
       "resolution": "Add onboard file deletion in Binder/Outliner with confirmation prompt and index/structure cleanup.",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "No onboard way to delete files in Binder/Outliner"
     },
@@ -317,6 +317,28 @@
     }
   ],
   "releases": [
+    {
+      "backlogIds": [
+        "BL-011",
+        "BL-012",
+        "BL-013",
+        "BL-015",
+        "BL-018"
+      ],
+      "commit": "HEAD",
+      "date": "2026-12-17",
+      "initiativeId": "RD-013",
+      "notes": "Added PageUp/PageDown (and Ctrl+Up/Ctrl+Down) nav shortcuts across Homescreen/Binder/Outliner/Picker; implemented md_enter() automatic Markdown bullet continuation & empty-bullet exit; switched Binder & Outliner to display .md filenames instead of YAML title; enabled cross-folder & cross-project note pinning via Alt+P; added onboard [X] Del file deletion with confirmation and s_lbl_prompt_val live prompt updates. Verified zero editor.cpp changes, host ASan/UBSan suites, LVGL 9.6 WASM, and physical X4 v2 hardware.",
+      "storyIds": [
+        "US-044",
+        "US-045",
+        "US-046",
+        "US-047",
+        "US-048"
+      ],
+      "title": "Markdown Drafting Ergonomics (PgUp/PgDn, Auto-Bullets, Cross-Project Pinning, .md Filenames & Delete)",
+      "version": "v0.12.0"
+    },
     {
       "backlogIds": [
         "BL-007",
@@ -732,8 +754,8 @@
     {
       "id": "RD-013",
       "title": "Markdown Drafting Ergonomics (PageUp/PageDown, Auto-Bullets & Cross-Project Pinning)",
-      "horizon": "next",
-      "status": "planned",
+      "horizon": "done",
+      "status": "done",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.2",
       "domain": "Pocket Writing UX",
@@ -754,7 +776,15 @@
         "BL-013",
         "BL-015",
         "BL-018"
-      ]
+      ],
+      "userStories": [
+        "US-044",
+        "US-045",
+        "US-046",
+        "US-047",
+        "US-048"
+      ],
+      "release": "v0.12.0"
     },
     {
       "id": "RD-014",
@@ -1094,6 +1124,41 @@
     }
   ],
   "stories": [
+    {
+      "id": "US-044",
+      "title": "PageUp and PageDown Navigation Shortcuts",
+      "initiative": "RD-013",
+      "targetKR": "OKR-01.2",
+      "status": "Done"
+    },
+    {
+      "id": "US-045",
+      "title": "Automatic Markdown Bullet Continuation on Enter",
+      "initiative": "RD-013",
+      "targetKR": "OKR-01.2",
+      "status": "Done"
+    },
+    {
+      "id": "US-046",
+      "title": "Display .md Filenames Instead of YAML title in Binder & Outliner",
+      "initiative": "RD-013",
+      "targetKR": "OKR-01.2",
+      "status": "Done"
+    },
+    {
+      "id": "US-047",
+      "title": "Cross-Folder & Cross-Project Note Pinning (Alt+P)",
+      "initiative": "RD-013",
+      "targetKR": "OKR-01.2",
+      "status": "Done"
+    },
+    {
+      "id": "US-048",
+      "title": "Onboard File Deletion in Binder & Outliner",
+      "initiative": "RD-013",
+      "targetKR": "OKR-01.2",
+      "status": "Done"
+    },
     {
       "id": "US-040",
       "title": "X4 Top/Vertical Display Margins & Bezel Clearance",

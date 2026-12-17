@@ -80,6 +80,41 @@ bool inspector_is_safe_rel_path(const std::string &rel_path)
     return true;
 }
 
+static std::string parent_dir_of(const std::string &path)
+{
+    if (path.empty()) return "";
+    size_t end = path.size();
+    while (end > 1 && path[end - 1] == '/') end--;
+    size_t slash = path.find_last_of('/', end - 1);
+    if (slash == std::string::npos || slash == 0) return "";
+    return path.substr(0, slash);
+}
+
+static std::string basename_dir_of(const std::string &path)
+{
+    if (path.empty()) return "";
+    size_t end = path.size();
+    while (end > 1 && path[end - 1] == '/') end--;
+    size_t slash = path.find_last_of('/', end - 1);
+    if (slash == std::string::npos) return path.substr(0, end);
+    return path.substr(slash + 1, end - slash - 1);
+}
+
+static std::string resolve_pin_abs_path(const std::string &project_root,
+                                        const std::string &pin_ref)
+{
+    if (project_root.empty() || pin_ref.empty()) return "";
+    if (pin_ref.size() > 1 && pin_ref[0] == '@') {
+        std::string sub = pin_ref.substr(1);
+        if (!inspector_is_safe_rel_path(sub)) return "";
+        std::string sd_root = parent_dir_of(project_root);
+        if (sd_root.empty()) return "";
+        return sd_root + "/" + sub;
+    }
+    if (!inspector_is_safe_rel_path(pin_ref)) return "";
+    return project_root + "/" + pin_ref;
+}
+
 static bool file_exists_regular(const std::string &path)
 {
     struct stat st;
@@ -645,6 +680,31 @@ void QuickPinPickerModel::open(const std::string &project_root,
 
     if (!project_root_.empty()) {
         collect_md_files_rec(project_root_, "", all_files_, 0);
+
+        /* Also scan sibling projects on the same SD root for cross-project pinning. */
+        std::string sd_root = parent_dir_of(project_root_);
+        std::string cur_dir = basename_dir_of(project_root_);
+        if (!sd_root.empty()) {
+            DIR *dp = opendir(sd_root.c_str());
+            if (dp) {
+                struct dirent *ent;
+                while ((ent = readdir(dp)) != nullptr) {
+                    if (ent->d_name[0] == '.') continue;
+                    std::string dname(ent->d_name);
+                    if (dname == "Word-Smith" || dname == cur_dir) continue;
+                    std::string sib_root = sd_root + "/" + dname;
+                    struct stat st{};
+                    if (stat(sib_root.c_str(), &st) != 0 || !S_ISDIR(st.st_mode)) continue;
+                    std::vector<std::string> sib_files;
+                    collect_md_files_rec(sib_root, "", sib_files, 0);
+                    for (const auto &rel : sib_files) {
+                        all_files_.push_back("@" + dname + "/" + rel);
+                    }
+                }
+                closedir(dp);
+            }
+        }
+
         std::sort(all_files_.begin(), all_files_.end(),
                   [](const std::string &a, const std::string &b) {
                       return lower_ascii(a) < lower_ascii(b);
@@ -727,7 +787,16 @@ void QuickPinPickerModel::rebuild_filtered()
 
         QuickPinItem item;
         item.rel_path      = rel;
-        item.display_name  = rel;
+        if (rel.size() > 1 && rel[0] == '@') {
+            size_t sl = rel.find('/', 1);
+            if (sl != std::string::npos) {
+                item.display_name = "[" + rel.substr(1, sl - 1) + "] " + rel.substr(sl + 1);
+            } else {
+                item.display_name = rel;
+            }
+        } else {
+            item.display_name = rel;
+        }
         item.is_recent     = (rec >= 0);
         item.is_pinned_now = (!current_pinned_rel_.empty() && rel == current_pinned_rel_);
 
@@ -800,13 +869,14 @@ InspectorScreenBuffer QuickPinPickerModel::render(int width_px, int height_px) c
 
 std::string InspectorController::pinned_abs_path() const
 {
-    if (project_root_.empty() || pinned_rel_.empty()) return "";
-    return project_root_ + "/" + pinned_rel_;
+    return resolve_pin_abs_path(project_root_, pinned_rel_);
 }
 
 void InspectorController::push_recent(const std::string &rel_path)
 {
-    if (!inspector_is_safe_rel_path(rel_path)) return;
+    std::string check = (rel_path.size() > 1 && rel_path[0] == '@')
+                            ? rel_path.substr(1) : rel_path;
+    if (!inspector_is_safe_rel_path(check)) return;
     recent_pins_.erase(
         std::remove(recent_pins_.begin(), recent_pins_.end(), rel_path),
         recent_pins_.end());
@@ -844,12 +914,13 @@ bool InspectorController::on_project_scene_changed(const std::string &project_ro
             ProjectConfig cfg = project_config_load(project_root_);
             split_ratio_ = split_ratio_from_string(cfg.split_ratio);
 
-            if (!cfg.last_pinned_file.empty() &&
-                inspector_is_safe_rel_path(cfg.last_pinned_file) &&
-                file_exists_regular(project_root_ + "/" + cfg.last_pinned_file)) {
-                pinned_rel_ = cfg.last_pinned_file;
-                mode_ = SecondaryPaneMode::PinnedReference;
-                push_recent(pinned_rel_);
+            if (!cfg.last_pinned_file.empty()) {
+                std::string resolved = resolve_pin_abs_path(project_root_, cfg.last_pinned_file);
+                if (!resolved.empty() && file_exists_regular(resolved)) {
+                    pinned_rel_ = cfg.last_pinned_file;
+                    mode_ = SecondaryPaneMode::PinnedReference;
+                    push_recent(pinned_rel_);
+                }
             }
         }
     }
@@ -886,9 +957,8 @@ void InspectorController::close_picker()
 
 bool InspectorController::pin_file(const std::string &rel_path)
 {
-    if (project_root_.empty() || !inspector_is_safe_rel_path(rel_path)) return false;
-    std::string abs = project_root_ + "/" + rel_path;
-    if (!file_exists_regular(abs)) return false;
+    std::string abs = resolve_pin_abs_path(project_root_, rel_path);
+    if (abs.empty() || !file_exists_regular(abs)) return false;
 
     mode_       = SecondaryPaneMode::PinnedReference;
     pinned_rel_ = rel_path;
@@ -926,6 +996,16 @@ InspectorResult InspectorController::handle_picker_key(const InspectorKey &key)
     }
     if (key.code == InspectorKeyCode::Down) {
         picker_.move_cursor(1);
+        res.action = InspectorAction::Redraw;
+        return res;
+    }
+    if (key.code == InspectorKeyCode::PageUp) {
+        picker_.move_cursor(-6);
+        res.action = InspectorAction::Redraw;
+        return res;
+    }
+    if (key.code == InspectorKeyCode::PageDown) {
+        picker_.move_cursor(6);
         res.action = InspectorAction::Redraw;
         return res;
     }
@@ -1303,8 +1383,10 @@ static pocketscribe::InspectorKey translate_kb_event(const kb_event_t *ev)
     k.ctrl = (ev->modifier & (KB_MOD_LCTRL | KB_MOD_RCTRL)) != 0;
 
     switch (ev->keycode) {
-    case KB_KEY_UP:        k.code = pocketscribe::InspectorKeyCode::Up;        return k;
-    case KB_KEY_DOWN:      k.code = pocketscribe::InspectorKeyCode::Down;      return k;
+    case KB_KEY_UP:        k.code = (k.ctrl && !k.alt) ? pocketscribe::InspectorKeyCode::PageUp   : pocketscribe::InspectorKeyCode::Up;   return k;
+    case KB_KEY_DOWN:      k.code = (k.ctrl && !k.alt) ? pocketscribe::InspectorKeyCode::PageDown : pocketscribe::InspectorKeyCode::Down; return k;
+    case KB_KEY_PAGEUP:    k.code = pocketscribe::InspectorKeyCode::PageUp;    return k;
+    case KB_KEY_PAGEDOWN:  k.code = pocketscribe::InspectorKeyCode::PageDown;  return k;
     case KB_KEY_ENTER:
     case KB_KEY_KP_ENTER:  k.code = pocketscribe::InspectorKeyCode::Enter;     return k;
     case KB_KEY_ESCAPE:    k.code = pocketscribe::InspectorKeyCode::Escape;    return k;

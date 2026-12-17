@@ -4,6 +4,19 @@
 
 ---
 
+## `v0.12.0` — Markdown Drafting Ergonomics (`RD-013`)
+- **Date:** 2026-12-17
+- **Commit:** `HEAD` *(RD-013: PgUp/PgDn nav shortcuts, auto-bullets on Enter, .md filenames in Binder/Outliner, cross-project Alt+P pinning, onboard [X] Del, and in-place prompt typing)*
+- **Initiative:** `RD-013` (`OKR-01.2`)
+- **Stories:** `US-044`, `US-045`, `US-046`, `US-047`, `US-048`
+- **Highlights:**
+  - Added `PageUp`/`PageDown` (and `Ctrl+Up`/`Ctrl+Down`) page jumping across Homescreen, Binder, Outliner (`pocketscribe_nav.cpp`), and `Alt+P` QuickPicker (`inspector_ui.cpp`) (`US-044`, `BL-011`).
+  - Implemented `md_enter(bool shift)` in `md_editor.cpp` for automatic `- ` / `* ` / `+ ` bullet continuation on `Enter` and empty-bullet list exit (`US-045`, `BL-012`).
+  - Switched `BinderModel` (`binder_ui.cpp`) and `OutlinerModel` (`outliner_ui.cpp`) to display `.md` filenames instead of YAML `title` keys (`US-046`, `BL-015`).
+  - Extended `QuickPinPickerModel` and `resolve_pin_abs_path()` (`inspector_ui.cpp`) to support cross-folder and cross-project note pinning (`@Project/path/file.md`) (`US-047`, `BL-013`).
+  - Added onboard `[X] Del` file deletion with confirmation prompt (`[Y/Ent] Yes  [N/Esc] Cancel`) and footer hints in `binder_ui.cpp`, `outliner_ui.cpp`, and `pocketscribe_nav.cpp`, plus `s_lbl_prompt_val` live prompt updates (`US-048`, `BL-018`).
+  - Bumped `PROJECT_VER` to `0.12.0` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, host ASan/UBSan suites (`phase5_test` 123, `phase3_test` 81, `phase2_test`), LVGL 9.6 WASM, and ESP-IDF `xteink_x4_classic` on physical X4 hardware.
+
 ## `v0.11.0` — X4 Bezel Margins, Lexend Deca 14pt Typography & E-Ink Flicker Reduction (`RD-012`)
 - **Date:** 2026-12-17
 - **Commit:** `HEAD` *(RD-012: 12px X4 vertical bezel margins, remove secondary-pane right rail, partial-refresh prompt & inspector caching, anti-aliased Lexend Deca 14pt editor font)*

@@ -270,16 +270,12 @@ void OutlinerModel::load(const std::string &project_root,
         item.ws_path = to_ws_path(rel);
 
         auto it = index_.entries.find(rel);
+        item.title = strip_md_ext(basename_of(rel));
         if (it != index_.entries.end()) {
-            item.title = it->second.title.empty()
-                             ? strip_md_ext(basename_of(rel))
-                             : it->second.title;
             item.synopsis = it->second.synopsis;
             item.flag = it->second.status;
             item.words = it->second.words;
             item.target = it->second.target;
-        } else {
-            item.title = strip_md_ext(basename_of(rel));
         }
 
         WsNoteGoal g = ws_get_note_goal(ws_doc_, item.ws_path);
@@ -483,6 +479,24 @@ bool OutlinerModel::create_scene(const std::string &title)
     return true;
 }
 
+bool OutlinerModel::delete_selected()
+{
+    const OutlinerItem *sel = selected();
+    if (!sel || project_root_.empty()) return false;
+    std::string abs_path = project_root_ + "/" + sel->rel_path;
+    if (std::remove(abs_path.c_str()) != 0) return false;
+
+    index_.entries.erase(sel->rel_path);
+    index_save(project_root_, index_);
+
+    size_t prev_cursor = cursor_;
+    load(project_root_, project_name_, folder_rel_, "");
+    if (!items_.empty()) {
+        cursor_ = std::min(prev_cursor, items_.size() - 1);
+    }
+    return true;
+}
+
 std::string OutlinerModel::format_header(int cols) const
 {
     if (cols < 24) cols = 24;
@@ -551,9 +565,9 @@ std::vector<std::string> OutlinerModel::format_card(size_t idx, int cols) const
 std::string OutlinerModel::format_footer(int cols)
 {
     if (cols >= 46) {
-        return "[Ent] Open [Tab] Binder [U/D] Move [E] Tag [S] Flag [N] New";
+        return "[Ent] Open [Tab] Binder [U/D] Move [E] Tag [S] Flag [N] New [X] Del";
     }
-    return "[Ent] Open [Tab] Bind [U/D] Move [N] New";
+    return "[Ent] Open [Tab] Bind [U/D] Move [N] New [X] Del";
 }
 
 } /* namespace pocketscribe */

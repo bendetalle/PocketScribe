@@ -4,7 +4,56 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*(No active sprint stories — `RD-012` graduated to `DONE` in `v0.11.0`.)*
+*(No active sprint stories — `RD-013` graduated to `DONE` in `v0.12.0`.)*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-013`)
+
+### `US-044` — `PageUp` and `PageDown` Navigation Shortcuts
+- **Initiative:** `RD-013` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer navigating long Markdown drafts and project lists on a BLE keyboard, I want `PageUp` and `PageDown` shortcuts to scroll by a full page in the Prose Editor and navigation lists (Homescreen, Binder, Outliner), so that I can move through long documents quickly.
+- **Acceptance Criteria:**
+  - **Scenario 1: `PageUp`/`PageDown` in Prose Editor & Nav Lists**
+    - **Given** a multi-page document in `editor_ui.cpp` or multi-page list in `pocketscribe_nav.cpp`
+    - **When** the user presses `PageUp` or `PageDown`
+    - **Then** the cursor/viewport advances or rewinds by one page cleanly without touching `editor.cpp`.
+
+### `US-045` — Automatic Markdown Bullet Continuation on `Enter`
+- **Initiative:** `RD-013` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer outlining or drafting lists in Markdown, I want pressing `Enter` on a bulleted line (`- `, `* `, `+ `) to automatically insert the next bullet (and clear an empty bullet on `Enter`), so that list-making feels effortless.
+- **Acceptance Criteria:**
+  - **Scenario 1: Auto-Continue & Empty-Bullet Exit**
+    - **Given** the cursor is on a line starting with optional indentation + `- `, `* `, or `+ `
+    - **When** the user presses `Enter` on a non-empty bullet line, or presses `Enter` on an empty bullet line
+    - **Then** a non-empty bullet inserts `\n<indent><bullet> `, an empty bullet clears the bullet prefix, and `editor.cpp` remains untouched.
+
+### `US-046` — Display `.md` Filenames Instead of YAML `title` in Binder & Outliner
+- **Initiative:** `RD-013` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As an Obsidian user, I want Binder and Outliner rows to display each file's `.md` filename (without `.md`) rather than its YAML `title` frontmatter key, so that file names match my Obsidian vault 1:1.
+- **Acceptance Criteria:**
+  - **Scenario 1: Filename-First Display in Binder & Outliner**
+    - **Given** a `.md` scene with a YAML `title:` key that differs from its filename
+    - **When** `BinderModel` (`binder_ui.cpp`) and `OutlinerModel` (`outliner_ui.cpp`) load the project
+    - **Then** both views display the `.md` filename stem rather than the YAML `title`.
+
+### `US-047` — Cross-Folder & Cross-Project Note Pinning (`Alt+P`)
+- **Initiative:** `RD-013` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer referencing worldbuilding or research notes across folders and projects, I want the `Alt+P` quick picker to list `.md` notes across all folders and projects on the SD card, so that I can pin any note into the secondary pane.
+- **Acceptance Criteria:**
+  - **Scenario 1: Pin Any Vault `.md` File Across Projects**
+    - **Given** multiple projects on `/sdcard/` with nested `.md` files
+    - **When** the user opens `Alt+P` and selects a note from another folder or project
+    - **Then** `s_panes[1]` opens that note, persists the pinned path in `.pocketscribe/config.json`, and restores it across scene switches.
+
+### `US-048` — Onboard File Deletion in Binder & Outliner
+- **Initiative:** `RD-013` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a writer managing drafts directly on my X4, I want an onboard delete action (`X` / `Del`) in Binder and Outliner with a confirmation prompt, so that I can remove unwanted `.md` files cleanly without a computer.
+- **Acceptance Criteria:**
+  - **Scenario 1: Confirmed Deletion & Metadata Cleanup**
+    - **Given** a `.md` file selected in Binder or Outliner
+    - **When** the user triggers delete and confirms (`Y`/`Enter`)
+    - **Then** the file is removed from disk, `.pocketscribe/index.json` and `ws-structure.md` are updated atomically, and the UI refreshes cleanly.
 
 ---
 
@@ -517,14 +566,14 @@
 | **BL-008** | Secondary pane still displays right-hand button icons | Pocket Writing UX | Medium | Done | `RD-012` | `OKR-01.2` | Removed the `24 px` right-hand rail (`LV_SYMBOL_UP`/`DOWN`/`OK`/`LEFT`) from `paint_inspector_panel()` in `inspector_ui.cpp` (`US-041`, `v0.11.0`). |
 | **BL-009** | Editing tags & 2-pane mode trigger excessive E-Ink blinking | E-Ink Performance | High | Done | `RD-012` | `OKR-01.1` | Added `try_fast_prompt_update()` in `pocketscribe_nav.cpp` and state caching in `paint_inspector_panel()` (`inspector_ui.cpp`) to avoid full-screen E-Ink flashes (`US-042`, `v0.11.0`). |
 | **BL-010** | Switch editor font to Lexend Deca 14pt with text anti-aliasing | Typography / UX | Medium | Done | `RD-012` | `OKR-01.1` | Generated 4-bit anti-aliased LVGL Lexend Deca fonts (`ps_font_lexend_16/20/22`) and wired them into `body_font()` in `editor_ui.cpp` (`US-043`, `v0.11.0`). |
-| **BL-011** | Missing `PageUp` and `PageDown` keyboard shortcuts | Pocket Writing UX | Medium | Open | `RD-013` | `OKR-01.2` | `firmware/components/editor/` has zero `LV_KEY_PGUP`/`LV_KEY_PGDN` shortcut handling; writers cannot jump pages quickly on BLE keyboards. |
-| **BL-012** | Pressing `Enter` does not auto-continue Markdown bullets | Pocket Writing UX | Medium | Open | `RD-013` | `OKR-01.2` | Pressing `Enter` on a Markdown list item (`- `, `* `, `+ `) starts a plain line instead of auto-inserting the next bullet (and exiting on empty bullet). |
-| **BL-013** | Note pinning (`Alt+P`) cannot cross folders or projects | Pocket Writing UX | Medium | Open | `RD-013` | `OKR-01.2` | Secondary-pane pinning (`inspector_ui.cpp` / `last_pinned_file`) is scoped to the current project; user wants to pin notes across folders and projects. |
+| **BL-011** | Missing `PageUp` and `PageDown` keyboard shortcuts | Pocket Writing UX | Medium | Done | `RD-013` | `OKR-01.2` | Added `PageUp`/`PageDown` (and `Ctrl+Up`/`Ctrl+Down`) page jumping across Homescreen, Binder, Outliner (`pocketscribe_nav.cpp`), and `Alt+P` QuickPicker (`inspector_ui.cpp`) (`US-044`, `v0.12.0`). |
+| **BL-012** | Pressing `Enter` does not auto-continue Markdown bullets | Pocket Writing UX | Medium | Done | `RD-013` | `OKR-01.2` | Implemented `md_enter(bool shift)` in `md_editor.cpp` for automatic `- ` / `* ` / `+ ` bullet continuation and empty-bullet exit (`US-045`, `v0.12.0`). |
+| **BL-013** | Note pinning (`Alt+P`) cannot cross folders or projects | Pocket Writing UX | Medium | Done | `RD-013` | `OKR-01.2` | Extended `QuickPinPickerModel` and `resolve_pin_abs_path()` (`inspector_ui.cpp`) for cross-folder and cross-project note pinning (`@Project/path/file.md`) (`US-047`, `v0.12.0`). |
 | **BL-014** | Sleep Stats screen needs additional stats & `ws-history.md` support | Hardware / Telemetry | Medium | Open | `RD-014` | `OKR-03.1` | `sleep_stats.cpp` only shows basic project/scene counts and battery; user wants additional writing stats (e.g., `Word-Smith/ws-history.md` daily/session/streak with graceful fallback when `Word-Smith/` is absent). |
-| **BL-015** | Binder and Outliner display YAML `title` key instead of `.md` filename | Pocket Writing UX | Medium | Open | `RD-013` | `OKR-01.2` | `binder_ui.cpp:117-119` and `outliner_ui.cpp:274-276` prefer `it->second.title` (populated from YAML `title` in `ws_structure.cpp:391`) over the `.md` filename; both Binder and Outliner should display the `.md` filename instead. |
+| **BL-015** | Binder and Outliner display YAML `title` key instead of `.md` filename | Pocket Writing UX | Medium | Done | `RD-013` | `OKR-01.2` | Updated `binder_ui.cpp` and `outliner_ui.cpp` to display `.md` filename stems instead of YAML `title` (`US-046`, `v0.12.0`). |
 | **BL-016** | Writing new file/project/scene names flashes excessively | E-Ink Performance | High | Open | `RD-015` | `OKR-01.1` | Typing new file/folder/project names should match the Prose Editor's calm partial-refresh feel (`try_fast_prompt_update()` in `pocketscribe_nav.cpp` covers nav prompts; `editor_ui.cpp` text prompts and open/close transitions still need parity). |
 | **BL-017** | Excessive E-Ink flashing when navigating non-editor screens | E-Ink Performance | High | Open | `RD-015` | `OKR-01.1` | `pocketscribe_nav.cpp:762,1488,1503,1520` and `F1` Menu/Settings transitions call `display_request_full_refresh()`, causing full-screen black/white flashes on every screen switch; reduce to fast partial refreshes where safe. |
-| **BL-018** | No onboard way to delete files in Binder/Outliner | Pocket Writing UX | Medium | Open | `RD-013` | `OKR-01.2` | Binder supports create (`N`, `F`) and move (`M`), but has no onboard delete action with confirmation prompt and `.pocketscribe/index.json` / `ws-structure.md` cleanup. |
+| **BL-018** | No onboard way to delete files in Binder/Outliner | Pocket Writing UX | Medium | Done | `RD-013` | `OKR-01.2` | Added `[X] Del` onboard file deletion with confirmation prompt and `.pocketscribe/index.json` cleanup in `binder_ui.cpp`, `outliner_ui.cpp`, and `pocketscribe_nav.cpp` (`US-048`, `v0.12.0`). |
 | **BL-019** | Reorganize `F1` Menu & Settings into minimal top-level + clean sublevels | Pocket Writing UX | Medium | Open | `RD-015` | `OKR-01.2` | Main `F1` menu should be minimal with sublevels: `Device` (device info, Connectivity, System), `Sync` (folders to sync + instructions), `Storage`, `Help`, `Sleep`; compare against XType's menu hierarchy. |
 | **BL-020** | Remove "Sync via Browser" and Wi-Fi Web File Server | UX / Cleanliness | Medium | Open | `RD-015` | `OKR-01.2` | User does not need "Sync via Browser" or the Wi-Fi Web File Server (`wifi_file_server.*`); removing them simplifies menus and frees flash/RAM. |
 | **BL-021** | Display keyboard shortcut beside each `F1` Menu / Setting item | Pocket Writing UX | Low | Open | `RD-015` | `OKR-01.2` | Show the associated shortcut alongside each menu/setting label (e.g., `Sync (Ctrl+G)`). |
