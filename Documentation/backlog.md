@@ -4,7 +4,33 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*(No active sprint stories — `RD-009` graduated to `DONE`.)*
+*(No active sprint stories — `RD-011` graduated to `DONE` in `v0.10.0`.)*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-011`)
+
+### `US-038` — Automatic Sibling `Word-Smith/` Companion Git Sync
+- **Initiative:** `RD-011` | **Target KR:** `OKR-02.1` | **Status:** `Done`
+- **Narrative:** As an Obsidian + Word-Smith user with multiple projects on my Xteink X4, I want running **Menu > Sync > Synchronize** in any project to automatically sync `/sdcard/Word-Smith/` (when `/sdcard/Word-Smith/git.cfg` exists) and refresh my active project's outline and stats, so that `ws-structure.md`, `ws-history.md`, and `ws-settings.md` stay in sync with zero extra effort and without polluting my writing folders.
+- **Acceptance Criteria:**
+  - **Scenario 1: Companion Sync Runs When `Word-Smith/git.cfg` Exists**
+    - **Given** an active project (`Bricked Up` or `My Drafts`) finishes syncing with `GIT_SYNC_SUCCESS` and `<sd_root>/Word-Smith/git.cfg` is configured
+    - **When** `git_sync_cb()` completes the project's document reload and modal refresh
+    - **Then** PocketScribe automatically starts a follow-up `git_sync` pass on `<sd_root>/Word-Smith`, refreshes the active project's `pocketscribe_modal_on_project_synced()` and Linked Inspector when `Word-Smith` finishes, and displays a clear combined status summary.
+  - **Scenario 2: Zero Lock-In When `Word-Smith/git.cfg` Is Absent**
+    - **Given** a user without `/sdcard/Word-Smith/git.cfg`
+    - **When** any project finishes syncing
+    - **Then** no companion sync runs and the project sync completes normally with pure `.md` files.
+
+### `US-039` — Zero `editor.cpp` Changes & Host/WASM Verification Gate
+- **Initiative:** `RD-011` | **Target KR:** `OKR-02.1` | **Status:** `Done`
+- **Narrative:** As a maintainer, I want `RD-011` verified with zero changes to `editor.cpp`, host ASan/UBSan test suites passing, and a clean LVGL 9.6 WASM build, so that typing latency and firmware stability remain uncompromised.
+- **Acceptance Criteria:**
+  - **Scenario 1: Full Verification Gate**
+    - **Given** the completed `RD-011` implementation
+    - **When** host ASan/UBSan test suites (`git_sync`, `phase5_test`) and `web_client` WASM build run
+    - **Then** `editor.cpp` has `0` changes, `git_sync` host tests (`all checks passed`), `phase5_test` (`123 checks`), and `web_client` WASM (`5138b1778719`) pass cleanly.
 
 ---
 

@@ -10320,10 +10320,10 @@ static void refresh_fwu_picker_items(void)
     lv_obj_clean(s_menu_list);
     const char *own = esp_app_get_description()->version;
     if (strcmp(s_fwu_img.version, own) == 0)
-        snprintf(hdr, sizeof(hdr), "Draftling %s (%s) is installed already. Install it again?",
+        snprintf(hdr, sizeof(hdr), "PocketScribe %s (%s) is installed already. Install it again?",
                  s_fwu_img.version, s_fwu_img.pack);
     else
-        snprintf(hdr, sizeof(hdr), "Install Draftling %s (%s)? Now: %s",
+        snprintf(hdr, sizeof(hdr), "Install PocketScribe %s (%s)? Now: %s",
                  s_fwu_img.version, s_fwu_img.pack, own);
     lv_label_set_text(s_lbl_menu_hdr, hdr);
     lv_list_add_btn(s_menu_list, NULL, "Cancel");
@@ -10383,7 +10383,7 @@ static void fwu_progress_cb(int percent, void *ctx)
     if (!draftling_lvgl_port_lock(200)) return;
     char text[200];
     snprintf(text, sizeof(text),
-             "%s Draftling %s: %d%%\n%s",
+             "%s PocketScribe %s: %d%%\n%s",
              s_fwu_net ? "Downloading and installing" : "Installing",
              s_fwu_img.version, percent,
              s_fwu_net ? "Do not switch the device off."
@@ -10403,7 +10403,7 @@ static void fwu_task(void *arg)
     char text[200];
     if (err == ESP_OK) {
         snprintf(text, sizeof(text),
-                 "Draftling %s is installed.\nThe device restarts now.",
+                 "PocketScribe %s is installed.\nThe device restarts now.",
                  s_fwu_img.version);
     } else {
         snprintf(text, sizeof(text),
@@ -10444,7 +10444,7 @@ static void fwu_start(void)
     }
     standby_set_inhibit(true);
     char text[200];
-    snprintf(text, sizeof(text), "%s Draftling %s...\n%s",
+    snprintf(text, sizeof(text), "%s PocketScribe %s...\n%s",
              s_fwu_net ? "Downloading and installing" : "Installing",
              s_fwu_img.version,
              s_fwu_net ? "Do not switch the device off."
@@ -10640,14 +10640,14 @@ extern "C" void editor_ui_firmware_update_notice(bool rolled_back, const char *v
     const char *own = esp_app_get_description()->version;
     if (rolled_back)
         snprintf(s_fwu_notice, sizeof(s_fwu_notice),
-                 "Draftling %s did not start, so the previous firmware "
+                 "PocketScribe %s did not start, so the previous firmware "
                  "(%s) was restored.", ver ? ver : "?", own);
     else if (ver && ver[0] && strcmp(ver, own) != 0)
         snprintf(s_fwu_notice, sizeof(s_fwu_notice),
-                 "Draftling was updated from %s to %s.", ver, own);
+                 "PocketScribe was updated from %s to %s.", ver, own);
     else
         snprintf(s_fwu_notice, sizeof(s_fwu_notice),
-                 "Draftling %s was installed.", own);
+                 "PocketScribe %s was installed.", own);
 }
 #endif
 
@@ -10695,6 +10695,36 @@ static bool project_unsaved_docs(const char *p, bool save, int *n)
  * connection it started is up ("" = none pending). Resolved by
  * sync_wifi_done() from wifi_state_cb() / wifi_connect_task(). */
 static project_name_t s_sync_after_wifi = "";
+static bool s_companion_ws_sync = false;
+static char s_companion_parent_dir[64] = "";
+
+static void companion_ws_sync_dir(char *out, size_t n)
+{
+    const char *mnt = sd_card_get_mount_point();
+    if (!mnt || !mnt[0]) {
+        out[0] = '\0';
+        return;
+    }
+    snprintf(out, n, "%s/Word-Smith", mnt);
+}
+
+static void sync_wifi_settle_async(void *);
+
+static void companion_ws_sync_async(void *arg)
+{
+    (void)arg;
+    char ws_dir[64];
+    companion_ws_sync_dir(ws_dir, sizeof(ws_dir));
+    if (!ws_dir[0] || !git_sync_is_configured(ws_dir) ||
+        git_sync_start(ws_dir, GIT_SYNC_BOTH) != ESP_OK) {
+        s_companion_ws_sync = false;
+        s_companion_parent_dir[0] = '\0';
+        set_status_with_timeout("Git: project synced; Word-Smith sync failed", 10000);
+        if (s_sync_wifi_owned) sync_wifi_settle_async(NULL);
+        return;
+    }
+    set_status_with_timeout("Git: syncing Word-Smith...", 0);
+}
 
 /* Sync project p (see start_project_sync()); with connect_wifi, a
  * missing WiFi connection is brought up first (from wifi.cfg / NVS, as
@@ -10742,6 +10772,8 @@ static void sync_project(const char *p, bool connect_wifi)
         }
         return;
     }
+    s_companion_ws_sync = false;
+    s_companion_parent_dir[0] = '\0';
     if (git_sync_start(dir, GIT_SYNC_BOTH) == ESP_OK) {
         snprintf(sbuf, sizeof(sbuf), "Git: syncing %.32s...", p);
         editor_ui_set_status(sbuf);
@@ -17985,6 +18017,21 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
     }
     case GIT_SYNC_SUCCESS:
     {
+        if (s_companion_ws_sync) {
+            s_companion_ws_sync = false;
+            if (s_companion_parent_dir[0]) {
+                pocketscribe_modal_on_project_synced(s_companion_parent_dir);
+                s_companion_parent_dir[0] = '\0';
+            }
+            if (s_pane_count > 1 && pocketscribe_inspector_is_linked_active()) {
+                ps_sync_inspector_for_pane0();
+            }
+            char buf[128];
+            snprintf(buf, sizeof(buf), "Git: synced (Word-Smith: %s)",
+                     message ? message : "ok");
+            set_status_with_timeout(buf, 10000);
+            break;
+        }
         char buf[128];
         snprintf(buf, sizeof(buf), "Git: %s",
                  message ? message : "sync complete");
@@ -18030,6 +18077,21 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
         if (lv_scr_act() == s_scr_browser) {
             refresh_file_list();
         }
+        /* Optional Word-Smith companion sync (RD-011): if <sd>/Word-Smith/git.cfg
+         * is configured, sync Word-Smith/ right after the active project so
+         * ws-structure.md, ws-history.md, and ws-settings.md stay in sync
+         * without polluting writing folders or locking in non-Word-Smith users. */
+        char ws_dir[64];
+        companion_ws_sync_dir(ws_dir, sizeof(ws_dir));
+        if (ws_dir[0] && rc.dl && strcmp(rc.dir, ws_dir) != 0 &&
+            git_sync_is_configured(ws_dir)) {
+            s_companion_ws_sync = true;
+            snprintf(s_companion_parent_dir, sizeof(s_companion_parent_dir),
+                     "%s", rc.dir);
+            set_status_with_timeout("Git: project synced; syncing Word-Smith...", 0);
+            lv_async_call(companion_ws_sync_async, NULL);
+            break;
+        }
         /* Show the final summary for 10 s -- long enough for the user
          * to read it without lingering forever. Set last so the reload
          * path above (which may call editor_ui_set_status on error)
@@ -18040,8 +18102,15 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
     case GIT_SYNC_ERROR:
     {
         char buf[128];
-        snprintf(buf, sizeof(buf), "Git: %s",
-                 message ? message : "error");
+        if (s_companion_ws_sync) {
+            s_companion_ws_sync = false;
+            s_companion_parent_dir[0] = '\0';
+            snprintf(buf, sizeof(buf), "Git: project synced; Word-Smith error: %s",
+                     message ? message : "error");
+        } else {
+            snprintf(buf, sizeof(buf), "Git: %s",
+                     message ? message : "error");
+        }
         set_status_with_timeout(buf, 10000);
         break;
     }
@@ -18050,8 +18119,9 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
     }
 
     /* A WiFi connection Ctrl+G brought up for this sync goes down
-     * again, from the LVGL task once the sync task is done. */
-    if (final && s_sync_wifi_owned)
+     * again, from the LVGL task once the sync task (and any companion
+     * Word-Smith sync) is done. */
+    if (final && !s_companion_ws_sync && s_sync_wifi_owned)
         lv_async_call(sync_wifi_settle_async, NULL);
 
     draftling_lvgl_port_unlock();

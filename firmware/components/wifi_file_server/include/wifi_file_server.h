@@ -17,7 +17,7 @@
 extern "C" {
 #endif
 
-#define WIFI_FILE_SERVER_AP_SSID "Draftling"
+#define WIFI_FILE_SERVER_AP_SSID "PocketScribe"
 
 typedef enum {
     WIFI_FILE_SERVER_STOPPED,

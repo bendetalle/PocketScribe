@@ -459,6 +459,24 @@
   ],
   "roadmap": [
     {
+      "id": "RD-011",
+      "title": "Optional Sibling Word-Smith/ Companion Git Sync",
+      "horizon": "done",
+      "status": "done",
+      "parentObjective": "OKR-02",
+      "targetKR": "OKR-02.1",
+      "domain": "Obsidian Sync & Data",
+      "priority": "High",
+      "problem": "PocketScribe hides Word-Smith/ from the Project Homescreen and git_sync only syncs the active project folder, leaving /sdcard/Word-Smith/ out of sync when projects use path= subfolders.",
+      "outcome": "Running Synchronize in any project automatically syncs /sdcard/Word-Smith/ as a follow-up pass when /sdcard/Word-Smith/git.cfg exists, while non-Word-Smith setups remain 100% standalone.",
+      "hypothesis": "Chaining a conditional Word-Smith/ sync pass after GIT_SYNC_SUCCESS in editor_ui.cpp gives one-button Word-Smith continuity with zero editor.cpp changes.",
+      "userStories": [
+        "US-038",
+        "US-039"
+      ],
+      "release": "v0.10.0"
+    },
+    {
       "backlogIds": [
         "BL-001",
         "BL-002",
@@ -615,7 +633,7 @@
       "outcome": "PocketScribe runs on physical Xteink X4 v2 hardware alongside CrossPoint/CrossInk with verified <= 100 ms keystroke-to-glass E-Ink latency, crisp dark ink contrast (including UC8279 units), reliable bidirectional dual-boot slot switching, working CW2017 battery/SDMMC/7-button/BLE hardware, and crisp physical Sleep Stats rendering.",
       "parentO": "OKR-01",
       "priority": "Critical",
-      "problem": "Phase 4 verified the X4 v2 pin map, CrossPoint-aligned 6.25 MB dual-boot partition table, and Sleep Stats Screen on host/WASM, and Phase 5 delivered the X4-native 1-bit UI, but none had been tested on physical X4 v2 silicon. Initial physical flash (2026-12-13) confirmed ESP32-S3 rev v0.2, 8 MB PSRAM, 16 MB flash, CW2017, SDMMC, 7 RTC buttons, BLE, and bidirectional CrossPoint dual-boot, but probed the panel as UC8279 (LUT_VER=0x68), where display_xteink_epd.cpp:1106 falls back to full-buffer 60 KB SPI transfers at 5 MHz, full-screen 0x90 partial windows, and no 600 ms idle Settle pass—making typing feel less snappy and lines/text less dark than XType.",
+      "problem": "Phase 4 verified the X4 v2 pin map, CrossPoint-aligned 6.25 MB dual-boot partition table, and Sleep Stats Screen on host/WASM, and Phase 5 delivered the X4-native 1-bit UI, but none had been tested on physical X4 v2 silicon. Initial physical flash (2026-12-13) confirmed ESP32-S3 rev v0.2, 8 MB PSRAM, 16 MB flash, CW2017, SDMMC, 7 RTC buttons, BLE, and bidirectional CrossPoint dual-boot, but probed the panel as UC8279 (LUT_VER=0x68), where display_xteink_epd.cpp:1106 falls back to full-buffer 60 KB SPI transfers at 5 MHz, full-screen 0x90 partial windows, and no 600 ms idle Settle pass\u2014making typing feel less snappy and lines/text less dark than XType.",
       "scopes": [],
       "storyIds": [
         "US-027",
@@ -717,7 +735,7 @@
       "parentO": "OKR-01",
       "priority": "High",
       "problem": "Physical Xteink X4 v2 hardware testing (800x480 at ~220 DPI on 4.26\" E-Ink) revealed that PocketScribe's UI lacks visual appeal and readability compared to XType: (1) text is too small and thin (pocketscribe_nav.cpp defaults to CONFIG_LV_FONT_DEFAULT_MONTSERRAT_14=y, ~1.6 mm tall, with faint strokes under fast E-Ink refresh); (2) 46 px cards and 22 px Binder rows are cramped; (3) aside from LV_SYMBOL_DOWN/RIGHT, there are no 1-bit icons (folder, doc, sync, battery, keyboard) or inviting visual hierarchy.",
-      "release": "v0.8.0–v0.8.4",
+      "release": "v0.8.0\u2013v0.8.4",
       "scopes": [],
       "storyIds": [
         "US-031",
@@ -731,6 +749,20 @@
     }
   ],
   "stories": [
+    {
+      "id": "US-038",
+      "title": "Automatic Sibling Word-Smith/ Companion Git Sync",
+      "initiative": "RD-011",
+      "targetKR": "OKR-02.1",
+      "status": "Done"
+    },
+    {
+      "id": "US-039",
+      "title": "Zero editor.cpp Changes & Host/WASM Verification Gate",
+      "initiative": "RD-011",
+      "targetKR": "OKR-02.1",
+      "status": "Done"
+    },
     {
       "criteria": [
         {
