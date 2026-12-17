@@ -449,9 +449,9 @@ std::string BinderModel::format_row(size_t idx, int cols) const
 std::string BinderModel::format_footer(int cols)
 {
     if (cols >= 46) {
-        return "[Ent] Open  [N] File  [F] Dir  [M] Move  [Tab] Outliner  [X] Del";
+        return "Open: [Ent]  File: [N]  Dir: [F]  Move: [M]  Outliner: [Tab]  Del: [X]";
     }
-    return "[Ent] Open [N/F] New [M] Move [X] Del";
+    return "Open: [Ent] New: [N/F] Move: [M] Del: [X]";
 }
 
 static bool valid_single_segment_name(const std::string &name)

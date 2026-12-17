@@ -591,7 +591,7 @@ NavScreenBuffer NavController::render(int width_px, int height_px) const
     if (mode_ == NavMode::Homescreen) {
         buf.header = HomeScreenModel::format_header(home_.rows().size(), buf.cols);
         if (creating_project_) {
-            buf.footer = "[Enter] Create Project  [Esc] Cancel";
+            buf.footer = "Create Project: [Enter]  Cancel: [Esc]";
             buf.body.push_back("New Project Name:");
             buf.body.push_back("> " + name_draft_ + "_");
             return buf;
@@ -613,11 +613,11 @@ NavScreenBuffer NavController::render(int width_px, int height_px) const
     if (mode_ == NavMode::Binder) {
         buf.header = binder_.format_header(buf.cols);
         if (confirming_delete_) {
-            buf.footer = "Delete \"" + delete_target_label_ + "\"? [Y/Ent] Yes  [N/Esc] Cancel";
+            buf.footer = "Delete \"" + delete_target_label_ + "\"? Yes: [Y/Ent]  Cancel: [N/Esc]";
             return buf;
         }
         if (moving_binder_file_) {
-            buf.footer = "[Up/Dn] Folder  [Enter] Move Here  [Esc] Cancel";
+            buf.footer = "Folder: [Up/Dn]  Move Here: [Enter]  Cancel: [Esc]";
             for (size_t i = 0; i < move_targets_.size(); i++) {
                 std::string lbl = move_targets_[i].empty()
                                       ? "(Project Root)"
@@ -628,8 +628,8 @@ NavScreenBuffer NavController::render(int width_px, int height_px) const
         }
         if (creating_binder_file_ || creating_binder_folder_) {
             buf.footer = creating_binder_folder_
-                             ? "[Enter] Create Folder  [Esc] Cancel"
-                             : "[Enter] Create File  [Esc] Cancel";
+                             ? "Create Folder: [Enter]  Cancel: [Esc]"
+                             : "Create File: [Enter]  Cancel: [Esc]";
             buf.body.push_back(creating_binder_folder_ ? "New Folder Name:" : "New File Title:");
             buf.body.push_back("> " + name_draft_ + "_");
             return buf;
@@ -653,17 +653,17 @@ NavScreenBuffer NavController::render(int width_px, int height_px) const
     if (mode_ == NavMode::Outliner) {
         buf.header = outliner_.format_header(buf.cols);
         if (confirming_delete_) {
-            buf.footer = "Delete \"" + delete_target_label_ + "\"? [Y/Ent] Yes  [N/Esc] Cancel";
+            buf.footer = "Delete \"" + delete_target_label_ + "\"? Yes: [Y/Ent]  Cancel: [N/Esc]";
             return buf;
         }
         if (editing_synopsis_) {
-            buf.footer = "[Enter] Save Synopsis  [Esc] Cancel";
+            buf.footer = "Save Synopsis: [Enter]  Cancel: [Esc]";
             buf.body.push_back("Edit Synopsis:");
             buf.body.push_back("> " + synopsis_draft_ + "_");
             return buf;
         }
         if (creating_scene_) {
-            buf.footer = "[Enter] Create Beat  [Esc] Cancel";
+            buf.footer = "Create Beat: [Enter]  Cancel: [Esc]";
             buf.body.push_back("New Beat Title:");
             buf.body.push_back("> " + name_draft_ + "_");
             return buf;

@@ -614,11 +614,11 @@ InspectorScreenBuffer FrontmatterInspectorModel::render(int width_px, int height
     }
 
     if (editing_) {
-        buf.footer = clamp_text("Enter:Save  Esc:Cancel", cols);
+        buf.footer = clamp_text("Save: [Enter]  Cancel: [Esc]", cols);
     } else if (focused) {
-        buf.footer = clamp_text("Enter:Edit  S:Flag  Ctrl+K:Pin  Ctrl+Tab:Prose", cols);
+        buf.footer = clamp_text("Edit: [Enter]  Flag: [S]  Pin: [Ctrl+K]  Prose: [Ctrl+Tab]", cols);
     } else {
-        buf.footer = clamp_text("Ctrl+Tab:Focus  Ctrl+K:Pin Note  Ctrl+1:Close", cols);
+        buf.footer = clamp_text("Focus: [Ctrl+Tab]  Pin Note: [Ctrl+K]  Close: [Ctrl+1]", cols);
     }
     return buf;
 }
@@ -877,7 +877,7 @@ InspectorScreenBuffer QuickPinPickerModel::render(int width_px, int height_px) c
         }
     }
 
-    buf.footer = clamp_text("Type:Filter  Up/Dn:Move  Enter:Pin  Esc:Cancel", cols);
+    buf.footer = clamp_text("Filter: [Type]  Move: [Up/Dn]  Pin: [Enter]  Cancel: [Esc]", cols);
     return buf;
 }
 

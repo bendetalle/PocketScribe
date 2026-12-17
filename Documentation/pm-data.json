@@ -333,6 +333,48 @@
   ],
   "releases": [
     {
+      "backlogIds": [],
+      "commit": "HEAD",
+      "date": "2026-12-17",
+      "initiativeId": "RD-016",
+      "notes": "All-project Git sync on Ctrl+G and Synchronize all; per-project Sync toggle and latest commit SHA/date moved into Menu -> Sync -> <Project>; assigned Ctrl+M as Menu shortcut across all screens; reversed all bottom help/status bars to Action: [Key]; removed Homescreen Sync: [Space/S] footer and help row. Verified zero editor.cpp changes, host ASan/UBSan suites, LVGL 9.6 WASM, and ESP-IDF xteink_x4_classic build & flash.",
+      "storyIds": [],
+      "title": "Ctrl+M Menu Shortcut, Action: [Key] Help Bars & Ctrl+M -> Sync Sublevel",
+      "version": "v0.15.1"
+    },
+    {
+      "backlogIds": [
+        "BL-022"
+      ],
+      "commit": "HEAD",
+      "date": "2026-12-17",
+      "initiativeId": "RD-016",
+      "notes": "Wrap-around Up/Down navigation across all menus/lists, PocketScribe header cleanup, scaled-up Homescreen/Binder/Outliner/Menu/Settings visuals, and 6 distinct Lexend Deca editor font sizes (14/16/20/22/26/30 px).",
+      "storyIds": [
+        "US-057",
+        "US-058",
+        "US-059"
+      ],
+      "title": "Wrap-Around Navigation, UI Visual Scale-Up & 6-Step Lexend Deca Editor Sizes",
+      "version": "v0.15.0"
+    },
+    {
+      "backlogIds": [
+        "BL-014"
+      ],
+      "commit": "HEAD",
+      "date": "2026-12-17",
+      "initiativeId": "RD-014",
+      "notes": "Word-Smith/ws-history.md parser & atomic updater, .pocketscribe/sleep_state.json session delta with Git-sync baseline reset, Today/Session/Streak Sleep Stats, and file/files wording.",
+      "storyIds": [
+        "US-054",
+        "US-055",
+        "US-056"
+      ],
+      "title": "Extended Sleep Stats & Word-Smith/ws-history.md Session Telemetry",
+      "version": "v0.14.0"
+    },
+    {
       "backlogIds": [
         "BL-016",
         "BL-017",

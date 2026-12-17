@@ -1590,7 +1590,7 @@ static const char *sd_handed_off_msg(void)
 {
 #if defined(CONFIG_DRAFTLING_HAS_USB_MSC)
     if (usb_msc_get_mode() != USB_MSC_MODE_OFF)
-        return "SD card via USB active -- disable it in F1 menu first";
+        return "SD card via USB active -- disable it in Ctrl+M menu first";
 #endif
 #if defined(CONFIG_DRAFTLING_HAS_KERMIT)
     if (kermit_server_is_running())
@@ -5781,7 +5781,7 @@ static void browser_status_hint(char *buf, size_t buf_size)
 #if defined(CONFIG_DRAFTLING_HAS_USB_MSC)
     usb_msc_mode_t mode = usb_msc_get_mode();
     if (mode != USB_MSC_MODE_OFF) {
-        snprintf(buf, buf_size, "SD card via USB (%s) -- F1 to disable",
+        snprintf(buf, buf_size, "SD card via USB (%s) -- Ctrl+M to disable",
                  mode == USB_MSC_MODE_READ_WRITE ? "read-write" : "read-only");
         return;
     }
@@ -5794,18 +5794,18 @@ static void browser_status_hint(char *buf, size_t buf_size)
 #endif
     if (browser_at_root()) {
         static const char *const hints[] = {
-            "F1:Menu  N:New project  F2:Rename  Del:Delete  Alt+I:Info",
-            "F1:Menu  N:New project  F2:Rename",
-            "F1:Menu  N:New project",
-            "F1:Menu",
+            "Menu: [Ctrl+M]  New project: [N]  Rename: [F2]  Delete: [Del]  Info: [Alt+I]",
+            "Menu: [Ctrl+M]  New project: [N]  Rename: [F2]",
+            "Menu: [Ctrl+M]  New project: [N]",
+            "Menu: [Ctrl+M]",
         };
         fit_status_text(buf, buf_size, "Projects  ", hints, 4);
     } else {
         static const char *const hints[] = {
-            "F1:Menu  N:New  F2:Rename  Alt+M:Move  Alt+C:Copy  Esc:Projects",
-            "F1:Menu  N:New  F2:Rename  Esc:Projects",
-            "F1:Menu  N:New  Esc:Projects",
-            "F1:Menu",
+            "Menu: [Ctrl+M]  New: [N]  Rename: [F2]  Move: [Alt+M]  Copy: [Alt+C]  Projects: [Esc]",
+            "Menu: [Ctrl+M]  New: [N]  Rename: [F2]  Projects: [Esc]",
+            "Menu: [Ctrl+M]  New: [N]  Projects: [Esc]",
+            "Menu: [Ctrl+M]",
         };
         char prefix[PROJECT_NAME_MAX + 4];
         snprintf(prefix, sizeof(prefix), "%s  ", s_cur_project);
@@ -6379,9 +6379,9 @@ static void editor_default_status(char *buf, size_t n)
     if (editor_is_read_only()) {
         /* The chapter's name, then the reader's keys. */
         static const char *const book_hints[] = {
-            "PgDn/PgUp:Page N/P:Chapter C:Contents Esc:Close",
-            "N/P:Chapter C:Contents Esc:Close",
-            "C:Contents Esc:Close",
+            "Page: [PgDn/PgUp]  Chapter: [N/P]  Contents: [C]  Close: [Esc]",
+            "Chapter: [N/P]  Contents: [C]  Close: [Esc]",
+            "Contents: [C]  Close: [Esc]",
             "",
         };
         int ch = editor_book_chapter();
@@ -6393,10 +6393,10 @@ static void editor_default_status(char *buf, size_t n)
         return;
     }
     static const char *const hints[] = {
-        "F1:Menu Ctrl+S:Save Ctrl+L:Layout Ctrl+G:Git Esc:Files",
-        "F1:Menu Ctrl+S:Save Ctrl+G:Git Esc:Files",
-        "F1:Menu Esc:Files",
-        "F1:Menu",
+        "Menu: [Ctrl+M]  Save: [Ctrl+S]  Layout: [Ctrl+L]  Git: [Ctrl+G]  Files: [Esc]",
+        "Menu: [Ctrl+M]  Save: [Ctrl+S]  Git: [Ctrl+G]  Files: [Esc]",
+        "Menu: [Ctrl+M]  Files: [Esc]",
+        "Menu: [Ctrl+M]",
     };
     project_name_t p = "";
     if (!doc_project(s_panes[s_focus].doc, p, sizeof(p)) && s_last_project[0])
@@ -6406,7 +6406,7 @@ static void editor_default_status(char *buf, size_t n)
     fit_status_text(buf, n, prefix, hints, 4);
     int avail = status_avail_width() / char_width_for_font(FONT_11);
     if (utf8_cells_in_bytes(buf, strlen(buf)) > avail) {
-        snprintf(buf, n, "F1:Menu");
+        snprintf(buf, n, "Menu: [Ctrl+M]");
     }
 }
 
@@ -10866,7 +10866,7 @@ static void sync_project(const char *p, bool connect_wifi)
     }
     if (!wifi_manager_network_up()) {
         if (!connect_wifi) {
-            editor_ui_set_status("Git: connect WiFi first (F1)");
+            editor_ui_set_status("Git: connect WiFi first (Ctrl+M)");
             return;
         }
         snprintf(s_sync_after_wifi, sizeof(s_sync_after_wifi), "%s", p);
@@ -11482,6 +11482,12 @@ static void handle_menu_key(const kb_event_t *ev)
         close_menu();
         break;
     default:
+        /* Ctrl+M toggles the menu closed as well. */
+        if ((ev->modifier & (KB_MOD_LCTRL | KB_MOD_RCTRL)) &&
+            kb_layout_shortcut_char(ev->keycode) == 'm') {
+            close_menu();
+            break;
+        }
         /* Letter accelerators of the current level (drawn bold). K
          * only moves the highlight to the keyboard row, where Enter
          * cycles the layout; the others activate their row. */
@@ -11581,7 +11587,6 @@ static void build_help_text(std::string &out, help_origin_t origin, int cols)
     help_row(out, cols, kc, "New project / scene / file", "N");
     help_row(out, cols, kc, "New folder (Binder)", "F");
     help_row(out, cols, kc, "Move file (Binder)", "M");
-    help_row(out, cols, kc, "Toggle sync (Homescreen)", "Space / S");
     help_row(out, cols, kc, "Cycle flag (Outliner)", "S");
     help_row(out, cols, kc, "Edit synopsis (Outliner)", "E");
     help_row(out, cols, kc, "Move scene up (Outliner)", "U");
@@ -11983,7 +11988,7 @@ static void show_version_info(help_origin_t origin)
     lv_obj_align(vlbl, LV_ALIGN_TOP_MID, 0, rule_y + 20);
 
     lv_obj_t *hint = lv_label_create(s_scr_version);
-    lv_label_set_text(hint, "[Esc / Enter] Back");
+    lv_label_set_text(hint, "Back: [Esc / Enter]");
     lv_obj_set_style_text_font(hint, PS_UI_META_FONT, 0);
     lv_obj_set_style_text_color(hint, lv_color_black(), 0);
     lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -16);
@@ -14318,7 +14323,7 @@ static void exit_prompt_activate(void)
     default:
         close_exit_prompt();
         editor_ui_set_status(
-            "F1:Menu Ctrl+S:Save Ctrl+L:Layout Ctrl+G:Git Esc:Files");
+            "Menu: [Ctrl+M]  Save: [Ctrl+S]  Layout: [Ctrl+L]  Git: [Ctrl+G]  Files: [Esc]");
         return;
     }
 }
@@ -14403,8 +14408,8 @@ static void refresh_search_prompt(void)
                       s_search_replace_mode ? "Find / Replace:" : "Find:");
     lv_label_set_text(s_search_help_lbl,
                       s_search_replace_mode
-                          ? "Enter:Next Ctrl+Enter:Replace Tab:Field Esc:Close"
-                          : "Enter:Next  Esc:Close");
+                          ? "Next: [Enter]  Replace: [Ctrl+Enter]  Field: [Tab]  Close: [Esc]"
+                          : "Next: [Enter]  Close: [Esc]");
 }
 
 static void show_search_prompt(bool replace_mode)
@@ -14433,7 +14438,7 @@ static void close_search_prompt(void)
     s_search_match_start = -1;
     s_search_match_end = -1;
     editor_ui_set_status(
-        "F1:Menu Ctrl+S:Save Ctrl+L:Layout Ctrl+G:Git Esc:Files");
+        "Menu: [Ctrl+M]  Save: [Ctrl+S]  Layout: [Ctrl+L]  Git: [Ctrl+G]  Files: [Esc]");
 }
 
 /* Find the next occurrence of s_search_buf starting just after the
@@ -17121,7 +17126,8 @@ static void handle_inpane_browser_key(const kb_event_t *ev)
      * it, as in the full-screen browser (handle_browser_key()), so the
      * pane can open a file of another project. Ctrl+Tab leaves the
      * selector for the other pane. */
-    if (ev->keycode == KB_KEY_F1) {
+    if (ev->keycode == KB_KEY_F1 ||
+        (ctrl && kb_layout_shortcut_char(ev->keycode) == 'm')) {
         close_inpane_browser();
         show_menu();
         return;
@@ -17914,13 +17920,13 @@ static void wifi_connect_fail_apply(void *arg)
     editor_ui_set_status(not_found ? "WiFi: no credentials found"
                                    : "WiFi: busy, try again");
     dbx_wifi_done(false, not_found
-        ? "No WiFi network is configured. Use F1 -> "
+        ? "No WiFi network is configured. Use Ctrl+M -> "
           "Connectivity -> WiFi -> \"Choose network...\" first."
         : "WiFi is busy, try again.");
     sync_wifi_done(false);
 #if defined(CONFIG_DRAFTLING_HAS_FW_UPDATE)
     fwu_wifi_done(false, not_found
-        ? "No WiFi network is configured. Use F1 -> "
+        ? "No WiFi network is configured. Use Ctrl+M -> "
           "Connectivity -> WiFi -> \"Choose network...\" first."
         : "WiFi is busy, try again.");
 #endif
@@ -18659,7 +18665,7 @@ static void build_screens(void)
     lv_obj_set_width(s_lbl_status, status_avail_width());
     lv_obj_set_style_text_font(s_lbl_status, FONT_11, 0);
     lv_obj_set_style_text_color(s_lbl_status, theme_fg(), 0);
-    lv_label_set_text(s_lbl_status, "F1:Menu Esc:Files");
+    lv_label_set_text(s_lbl_status, "Menu: [Ctrl+M]  Files: [Esc]");
     update_status_visibility();
 
 #if defined(CONFIG_DRAFTLING_HAS_BATTERY)
@@ -18763,7 +18769,7 @@ static void build_screens(void)
     lv_obj_set_width(s_lbl_br_status, CONTENT_W - 4 - STA_IN_L - STA_IN_R);
     lv_obj_set_style_text_font(s_lbl_br_status, FONT_11, 0);
     lv_obj_set_style_text_color(s_lbl_br_status, theme_fg(), 0);
-    lv_label_set_text(s_lbl_br_status, "F1:Menu  N:New  F2:Rename");
+    lv_label_set_text(s_lbl_br_status, "Menu: [Ctrl+M]  New: [N]  Rename: [F2]");
 
 #if defined(CONFIG_DRAFTLING_HAS_BATTERY)
     /* Device battery label (right-aligned in browser status bar) */
@@ -19027,7 +19033,7 @@ static void build_screens(void)
     lv_label_set_text(s_lbl_menu_hdr, MENU_HDR_TEXT);
     s_menu_list = lv_list_create(s_scr_menu);
     ps_add_screen_chrome(s_scr_menu, s_lbl_menu_hdr, s_menu_list,
-                         "[Up/Dn] Move  [Enter] Select  [Esc] Back", NULL);
+                         "Move: [Up/Dn]  Select: [Enter]  Back: [Esc]", NULL);
 
     /* ---- Help screen (F10) ---- */
     s_scr_help = lv_obj_create(NULL);
@@ -19035,7 +19041,7 @@ static void build_screens(void)
     lv_label_set_text(s_lbl_help_hdr, "PocketScribe > Help");
     s_help_cont = lv_obj_create(s_scr_help);
     ps_add_screen_chrome(s_scr_help, s_lbl_help_hdr, s_help_cont,
-                         "[Up/Dn/PgUp/PgDn] Scroll  [Esc] Close", NULL);
+                         "Scroll: [Up/Dn/PgUp/PgDn]  Close: [Esc]", NULL);
     lv_obj_set_style_pad_left(s_help_cont, 4, 0);
     lv_obj_set_style_pad_right(s_help_cont, 4, 0);
     lv_obj_set_scroll_dir(s_help_cont, LV_DIR_VER);
@@ -19143,7 +19149,7 @@ static void build_screens(void)
     lv_label_set_text(s_lbl_settings_hdr, settings_level_header(SET_LVL_ROOT));
     s_settings_list = lv_list_create(s_scr_settings);
     ps_add_screen_chrome(s_scr_settings, s_lbl_settings_hdr, s_settings_list,
-                         "[Up/Dn] Move  [L/R] Adjust  [Enter] Select  [Esc] Back", NULL);
+                         "Move: [Up/Dn]  Adjust: [L/R]  Select: [Enter]  Back: [Esc]", NULL);
 
     /* ---- Passkey overlay (moved onto the active screen when shown) ---- */
     s_passkey_panel = lv_obj_create(s_scr);
