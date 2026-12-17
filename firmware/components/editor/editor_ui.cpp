@@ -37,6 +37,7 @@
 #include "pocketscribe_nav.h"
 #include "inspector_ui.h"
 #include "ps_icons.h"
+#include "ps_lexend_fonts.h"
 #include "dual_boot.h"
 #include "ble_keyboard.h"
 #if defined(CONFIG_DRAFTLING_HAS_USB_HOST)
@@ -486,9 +487,9 @@ static const font_size_def_t *font_size_def(void)
 }
 static const lv_font_t *body_font(void)
 {
-    if (s_font_size <= 11) return &lv_font_montserrat_16;
-    if (s_font_size <= 14) return &lv_font_montserrat_20;
-    return &lv_font_montserrat_22;
+    if (s_font_size <= 11) return &ps_font_lexend_16;
+    if (s_font_size <= 14) return &ps_font_lexend_20;
+    return &ps_font_lexend_22;
 }
 static const lv_font_t *h1_font(void)
 {

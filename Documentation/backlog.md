@@ -4,7 +4,47 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*(No active sprint stories — `RD-011` graduated to `DONE` in `v0.10.0`.)*
+*(No active sprint stories — `RD-012` graduated to `DONE` in `v0.11.0`.)*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-012`)
+
+### `US-040` — X4 Top/Vertical Display Margins & Bezel Clearance
+- **Initiative:** `RD-012` | **Target KR:** `OKR-01.1` | **Status:** `Done`
+- **Narrative:** As a writer drafting on the Xteink X4 v2, I want sufficient default top (and vertical) display margins on `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC`, so that the very top line in the Prose Editor is never clipped by the physical bezel.
+- **Acceptance Criteria:**
+  - **Scenario 1: Top Line Clears Physical Bezel**
+    - **Given** unset NVS margin keys on `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC` (`display_margins.cpp`)
+    - **When** the Prose Editor renders line 1 at scroll offset 0
+    - **Then** the entire first line of text clears the physical X4 top bezel with zero clipping.
+
+### `US-041` — Remove Secondary Pane Right-Rail Button Icons
+- **Initiative:** `RD-012` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As an Xteink X4 writer using Split-Pane mode, I want the legacy `24 px` right-hand button icon rail (`LV_SYMBOL_UP`/`DOWN`/`OK`/`LEFT`) removed from `inspector_ui.cpp` just like Homescreen/Binder/Outliner/Menu, so that the secondary pane has clean full-width layout without stray icons.
+- **Acceptance Criteria:**
+  - **Scenario 1: Clean Secondary Pane Without Right-Rail Icons**
+    - **Given** Split-Pane mode (`s_panes[1]`) is open with the Linked Inspector or a pinned note
+    - **When** `inspector_ui.cpp` renders the secondary pane
+    - **Then** no right-hand `▲ ▼ ✓ ↩` button rail is drawn and the content spans the full pane width.
+
+### `US-042` — Minimize E-Ink Screen Blinking on Tag Edits & Split-Pane
+- **Initiative:** `RD-012` | **Target KR:** `OKR-01.1` | **Status:** `Done`
+- **Narrative:** As a writer on E-Ink glass, I want editing tags and keeping two panes open to avoid unnecessary full-screen flashes/blinking, so that tagging scenes and referencing notes feels calm and responsive.
+- **Acceptance Criteria:**
+  - **Scenario 1: Minimal-Flicker Tag Edits & 2-Pane Updates**
+    - **Given** the Outliner/Inspector tag editor or Split-Pane mode (`s_panes[0]` + `s_panes[1]`)
+    - **When** the user edits tags or types/navigates with two panes open
+    - **Then** updates coalesce into targeted partial refreshes without repeated full-screen black flashes, and `editor.cpp` remains untouched.
+
+### `US-043` — Lexend Deca 14pt Anti-Aliased Editor Font
+- **Initiative:** `RD-012` | **Target KR:** `OKR-01.1` | **Status:** `Done`
+- **Narrative:** As a writer who prefers my X3's typography, I want PocketScribe's editor font switched to **Lexend Deca 14pt** with text anti-aliasing, so that long drafting sessions feel crisp, legible, and familiar.
+- **Acceptance Criteria:**
+  - **Scenario 1: Anti-Aliased Lexend Deca 14pt Rendering**
+    - **Given** the Lexend Deca 14pt anti-aliased LVGL font asset enabled in firmware & simulator builds
+    - **When** the Prose Editor renders Markdown prose
+    - **Then** body text renders in anti-aliased Lexend Deca 14pt cleanly within the `6.25 MB` OTA slot budget, with all host ASan/UBSan + WASM + ESP-IDF builds passing.
 
 ---
 
@@ -473,3 +513,18 @@
 | **BL-004** | Draftling partition table mismatches CrossPoint dual-boot offsets | Hardware / Dual-Boot | Critical | Done | `RD-004` | `OKR-03.1` | Aligned `partitions_xteink_x4_classic.csv` & `partitions_dual.csv` to CrossPoint/XType exact offsets (`otadata` @ `0xE000`, 6.25 MiB `ota_0`/`ota_1` @ `0x10000`/`0x650000`) and implemented direct `BootRecord` switcher (`dual_boot.cpp`, `US-014`). |
 | **BL-005** | `inspector_ui.cpp` and `sleep_stats.cpp` miss `Word-Smith/ws-structure.md` | Data Integrity | High | Done | `RD-007` | `OKR-02.1` | Word-Smith's default `structurePath` is `Word-Smith/ws-structure.md` (`preamble.ts:4799`), but `inspector_ui.cpp:195` & `sleep_stats.cpp:187` only checked `<project>/ws-structure.md`. Extracted shared `ws_find_structure_file()` in `ws_structure.cpp` for Binder, Outliner, Inspector, and Sleep Stats. |
 | **BL-006** | `Word-Smith/` internal plugin folder still appears in X4 Binder | UX / Cleanliness | Medium | Done | `RD-007` | `OKR-02.1` | `binder_ui.cpp` (`scan_dirs()`, `collect_dirs_rec()`), `project_config.cpp` (`count_md_recursive()`, `HomeScreenModel::refresh()`), and `projects.cpp` (`project_list()`, `project_stats_walk()`) now skip `Word-Smith` directories and `ws-settings.md` alongside `ws-structure.md`, while `ws_find_structure_file()` continues reading/writing `Word-Smith/ws-structure.md` behind the scenes (`v0.8.3`, verified by `test_bl006_hide_word_smith_folder` in `phase5_test`). |
+| **BL-007** | Top line in Prose Editor is clipped by physical X4 bezel | Hardware / Display UX | High | Done | `RD-012` | `OKR-01.1` | `display_margins.cpp:21` sets `DEFAULT_MARGIN_H = 12` on `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC` while leaving `s_top = 0, s_bottom = 0`; added `DEFAULT_MARGIN_V = 12` (`US-040`, `v0.11.0`). |
+| **BL-008** | Secondary pane still displays right-hand button icons | Pocket Writing UX | Medium | Done | `RD-012` | `OKR-01.2` | Removed the `24 px` right-hand rail (`LV_SYMBOL_UP`/`DOWN`/`OK`/`LEFT`) from `paint_inspector_panel()` in `inspector_ui.cpp` (`US-041`, `v0.11.0`). |
+| **BL-009** | Editing tags & 2-pane mode trigger excessive E-Ink blinking | E-Ink Performance | High | Done | `RD-012` | `OKR-01.1` | Added `try_fast_prompt_update()` in `pocketscribe_nav.cpp` and state caching in `paint_inspector_panel()` (`inspector_ui.cpp`) to avoid full-screen E-Ink flashes (`US-042`, `v0.11.0`). |
+| **BL-010** | Switch editor font to Lexend Deca 14pt with text anti-aliasing | Typography / UX | Medium | Done | `RD-012` | `OKR-01.1` | Generated 4-bit anti-aliased LVGL Lexend Deca fonts (`ps_font_lexend_16/20/22`) and wired them into `body_font()` in `editor_ui.cpp` (`US-043`, `v0.11.0`). |
+| **BL-011** | Missing `PageUp` and `PageDown` keyboard shortcuts | Pocket Writing UX | Medium | Open | `RD-013` | `OKR-01.2` | `firmware/components/editor/` has zero `LV_KEY_PGUP`/`LV_KEY_PGDN` shortcut handling; writers cannot jump pages quickly on BLE keyboards. |
+| **BL-012** | Pressing `Enter` does not auto-continue Markdown bullets | Pocket Writing UX | Medium | Open | `RD-013` | `OKR-01.2` | Pressing `Enter` on a Markdown list item (`- `, `* `, `+ `) starts a plain line instead of auto-inserting the next bullet (and exiting on empty bullet). |
+| **BL-013** | Note pinning (`Alt+P`) cannot cross folders or projects | Pocket Writing UX | Medium | Open | `RD-013` | `OKR-01.2` | Secondary-pane pinning (`inspector_ui.cpp` / `last_pinned_file`) is scoped to the current project; user wants to pin notes across folders and projects. |
+| **BL-014** | Sleep Stats screen needs additional stats & `ws-history.md` support | Hardware / Telemetry | Medium | Open | `RD-014` | `OKR-03.1` | `sleep_stats.cpp` only shows basic project/scene counts and battery; user wants additional writing stats (e.g., `Word-Smith/ws-history.md` daily/session/streak with graceful fallback when `Word-Smith/` is absent). |
+| **BL-015** | Binder and Outliner display YAML `title` key instead of `.md` filename | Pocket Writing UX | Medium | Open | `RD-013` | `OKR-01.2` | `binder_ui.cpp:117-119` and `outliner_ui.cpp:274-276` prefer `it->second.title` (populated from YAML `title` in `ws_structure.cpp:391`) over the `.md` filename; both Binder and Outliner should display the `.md` filename instead. |
+| **BL-016** | Writing new file/project/scene names flashes excessively | E-Ink Performance | High | Open | `RD-015` | `OKR-01.1` | Typing new file/folder/project names should match the Prose Editor's calm partial-refresh feel (`try_fast_prompt_update()` in `pocketscribe_nav.cpp` covers nav prompts; `editor_ui.cpp` text prompts and open/close transitions still need parity). |
+| **BL-017** | Excessive E-Ink flashing when navigating non-editor screens | E-Ink Performance | High | Open | `RD-015` | `OKR-01.1` | `pocketscribe_nav.cpp:762,1488,1503,1520` and `F1` Menu/Settings transitions call `display_request_full_refresh()`, causing full-screen black/white flashes on every screen switch; reduce to fast partial refreshes where safe. |
+| **BL-018** | No onboard way to delete files in Binder/Outliner | Pocket Writing UX | Medium | Open | `RD-013` | `OKR-01.2` | Binder supports create (`N`, `F`) and move (`M`), but has no onboard delete action with confirmation prompt and `.pocketscribe/index.json` / `ws-structure.md` cleanup. |
+| **BL-019** | Reorganize `F1` Menu & Settings into minimal top-level + clean sublevels | Pocket Writing UX | Medium | Open | `RD-015` | `OKR-01.2` | Main `F1` menu should be minimal with sublevels: `Device` (device info, Connectivity, System), `Sync` (folders to sync + instructions), `Storage`, `Help`, `Sleep`; compare against XType's menu hierarchy. |
+| **BL-020** | Remove "Sync via Browser" and Wi-Fi Web File Server | UX / Cleanliness | Medium | Open | `RD-015` | `OKR-01.2` | User does not need "Sync via Browser" or the Wi-Fi Web File Server (`wifi_file_server.*`); removing them simplifies menus and frees flash/RAM. |
+| **BL-021** | Display keyboard shortcut beside each `F1` Menu / Setting item | Pocket Writing UX | Low | Open | `RD-015` | `OKR-01.2` | Show the associated shortcut alongside each menu/setting label (e.g., `Sync (Ctrl+G)`). |

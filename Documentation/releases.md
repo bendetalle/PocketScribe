@@ -4,6 +4,18 @@
 
 ---
 
+## `v0.11.0` — X4 Bezel Margins, Lexend Deca 14pt Typography & E-Ink Flicker Reduction (`RD-012`)
+- **Date:** 2026-12-17
+- **Commit:** `HEAD` *(RD-012: 12px X4 vertical bezel margins, remove secondary-pane right rail, partial-refresh prompt & inspector caching, anti-aliased Lexend Deca 14pt editor font)*
+- **Initiative:** `RD-012` (`OKR-01.1`, `OKR-01.2`)
+- **Stories:** `US-040`, `US-041`, `US-042`, `US-043`
+- **Highlights:**
+  - Set `DEFAULT_MARGIN_V = 12` (`s_top`, `s_bottom`) on `CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC` (`display_margins.cpp`) so the top editor line clears the physical X4 bezel (`US-040`, `BL-007`).
+  - Removed the legacy `24 px` right-hand button icon rail from `paint_inspector_panel()` (`inspector_ui.cpp`), giving the secondary pane full width (`US-041`, `BL-008`).
+  - Added `try_fast_prompt_update()` in `pocketscribe_nav.cpp` (updating `s_lbl_ftr` in place instead of `lv_obj_clean(s_overlay)`) and state caching in `paint_inspector_panel()` (`inspector_ui.cpp`) to prevent full-screen E-Ink flashes during tag edits and 2-pane drafting (`US-042`, `BL-009`).
+  - Generated 4-bit anti-aliased LVGL Lexend Deca fonts (`ps_font_lexend_16`, `ps_font_lexend_20`, `ps_font_lexend_22`) and wired them into `body_font()` in `editor_ui.cpp` (`US-043`, `BL-010`).
+  - Bumped `PROJECT_VER` to `0.11.0` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, host ASan/UBSan suites (`phase5_test` 123, `phase4_test` 151, `phase3_test` 77), LVGL 9.6 WASM, and ESP-IDF `xteink_x4_classic` build.
+
 ## `v0.10.0` — Optional Sibling `Word-Smith/` Companion Git Sync & PocketScribe Branding (`RD-011`)
 - **Date:** 2026-12-17
 - **Commit:** `HEAD` *(RD-011: automatic sibling Word-Smith/ companion sync when Word-Smith/git.cfg is present, plus PocketScribe commit/UI/Wi-Fi server branding)*

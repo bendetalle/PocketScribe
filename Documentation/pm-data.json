@@ -89,9 +89,254 @@
       "status": "Done",
       "targetOKR": "OKR-02.1",
       "title": "Word-Smith/ internal plugin folder still appears in X4 Binder"
+    },
+    {
+      "category": "Hardware / Display UX",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-007",
+      "impact": "display_margins.cpp:21 sets DEFAULT_MARGIN_H = 12 on CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC while leaving s_top = 0, s_bottom = 0; physical bezel clips the very top line in the editor (US-040).",
+      "linkedInitiative": "RD-012",
+      "resolution": "Set default vertical bezel margins on XTEINK_X4_CLASSIC so the top editor line clears the physical bezel.",
+      "severity": "High",
+      "status": "Done",
+      "targetOKR": "OKR-01.1",
+      "title": "Top line in Prose Editor is clipped by physical X4 bezel"
+    },
+    {
+      "category": "Pocket Writing UX",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-008",
+      "impact": "inspector_ui.cpp:1151-1178 still constructs a 24 px right-hand rail (LV_SYMBOL_UP, LV_SYMBOL_DOWN, LV_SYMBOL_OK, LV_SYMBOL_LEFT) even though the rail was removed from Homescreen/Binder/Outliner/Menu in v0.9.5 (US-041).",
+      "linkedInitiative": "RD-012",
+      "resolution": "Remove the right-hand button icon rail in inspector_ui.cpp so the secondary pane uses full width.",
+      "severity": "Medium",
+      "status": "Done",
+      "targetOKR": "OKR-01.2",
+      "title": "Secondary pane still displays right-hand button icons"
+    },
+    {
+      "category": "E-Ink Performance",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-009",
+      "impact": "Tag editing (Outliner/Inspector) and having two panes open (s_panes[0] + s_panes[1]) trigger repeated E-Ink screen flashes/blinking (US-042).",
+      "linkedInitiative": "RD-012",
+      "resolution": "Consolidate LVGL invalidations and use targeted partial refreshes for tag edits and 2-pane updates.",
+      "severity": "High",
+      "status": "Done",
+      "targetOKR": "OKR-01.1",
+      "title": "Editing tags & 2-pane mode trigger excessive E-Ink blinking"
+    },
+    {
+      "category": "Typography / UX",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-010",
+      "impact": "User requests matching X3 typography using Lexend Deca 14pt with text anti-aliasing (US-043).",
+      "linkedInitiative": "RD-012",
+      "resolution": "Generate and wire an anti-aliased Lexend Deca 14pt LVGL font asset for the Prose Editor.",
+      "severity": "Medium",
+      "status": "Done",
+      "targetOKR": "OKR-01.1",
+      "title": "Switch editor font to Lexend Deca 14pt with text anti-aliasing"
+    },
+    {
+      "category": "Pocket Writing UX",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-011",
+      "impact": "firmware/components/editor/ has zero LV_KEY_PGUP/LV_KEY_PGDN shortcut handling; writers cannot jump pages quickly on BLE keyboards.",
+      "linkedInitiative": "RD-013",
+      "resolution": "Add PageUp and PageDown keyboard shortcuts for Editor and navigation lists.",
+      "severity": "Medium",
+      "status": "Open",
+      "targetOKR": "OKR-01.2",
+      "title": "Missing PageUp and PageDown keyboard shortcuts"
+    },
+    {
+      "category": "Pocket Writing UX",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-012",
+      "impact": "Pressing Enter on a Markdown list item (- , * , + ) starts a plain line instead of auto-inserting the next bullet (and exiting on empty bullet).",
+      "linkedInitiative": "RD-013",
+      "resolution": "Add lightweight automatic Markdown bullet continuation on Enter with empty-bullet exit.",
+      "severity": "Medium",
+      "status": "Open",
+      "targetOKR": "OKR-01.2",
+      "title": "Pressing Enter does not auto-continue Markdown bullets"
+    },
+    {
+      "category": "Pocket Writing UX",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-013",
+      "impact": "Secondary-pane pinning (inspector_ui.cpp / last_pinned_file) is scoped to the current project; user wants to pin notes across folders and projects.",
+      "linkedInitiative": "RD-013",
+      "resolution": "Extend Alt+P quick picker and config persistence to pin .md notes across folders and projects.",
+      "severity": "Medium",
+      "status": "Open",
+      "targetOKR": "OKR-01.2",
+      "title": "Note pinning (Alt+P) cannot cross folders or projects"
+    },
+    {
+      "category": "Hardware / Telemetry",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-014",
+      "impact": "sleep_stats.cpp only shows basic project/scene counts and battery; user wants additional writing stats (e.g. Word-Smith/ws-history.md daily/session/streak with graceful fallback when Word-Smith/ is absent).",
+      "linkedInitiative": "RD-014",
+      "resolution": "Read/update Word-Smith/ws-history.md and render extended writing stats on the Sleep Stats screen.",
+      "severity": "Medium",
+      "status": "Open",
+      "targetOKR": "OKR-03.1",
+      "title": "Sleep Stats screen needs additional stats & ws-history.md support"
+    },
+    {
+      "category": "Pocket Writing UX",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-015",
+      "impact": "binder_ui.cpp:117-119 and outliner_ui.cpp:274-276 prefer it->second.title (populated from YAML title in ws_structure.cpp:391) over the .md filename; both Binder and Outliner should display the .md filename instead.",
+      "linkedInitiative": "RD-013",
+      "resolution": "Use .md filename (stripped of .md) in Binder and Outliner instead of YAML frontmatter title.",
+      "severity": "Medium",
+      "status": "Open",
+      "targetOKR": "OKR-01.2",
+      "title": "Binder and Outliner display YAML title key instead of .md filename"
+    },
+    {
+      "category": "E-Ink Performance",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-016",
+      "impact": "Typing new file/folder/project names should match the Prose Editor's calm partial-refresh feel (try_fast_prompt_update() in pocketscribe_nav.cpp covers nav prompts; editor_ui.cpp text prompts and open/close transitions still need parity).",
+      "linkedInitiative": "RD-015",
+      "resolution": "Ensure all filename/project/scene prompts update incrementally with partial E-Ink refreshes.",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-01.1",
+      "title": "Writing new file/project/scene names flashes excessively"
+    },
+    {
+      "category": "E-Ink Performance",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-017",
+      "impact": "pocketscribe_nav.cpp:762,1488,1503,1520 and F1 Menu/Settings transitions call display_request_full_refresh(), causing full-screen black/white flashes on every screen switch.",
+      "linkedInitiative": "RD-015",
+      "resolution": "Use fast partial refreshes for non-editor screen/menu transitions where safe.",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-01.1",
+      "title": "Excessive E-Ink flashing when navigating non-editor screens"
+    },
+    {
+      "category": "Pocket Writing UX",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-018",
+      "impact": "Binder supports create (N, F) and move (M), but has no onboard delete action with confirmation prompt and .pocketscribe/index.json / ws-structure.md cleanup.",
+      "linkedInitiative": "RD-013",
+      "resolution": "Add onboard file deletion in Binder/Outliner with confirmation prompt and index/structure cleanup.",
+      "severity": "Medium",
+      "status": "Open",
+      "targetOKR": "OKR-01.2",
+      "title": "No onboard way to delete files in Binder/Outliner"
+    },
+    {
+      "category": "Pocket Writing UX",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-019",
+      "impact": "Main F1 menu should be minimal with sublevels: Device (device info, Connectivity, System), Sync (folders to sync + instructions), Storage, Help, Sleep; compare against XType's menu hierarchy.",
+      "linkedInitiative": "RD-015",
+      "resolution": "Reorganize F1 Menu & Settings into minimal top-level + sublevels modeled on XType comparison.",
+      "severity": "Medium",
+      "status": "Open",
+      "targetOKR": "OKR-01.2",
+      "title": "Reorganize F1 Menu & Settings into minimal top-level + clean sublevels"
+    },
+    {
+      "category": "UX / Cleanliness",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-020",
+      "impact": "User does not need Sync via Browser or the Wi-Fi Web File Server (wifi_file_server.*); removing them simplifies menus and frees flash/RAM.",
+      "linkedInitiative": "RD-015",
+      "resolution": "Remove Sync via Browser menu entry and Wi-Fi Web File Server.",
+      "severity": "Medium",
+      "status": "Open",
+      "targetOKR": "OKR-01.2",
+      "title": "Remove Sync via Browser and Wi-Fi Web File Server"
+    },
+    {
+      "category": "Pocket Writing UX",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-021",
+      "impact": "Menu/setting items do not consistently show their keyboard shortcut beside each label (e.g. Sync (Ctrl+G)).",
+      "linkedInitiative": "RD-015",
+      "resolution": "Display keyboard shortcut beside each F1 Menu / Setting item.",
+      "severity": "Low",
+      "status": "Open",
+      "targetOKR": "OKR-01.2",
+      "title": "Display keyboard shortcut beside each F1 Menu / Setting item"
     }
   ],
   "releases": [
+    {
+      "backlogIds": [
+        "BL-007",
+        "BL-008",
+        "BL-009",
+        "BL-010"
+      ],
+      "commit": "HEAD",
+      "date": "2026-12-17",
+      "initiativeId": "RD-012",
+      "notes": "Set 12px X4 vertical bezel margins (display_margins.cpp); removed legacy 24px right-hand button rail from secondary pane (inspector_ui.cpp); added partial-refresh prompt updates (pocketscribe_nav.cpp) and inspector state caching (inspector_ui.cpp) to eliminate tag-edit and 2-pane E-Ink flashes; added 4-bit anti-aliased Lexend Deca 14pt editor fonts (ps_font_lexend_16/20/22). Verified zero editor.cpp changes, host ASan/UBSan suites, LVGL 9.6 WASM, and ESP-IDF xteink_x4_classic.",
+      "storyIds": [
+        "US-040",
+        "US-041",
+        "US-042",
+        "US-043"
+      ],
+      "title": "X4 Bezel Margins, Lexend Deca 14pt Typography & E-Ink Flicker Reduction",
+      "version": "v0.11.0"
+    },
     {
       "backlogIds": [],
       "commit": "HEAD",
@@ -459,6 +704,106 @@
   ],
   "roadmap": [
     {
+      "id": "RD-012",
+      "title": "X4 Bezel Margins, Lexend Deca 14pt Typography & E-Ink Flicker Reduction",
+      "horizon": "done",
+      "status": "done",
+      "parentObjective": "OKR-01",
+      "targetKR": "OKR-01.1",
+      "domain": "Pocket Writing UX",
+      "priority": "High",
+      "problem": "On physical Xteink X4 v2 hardware, the top line of the Prose Editor is clipped by the top bezel (s_top = 0 in display_margins.cpp:21), opening the secondary pane still shows the legacy 24 px right-hand button rail (inspector_ui.cpp:1151-1178), editing tags or keeping two panes open triggers excessive E-Ink screen blinking, and the user wants X3-matched Lexend Deca 14pt with text anti-aliasing.",
+      "outcome": "The Prose Editor clears the top bezel comfortably, the secondary pane uses full width without legacy right-rail icons, tag editing and 2-pane drafting update with minimal E-Ink flicker, and text renders in crisp anti-aliased Lexend Deca 14pt.",
+      "hypothesis": "Setting default vertical bezel margins on XTEINK_X4_CLASSIC, removing the inspector_ui.cpp right-hand rail, consolidating tag/2-pane LVGL invalidations to dirty-box partial refreshes, and adding an anti-aliased Lexend Deca 14pt font asset will deliver X3-grade reading/typing comfort with zero editor.cpp keystroke overhead.",
+      "userStories": [
+        "US-040",
+        "US-041",
+        "US-042",
+        "US-043"
+      ],
+      "backlogIds": [
+        "BL-007",
+        "BL-008",
+        "BL-009",
+        "BL-010"
+      ],
+      "release": "v0.11.0"
+    },
+    {
+      "id": "RD-013",
+      "title": "Markdown Drafting Ergonomics (PageUp/PageDown, Auto-Bullets & Cross-Project Pinning)",
+      "horizon": "next",
+      "status": "planned",
+      "parentObjective": "OKR-01",
+      "targetKR": "OKR-01.2",
+      "domain": "Pocket Writing UX",
+      "priority": "High",
+      "problem": "Long-form drafting and research workflows on the X4 lack PageUp/PageDown navigation, automatic Markdown bullet continuation on Enter, and the ability to pin reference notes across folders and projects.",
+      "outcome": "Writers can jump pages via PageUp/PageDown, continue Markdown lists automatically on Enter, and pin any .md note across folders or projects in the secondary pane.",
+      "hypothesis": "Adding page-scroll bindings, lightweight newline bullet continuation, and vault-wide project/folder resolution in the Alt+P picker will speed up multi-document drafting without adding keystroke latency.",
+      "scope": [
+        "PageUp / PageDown keyboard shortcuts for Editor and navigation lists (BL-011)",
+        "Automatic Markdown bullet/list continuation on Enter with empty-bullet exit (BL-012)",
+        "Cross-folder and cross-project note pinning in Alt+P quick picker and .pocketscribe/config.json (BL-013)",
+        "Use .md filename instead of YAML title key in Binder and Outliner (BL-015)",
+        "Onboard file deletion with confirmation and index/structure cleanup (BL-018)"
+      ],
+      "backlogIds": [
+        "BL-011",
+        "BL-012",
+        "BL-013",
+        "BL-015",
+        "BL-018"
+      ]
+    },
+    {
+      "id": "RD-014",
+      "title": "Extended Sleep Stats & Word-Smith/ws-history.md Session Telemetry",
+      "horizon": "next",
+      "status": "planned",
+      "parentObjective": "OKR-03",
+      "targetKR": "OKR-03.1",
+      "domain": "Hardware & Telemetry",
+      "priority": "Medium",
+      "problem": "The Sleep Stats screen (sleep_stats.cpp) currently shows project/scene totals and battery, missing daily/session/streak writing metrics and Word-Smith/ws-history.md continuity.",
+      "outcome": "Deep-sleep displays richer writing progress stats (including daily words, session delta, and streak when Word-Smith/ws-history.md is present) with graceful fallback for pure .md vaults.",
+      "hypothesis": "Parsing/updating Word-Smith/ws-history.md during pre-sleep stats collection and extending sleep_stats_render() will give writers motivating zero-power feedback while keeping non-Word-Smith vaults unaffected.",
+      "scope": [
+        "Read/update Word-Smith/ws-history.md in sleep_stats.cpp with graceful fallback when Word-Smith/ is absent (BL-014)",
+        "Additional daily/session/streak stats on the zero-power Sleep Stats screen"
+      ],
+      "backlogIds": [
+        "BL-014"
+      ]
+    },
+    {
+      "id": "RD-015",
+      "title": "Minimalist F1 Menu Hierarchy, Non-Editor E-Ink Flicker Reduction & Web Server Removal",
+      "horizon": "next",
+      "status": "planned",
+      "parentObjective": "OKR-01",
+      "targetKR": "OKR-01.2",
+      "domain": "Pocket Writing UX",
+      "priority": "Medium",
+      "problem": "Non-editor screen transitions and filename prompts flash excessively on E-Ink, the F1 Menu/Settings hierarchy is cluttered (including unused Sync via Browser / Web File Server), and menu items lack inline shortcut hints.",
+      "outcome": "Non-editor navigation and filename entry feel calm with minimal E-Ink flashing, F1 Menu is minimal with clean sublevels (Device, Sync, Storage, Help, Sleep) compared against XType, inline shortcuts appear beside items (e.g., Sync (Ctrl+G)), and Web File Server / Sync via Browser are removed.",
+      "hypothesis": "Replacing unconditional display_request_full_refresh() calls on modal/menu transitions with targeted partial refreshes and streamlining F1 Menu around XType-style sublevels will make navigation noticeably calmer and faster.",
+      "scope": [
+        "Editor-grade low-flash typing for new file/project/scene name prompts (BL-016)",
+        "Reduce E-Ink full-screen flashing when navigating non-editor screens (BL-017)",
+        "Minimal F1 Menu top-level with Device, Sync, Storage, Help, Sleep sublevels, compared against XType (BL-019)",
+        "Remove Sync via Browser and Wi-Fi Web File Server (BL-020)",
+        "Show keyboard shortcut alongside each menu/setting item (BL-021)"
+      ],
+      "backlogIds": [
+        "BL-016",
+        "BL-017",
+        "BL-019",
+        "BL-020",
+        "BL-021"
+      ]
+    },
+    {
       "id": "RD-011",
       "title": "Optional Sibling Word-Smith/ Companion Git Sync",
       "horizon": "done",
@@ -749,6 +1094,34 @@
     }
   ],
   "stories": [
+    {
+      "id": "US-040",
+      "title": "X4 Top/Vertical Display Margins & Bezel Clearance",
+      "initiative": "RD-012",
+      "targetKR": "OKR-01.1",
+      "status": "Done"
+    },
+    {
+      "id": "US-041",
+      "title": "Remove Secondary Pane Right-Rail Button Icons",
+      "initiative": "RD-012",
+      "targetKR": "OKR-01.2",
+      "status": "Done"
+    },
+    {
+      "id": "US-042",
+      "title": "Minimize E-Ink Screen Blinking on Tag Edits & Split-Pane",
+      "initiative": "RD-012",
+      "targetKR": "OKR-01.1",
+      "status": "Done"
+    },
+    {
+      "id": "US-043",
+      "title": "Lexend Deca 14pt Anti-Aliased Editor Font",
+      "initiative": "RD-012",
+      "targetKR": "OKR-01.1",
+      "status": "Done"
+    },
     {
       "id": "US-038",
       "title": "Automatic Sibling Word-Smith/ Companion Git Sync",
