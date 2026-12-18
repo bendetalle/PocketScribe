@@ -333,6 +333,19 @@
   ],
   "releases": [
     {
+      "version": "v0.16.0",
+      "date": "2026-12-18",
+      "title": "User-Customizable Keyboard Shortcuts (RD-006)",
+      "initiative": "RD-006",
+      "targetKR": "OKR-01.2",
+      "stories": [
+        "US-060",
+        "US-061",
+        "US-062",
+        "US-063"
+      ]
+    },
+    {
       "backlogIds": [],
       "commit": "HEAD",
       "date": "2026-12-17",

@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.16.0` — User-Customizable Keyboard Shortcuts (`RD-006`)
+- **Date:** 2026-12-18
+- **Commit:** `HEAD` *(RD-006: action-dispatch keymap table, .pocketscribe/keymap.json persistence, dynamic footers/menus/Help, and Settings -> Shortcuts rebind flow)*
+- **Initiative:** `RD-006` (`OKR-01.2`)
+- **Stories:** `US-060`, `US-061`, `US-062`, `US-063`
+- **Highlights:**
+  - Added `keymap.h` / `keymap.cpp` (`KeyCombo`, `KeyContext`, 38 `KeyAction` entries, `KeymapTable`) with atomic `<sd_root>/.pocketscribe/keymap.json` persistence, reserved-key guards, conflict detection, and safe default fallbacks (`US-060`).
+  - Routed `Global`, `Editor`, `Nav`, and `Inspector` shortcuts across `editor_ui.cpp`, `pocketscribe_nav.cpp`, and `inspector_ui.cpp` through `keymap_global()`, preserving `F1`/`F10` fallbacks and `0` changes to `editor.cpp` (`US-061`).
+  - Updated Homescreen, Binder, Outliner, Inspector, and Editor footer/status bars, `Ctrl+M` Menu labels, and `Help` text to render active bindings dynamically, and added `Menu -> Settings -> Shortcuts...` (`MENU_LVL_SHORTCUTS`) for live rebind, conflict confirmation, and reset (`US-062`).
+  - Verified zero `editor.cpp` changes, all host ASan/UBSan suites (`frontmatter`, `ws_structure`, `phase2`, `phase3_test` 81, `phase4_test` 194, `phase5_test` 225), LVGL 9.6 WASM, and ESP-IDF `xteink_x4_classic` build (`US-063`).
+
 ## `v0.15.2` — Persistent Git Sync Status Bar & `Ctrl+P` Modal Sleep Hotfix
 - **Date:** 2026-12-17
 - **Commit:** `HEAD` *(Hotfix patch on v0.15.1: keep Git sync status messages in the bottom bar without reverting to helper actions mid-sync, plus Ctrl+P sleep from Homescreen/Binder/Outliner and Menu)*
