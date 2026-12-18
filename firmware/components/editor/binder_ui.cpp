@@ -1,6 +1,7 @@
 /* binder_ui.cpp -- Modal Folder/File Binder (Alt+B) model & formatting (US-006). */
 #include "binder_ui.h"
 #include "project_config.h"
+#include "keymap.h"
 
 #include <algorithm>
 #include <cctype>
@@ -448,10 +449,17 @@ std::string BinderModel::format_row(size_t idx, int cols) const
 
 std::string BinderModel::format_footer(int cols)
 {
+    std::string k_new  = keymap_global().get_str(KeyAction::NavNewFile);
+    std::string k_dir  = keymap_global().get_str(KeyAction::NavNewFolder);
+    std::string k_move = keymap_global().get_str(KeyAction::NavMoveItem);
+    std::string k_sw   = keymap_global().get_str(KeyAction::NavSwitchView);
+    std::string k_del  = keymap_global().get_str(KeyAction::NavDeleteItem);
     if (cols >= 46) {
-        return "Open: [Ent]  File: [N]  Dir: [F]  Move: [M]  Outliner: [Tab]  Del: [X]";
+        return "Open: [Ent]  File: [" + k_new + "]  Dir: [" + k_dir +
+               "]  Move: [" + k_move + "]  Outliner: [" + k_sw + "]  Del: [" + k_del + "]";
     }
-    return "Open: [Ent] New: [N/F] Move: [M] Del: [X]";
+    return "Open: [Ent] New: [" + k_new + "/" + k_dir +
+           "] Move: [" + k_move + "] Del: [" + k_del + "]";
 }
 
 static bool valid_single_segment_name(const std::string &name)

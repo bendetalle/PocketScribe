@@ -14,6 +14,7 @@ c++ -std=c++17 -Wall -Wextra -Werror -g -O1 \
     "$ED/frontmatter.cpp" \
     "$ED/ws_structure.cpp" \
     "$ED/project_config.cpp" \
+    "$ED/keymap.cpp" \
     "$ED/dual_boot.cpp" \
     "$ED/sleep_stats.cpp" \
     -o "$OUT/phase4_test"
