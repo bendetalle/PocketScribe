@@ -1178,16 +1178,25 @@
     {
       "backlogIds": [],
       "bedrock": [],
-      "column": "later",
+      "column": "now",
       "domain": "Pocket Writing UX",
       "hypothesis": "Extracting shortcut checks into an action-dispatch table backed by .pocketscribe/keymap.json will allow full user customization without adding latency to editor.cpp's keystroke path.",
       "id": "RD-006",
-      "outcome": "Writers can remap navigation and editor actions via .pocketscribe/keymap.json (or an in-app Settings -> Keyboard rebind flow) with dynamically updated footer hints and F10 Help text.",
+      "outcome": "Writers can remap navigation and editor actions via .pocketscribe/keymap.json (or an in-app Settings -> Keyboard rebind flow) with dynamically updated footer hints and Help (Ctrl+/) text.",
       "parentO": "OKR-01",
       "priority": "Low",
       "problem": "Keyboard shortcuts across the Editor, Homescreen, Binder, Outliner, and Inspector are currently fixed, which can clash with personal muscle memory, non-US keyboards, or OS/browser-reserved combinations.",
-      "scopes": [],
-      "storyIds": [],
+      "scopes": [
+        "Action-dispatch keymap table across pocketscribe_nav, inspector_ui, and editor_ui",
+        ".pocketscribe/keymap.json persistence with safe defaults and conflict warnings",
+        "Dynamic shortcut footer bars, Menu shortcut labels, Help (Ctrl+/) generation, and in-app Settings -> Keyboard rebind/reset flow"
+      ],
+      "storyIds": [
+        "US-060",
+        "US-061",
+        "US-062",
+        "US-063"
+      ],
       "targetKR": "OKR-01.2",
       "themes": [
         "Action-dispatch keymap table across pocketscribe_nav, inspector_ui, and editor_ui",
@@ -2211,6 +2220,84 @@
       "targetOKR": "OKR-01.2",
       "title": "Zero editor.cpp Changes & Host/WASM/ESP-IDF Verification Gate",
       "want": "RD-016 verified with zero editor.cpp changes and all test/build suites passing"
+    },
+    {
+      "id": "US-060",
+      "initiativeId": "RD-006",
+      "targetOKR": "OKR-01.2",
+      "status": "Done",
+      "title": "Action-Dispatch Keymap Table & .pocketscribe/keymap.json Persistence",
+      "persona": "keyboard-first writer",
+      "want": "PocketScribe global, navigation, inspector, and editor actions backed by an action-dispatch keymap table loaded from .pocketscribe/keymap.json with safe defaults, malformed-JSON fallback, and conflict detection",
+      "soThat": "I can customize shortcuts without risking locked-out navigation or breaking typing latency",
+      "criteria": [
+        {
+          "given": "a device with or without /sdcard/.pocketscribe/keymap.json",
+          "when": "the keymap module initializes on boot or reloads after saving",
+          "then": "missing files/keys fall back to default bindings, malformed entries are ignored safely, and saving writes .pocketscribe/keymap.json atomically"
+        },
+        {
+          "given": "two actions in the same context mapped to the same key combination or an attempt to unbind core navigation",
+          "when": "the keymap is validated",
+          "then": "the conflict is detected and surfaced cleanly without breaking navigation, and editor.cpp remains untouched"
+        }
+      ]
+    },
+    {
+      "id": "US-061",
+      "initiativeId": "RD-006",
+      "targetOKR": "OKR-01.2",
+      "status": "Todo",
+      "title": "Action-Dispatch Routing Across editor_ui, pocketscribe_nav & inspector_ui",
+      "persona": "writer using a non-US keyboard or custom muscle memory",
+      "want": "editor_ui.cpp, pocketscribe_nav.cpp, and inspector_ui.cpp to resolve customizable shortcuts via the action-dispatch keymap table",
+      "soThat": "remapped shortcuts work consistently across Editor, Homescreen, Binder, Outliner, and Inspector",
+      "criteria": [
+        {
+          "given": "custom bindings configured in .pocketscribe/keymap.json",
+          "when": "the user presses the remapped key combination in Editor, Homescreen, Binder, Outliner, or Split-Pane Inspector",
+          "then": "the corresponding action fires identically to the default shortcut, editor.cpp keystroke path has 0 changes, and unmodified defaults preserve 100% existing behavior"
+        }
+      ]
+    },
+    {
+      "id": "US-062",
+      "initiativeId": "RD-006",
+      "targetOKR": "OKR-01.2",
+      "status": "Todo",
+      "title": "Dynamic Footer Bars, Menu Labels, Help (Ctrl+/) & Settings -> Keyboard Rebind Flow",
+      "persona": "writer customizing shortcuts on my X4",
+      "want": "bottom helper bars (Action: [Key]), Ctrl+M Menu shortcut labels, and Help to render active bindings dynamically, plus an in-app Settings -> Keyboard rebind/reset flow",
+      "soThat": "on-screen hints always match my active keymap",
+      "criteria": [
+        {
+          "given": "active custom or default keybindings in the keymap table",
+          "when": "Homescreen, Binder, Outliner, Inspector, Ctrl+M Menu, or Help renders",
+          "then": "displayed key labels reflect the active bindings dynamically with zero stale hardcoded key strings for remappable actions"
+        },
+        {
+          "given": "Menu -> Settings -> Keyboard",
+          "when": "the user selects an action, presses a new key combo (or Reset to defaults), and confirms",
+          "then": "conflicts are warned before overwriting, .pocketscribe/keymap.json updates atomically, and active footers/menus/help reflect the new binding immediately"
+        }
+      ]
+    },
+    {
+      "id": "US-063",
+      "initiativeId": "RD-006",
+      "targetOKR": "OKR-01.2",
+      "status": "Todo",
+      "title": "Zero editor.cpp Changes & Host/WASM/ESP-IDF Verification Gate",
+      "persona": "maintainer",
+      "want": "RD-006 verified with zero changes to editor.cpp, host ASan/UBSan unit tests covering keymap.json, and clean WASM + ESP-IDF xteink_x4_classic builds",
+      "soThat": "typing latency and firmware stability remain uncompromised",
+      "criteria": [
+        {
+          "given": "the completed RD-006 implementation",
+          "when": "host ASan/UBSan suites (phase2-phase5 + keymap tests), web_client WASM, and ESP-IDF xteink_x4_classic builds run",
+          "then": "editor.cpp has 0 changes and all tests and builds pass cleanly under the 6.25 MB OTA slot budget"
+        }
+      ]
     }
   ],
   "strategy": [

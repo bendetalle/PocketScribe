@@ -6,28 +6,29 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-*(Ready for next initiative promotion from `⚡ NEXT`.)*
+### `RD-006` — User-Customizable Keyboard Shortcuts (`keymap.json`)
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
+- **Domain:** Pocket Writing UX | **Priority:** Low
+- **Problem:** Keyboard shortcuts across the Editor, Homescreen, Binder, Outliner, and Inspector are currently fixed, which can clash with personal muscle memory, non-US keyboards, or OS/browser-reserved combinations.
+- **Outcome:** Writers can remap navigation and editor actions via `.pocketscribe/keymap.json` (or an in-app `Settings -> Keyboard` rebind flow) with dynamically updated footer hints and `Help (Ctrl+/)` text.
+- **Hypothesis:** Extracting shortcut checks into an action-dispatch table backed by `.pocketscribe/keymap.json` will allow full user customization without adding latency to `editor.cpp`'s keystroke path.
+- **Scope:**
+  - Action-dispatch keymap table across `pocketscribe_nav`, `inspector_ui`, and `editor_ui`
+  - `.pocketscribe/keymap.json` persistence with safe defaults and conflict warnings
+  - Dynamic shortcut footer bars, Menu shortcut labels, `Help (Ctrl+/)` generation, and in-app `Settings -> Keyboard` rebind/reset flow
+- **User Stories (Active Sprint):** `US-060`, `US-061`, `US-062`, `US-063`
 
 ---
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
-*(Ready to promote `RD-006` when capacity opens.)*
+*(Empty — ready for next initiative.)*
 
 ---
 
 ## 🔭 LATER (20–40% Certainty — Future)
 
-### `RD-006` — User-Customizable Keyboard Shortcuts (`keymap.json`)
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
-- **Domain:** Pocket Writing UX | **Priority:** Low
-- **Problem:** Keyboard shortcuts across the Editor, Homescreen, Binder, Outliner, and Inspector are currently fixed, which can clash with personal muscle memory, non-US keyboards, or OS/browser-reserved combinations.
-- **Outcome:** Writers can remap navigation and editor actions via `.pocketscribe/keymap.json` (or an in-app `Settings -> Keyboard` rebind flow) with dynamically updated footer hints and `F10` Help text.
-- **Hypothesis:** Extracting shortcut checks into an action-dispatch table backed by `.pocketscribe/keymap.json` will allow full user customization without adding latency to `editor.cpp`'s keystroke path.
-- **Themes:**
-  - Action-dispatch keymap table across `pocketscribe_nav`, `inspector_ui`, and `editor_ui`
-  - `.pocketscribe/keymap.json` persistence with safe defaults and conflict warnings
-  - Dynamic shortcut footer bars and `F10` Help generation from active bindings
+*(Empty — `RD-006` promoted to `🔥 NOW`.)*
 
 ---
 

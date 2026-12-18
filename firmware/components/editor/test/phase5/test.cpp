@@ -1,4 +1,5 @@
 #include "pocketscribe_nav.h"
+#include "keymap.h"
 
 #include <cassert>
 #include <cstdio>
@@ -456,6 +457,116 @@ static void test_rd016_wrap_around_navigation(const std::string &sd_root)
     CHECK(nav.outliner().cursor() == 0);
 }
 
+static void test_us060_keymap_table_and_persistence(const std::string &sd_root)
+{
+    /* 1. Parse & format round-trips */
+    KeyCombo c;
+    CHECK(keymap_parse_combo("ctrl + m", c));
+    CHECK(c.mod == KEYMAP_MOD_CTRL && c.kind == KeyKind::Char && c.code == 'm');
+    CHECK(keymap_format_combo(c) == "Ctrl+M");
+
+    CHECK(keymap_parse_combo("Ctrl+Shift+H", c));
+    CHECK(c.mod == (KEYMAP_MOD_CTRL | KEYMAP_MOD_SHIFT) && c.code == 'h');
+    CHECK(keymap_format_combo(c) == "Ctrl+Shift+H");
+
+    CHECK(keymap_parse_combo("Cmd+Space", c));
+    CHECK(c.mod == KEYMAP_MOD_GUI && c.kind == KeyKind::Special);
+    CHECK(keymap_format_combo(c) == "Gui+Space");
+
+    CHECK(keymap_parse_combo("F10", c));
+    CHECK(c.mod == 0 && c.kind == KeyKind::Special);
+    CHECK(keymap_format_combo(c) == "F10");
+
+    CHECK(keymap_parse_combo("Ctrl++", c));
+    CHECK(c.mod == KEYMAP_MOD_CTRL && c.kind == KeyKind::Char && c.code == '+');
+
+    CHECK(!keymap_parse_combo("", c));
+    CHECK(!keymap_parse_combo("BadMod+A", c));
+    CHECK(!keymap_parse_combo("Ctrl+UnknownKey", c));
+
+    /* 2. Modifier normalization (AltGr vs non-AltGr) */
+    CHECK(keymap_normalize_mods(0x40 /* RALT */, true) == 0);
+    CHECK(keymap_normalize_mods(0x40 /* RALT */, false) == KEYMAP_MOD_ALT);
+    CHECK(keymap_normalize_mods(0x11 /* LCTRL|RCTRL */, true) == KEYMAP_MOD_CTRL);
+
+    /* 3. Default bindings & dispatch */
+    KeymapTable km;
+    CHECK(km.get_str(KeyAction::GlobalMenu) == "Ctrl+M");
+    CHECK(km.get_str(KeyAction::GlobalHelp) == "Ctrl+/");
+    CHECK(km.get_str(KeyAction::GlobalSync) == "Ctrl+G");
+    CHECK(km.get_str(KeyAction::GlobalSleep) == "Ctrl+P");
+    CHECK(km.get_str(KeyAction::NavNewFile) == "N");
+    CHECK(km.get_str(KeyAction::InspectorEdit) == "Enter");
+
+    CHECK(km.dispatch(KeyContext::Global, KEYMAP_MOD_CTRL, 0, 'g') == KeyAction::GlobalSync);
+    CHECK(km.dispatch(KeyContext::Global, KEYMAP_MOD_CTRL, 0, 'q') == KeyAction::None);
+    CHECK(km.matches(KeyAction::InspectorEdit, 0, 0x58 /* KP_ENTER */, 0));
+
+    /* 4. Reserved-key guard & conflict detection */
+    std::string err;
+    KeyCombo esc_combo, plain_a, alt_k, ctrl_g;
+    CHECK(keymap_parse_combo("Esc", esc_combo));
+    CHECK(keymap_parse_combo("a", plain_a));
+    CHECK(keymap_parse_combo("Alt+K", alt_k));
+    CHECK(keymap_parse_combo("Ctrl+G", ctrl_g));
+
+    CHECK(!km.set(KeyAction::GlobalMenu, esc_combo, &err));
+    CHECK(!err.empty());
+    CHECK(!km.set(KeyAction::EditorSave, plain_a, &err));
+    CHECK(!km.set(KeyAction::GlobalHelp, ctrl_g, &err)); /* conflicts with GlobalSync */
+    CHECK(km.find_conflict(KeyAction::EditorSave, ctrl_g) == KeyAction::GlobalSync);
+
+    /* Valid rebind */
+    CHECK(km.set(KeyAction::GlobalMenu, alt_k, &err));
+    CHECK(km.get_str(KeyAction::GlobalMenu) == "Alt+K");
+    CHECK(km.dispatch(KeyContext::Global, KEYMAP_MOD_ALT, 0, 'k') == KeyAction::GlobalMenu);
+
+    /* 5. Save & load round-trip */
+    std::string km_root = sd_root + "/keymap_test";
+    mkdir_p(km_root);
+    CHECK(km.save(km_root));
+
+    KeymapTable km2;
+    KeymapLoadResult res = km2.load(km_root);
+    CHECK(res.loaded_from_file);
+    CHECK(res.conflict_count == 0);
+    CHECK(res.ignored_count == 0);
+    CHECK(km2.get_str(KeyAction::GlobalMenu) == "Alt+K");
+
+    /* 6. Missing file falls back cleanly to defaults */
+    KeymapTable km_missing;
+    KeymapLoadResult res_missing = km_missing.load(sd_root + "/does_not_exist");
+    CHECK(!res_missing.loaded_from_file);
+    CHECK(km_missing.get_str(KeyAction::GlobalMenu) == "Ctrl+M");
+
+    /* 7. Malformed JSON & conflict/reserved entries ignored safely */
+    std::string bad_json_path = km_root + "/.pocketscribe/keymap.json";
+    FILE *bf = fopen(bad_json_path.c_str(), "wb");
+    CHECK(bf != nullptr);
+    const char *bad_payload =
+        "{\n"
+        "  \"version\": 1,\n"
+        "  \"bindings\": {\n"
+        "    \"global.menu\": \"Alt+J\",\n"
+        "    \"global.help\": \"Alt+J\",\n"
+        "    \"editor.save\": \"x\",\n"
+        "    \"unknown.action\": \"Ctrl+Q\"\n"
+        "  }\n"
+        "}\n";
+    fwrite(bad_payload, 1, strlen(bad_payload), bf);
+    fclose(bf);
+
+    KeymapTable km_bad;
+    KeymapLoadResult res_bad = km_bad.load(km_root);
+    CHECK(res_bad.loaded_from_file);
+    CHECK(res_bad.applied_count == 1);
+    CHECK(res_bad.conflict_count == 1);
+    CHECK(res_bad.ignored_count == 2);
+    CHECK(km_bad.get_str(KeyAction::GlobalMenu) == "Alt+J");
+    CHECK(km_bad.get_str(KeyAction::GlobalHelp) == "Ctrl+/");
+    CHECK(km_bad.get_str(KeyAction::EditorSave) == "Ctrl+S");
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/pocketscribe_phase5.XXXXXX";
@@ -469,6 +580,7 @@ int main(void)
     test_rd008_sync_refresh_and_git_configured(sd_root);
     test_bl006_hide_word_smith_folder(sd_root);
     test_rd016_wrap_around_navigation(sd_root);
+    test_us060_keymap_table_and_persistence(sd_root);
 
     std::string cmd = "rm -rf '" + sd_root + "'";
     assert(system(cmd.c_str()) == 0);

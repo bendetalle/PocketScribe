@@ -4,7 +4,49 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*(No active sprint stories — `RD-016` graduated to `DONE` in `v0.15.0`.)*
+### `US-060` — Action-Dispatch Keymap Table & `.pocketscribe/keymap.json` Persistence
+- **Initiative:** `RD-006` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a keyboard-first writer, I want PocketScribe's global, navigation, inspector, and editor actions backed by an action-dispatch keymap table loaded from `.pocketscribe/keymap.json` with safe defaults, malformed-JSON fallback, and conflict detection, so that I can customize shortcuts without risking locked-out navigation or breaking typing latency.
+- **Acceptance Criteria:**
+  - **Scenario 1: Load & Persist `.pocketscribe/keymap.json` with Safe Defaults**
+    - **Given** a device with or without `/sdcard/.pocketscribe/keymap.json`
+    - **When** the keymap module initializes on boot (or reloads after saving)
+    - **Then** missing files/keys fall back to current default bindings (`Ctrl+M` Menu, `Ctrl+G` Sync, `Ctrl+P` Sleep, `Ctrl+/` Help, `Ctrl+H` Focus, `Alt+B` Binder, `Alt+O` Outliner, `Alt+P` QuickPicker, `Ctrl+Tab` Switch Pane, etc.), malformed entries are ignored safely, and saving writes `.pocketscribe/keymap.json` atomically.
+  - **Scenario 2: Conflict Detection & Reserved-Key Guard**
+    - **Given** two actions in the same context mapped to the same key combination (or an attempt to unbind core navigation like `Esc`/`Enter`/arrows)
+    - **When** the keymap is validated
+    - **Then** the conflict is detected and surfaced cleanly without silently breaking navigation, and `editor.cpp` remains untouched.
+
+### `US-061` — Action-Dispatch Routing Across `editor_ui`, `pocketscribe_nav` & `inspector_ui`
+- **Initiative:** `RD-006` | **Target KR:** `OKR-01.2` | **Status:** `Todo`
+- **Narrative:** As a writer using a non-US keyboard or custom muscle memory, I want `editor_ui.cpp`, `pocketscribe_nav.cpp`, and `inspector_ui.cpp` to resolve customizable shortcuts via the action-dispatch keymap table, so that remapped shortcuts work consistently across Editor, Homescreen, Binder, Outliner, and Inspector.
+- **Acceptance Criteria:**
+  - **Scenario 1: Remapped Shortcuts Dispatch Across All Screens**
+    - **Given** custom bindings configured in `.pocketscribe/keymap.json`
+    - **When** the user presses the remapped key combination in Editor, Homescreen, Binder, Outliner, or Split-Pane Inspector
+    - **Then** the corresponding action fires identically to the default shortcut, `editor.cpp`'s keystroke path has `0` changes, and unmodified default bindings preserve 100% existing behavior.
+
+### `US-062` — Dynamic Footer Bars, Menu Labels, `Help (Ctrl+/)` & `Settings -> Keyboard` Rebind Flow
+- **Initiative:** `RD-006` | **Target KR:** `OKR-01.2` | **Status:** `Todo`
+- **Narrative:** As a writer customizing shortcuts on my X4, I want bottom helper bars (`Action: [Key]`), `Ctrl+M` Menu shortcut labels, and the `Help` screen to render active key bindings dynamically—and to rebind or reset shortcuts directly in `Settings -> Keyboard`—so that on-screen hints always match my active keymap.
+- **Acceptance Criteria:**
+  - **Scenario 1: Dynamic Footer, Menu & Help Text**
+    - **Given** active custom or default keybindings in the keymap table
+    - **When** Homescreen, Binder, Outliner, Inspector, `Ctrl+M` Menu, or the `Help` screen renders
+    - **Then** displayed key labels (`Action: [Key]`, `Synchronize (...)`, `Help (...)`, etc.) reflect the active bindings dynamically with zero stale hardcoded key strings for remappable actions.
+  - **Scenario 2: In-App `Settings -> Keyboard` Rebind & Reset**
+    - **Given** `Menu -> Settings -> Device -> Keyboard...` (or `Settings -> Keyboard...`)
+    - **When** the user selects an action, presses a new key combo (or chooses `Reset to defaults`), and confirms
+    - **Then** conflicts are warned before overwriting, `.pocketscribe/keymap.json` updates atomically, and active footers/menus/help reflect the new binding immediately.
+
+### `US-063` — Zero `editor.cpp` Changes & Host/WASM/ESP-IDF Verification Gate
+- **Initiative:** `RD-006` | **Target KR:** `OKR-01.2` | **Status:** `Todo`
+- **Narrative:** As a maintainer, I want `RD-006` verified with zero changes to `editor.cpp`, host ASan/UBSan unit tests covering `keymap.json` parsing/defaults/conflicts/dispatch, and clean WASM + ESP-IDF `xteink_x4_classic` builds.
+- **Acceptance Criteria:**
+  - **Scenario 1: Full Verification Gate**
+    - **Given** the completed `RD-006` implementation
+    - **When** host ASan/UBSan suites (`phase2`–`phase5` + keymap tests), `web_client` WASM, and ESP-IDF `xteink_x4_classic` run
+    - **Then** `editor.cpp` has `0` changes and all tests and builds pass cleanly under the `6.25 MB` OTA slot budget.
 
 ---
 
