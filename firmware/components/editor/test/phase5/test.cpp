@@ -567,6 +567,45 @@ static void test_us060_keymap_table_and_persistence(const std::string &sd_root)
     CHECK(km_bad.get_str(KeyAction::EditorSave) == "Ctrl+S");
 }
 
+static void test_us061_action_dispatch_routing(const std::string &sd_root)
+{
+    std::string p1 = sd_root + "/US061_Proj";
+    mkdir_p(p1 + "/Manuscript");
+    {
+        FILE *f = fopen((p1 + "/Manuscript/Beat1.md").c_str(), "wb");
+        CHECK(f != nullptr);
+        const char *txt = "---\nflag: draft\n---\nHello\n";
+        fwrite(txt, 1, strlen(txt), f);
+        fclose(f);
+    }
+
+    KeymapTable &km = keymap_global();
+    km.reset_defaults();
+
+    KeyCombo c_a, c_v;
+    CHECK(keymap_parse_combo("A", c_a));
+    CHECK(keymap_parse_combo("V", c_v));
+    CHECK(km.set(KeyAction::NavNewFile, c_a));
+    CHECK(km.set(KeyAction::NavSwitchView, c_v));
+
+    NavController nav;
+    nav.open_binder(p1, "US061_Proj", "");
+    CHECK(nav.mode() == NavMode::Binder);
+
+    /* Remapped NavSwitchView ('v') switches Binder -> Outliner; old Tab does not */
+    nav.handle_key({NavKeyCode::Tab, 0, false, false});
+    CHECK(nav.mode() == NavMode::Binder);
+    nav.handle_key({NavKeyCode::Char, 'v', false, false});
+    CHECK(nav.mode() == NavMode::Outliner);
+
+    /* Remapped NavNewFile ('a') enters create-scene prompt */
+    nav.handle_key({NavKeyCode::Char, 'a', false, false});
+    CHECK(nav.creating_scene());
+    nav.handle_key({NavKeyCode::Escape, 0, false, false});
+
+    km.reset_defaults();
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/pocketscribe_phase5.XXXXXX";
@@ -581,6 +620,7 @@ int main(void)
     test_bl006_hide_word_smith_folder(sd_root);
     test_rd016_wrap_around_navigation(sd_root);
     test_us060_keymap_table_and_persistence(sd_root);
+    test_us061_action_dispatch_routing(sd_root);
 
     std::string cmd = "rm -rf '" + sd_root + "'";
     assert(system(cmd.c_str()) == 0);
