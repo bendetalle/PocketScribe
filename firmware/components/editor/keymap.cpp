@@ -83,7 +83,6 @@ static const KeyActionMeta kActionTable[] = {
 
     /* Inspector */
     { KeyAction::InspectorEdit,      KeyContext::Inspector, "inspector.edit",       "Edit Field",            "Enter" },
-    { KeyAction::InspectorCycleFlag, KeyContext::Inspector, "inspector.cycle_flag", "Cycle Flag",            "S" },
     { KeyAction::InspectorPinPicker, KeyContext::Inspector, "inspector.pin_picker", "Pin Note",              "Ctrl+K" },
     { KeyAction::InspectorUnpin,     KeyContext::Inspector, "inspector.unpin",      "Unpin",                 "U" },
 };

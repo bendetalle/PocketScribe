@@ -84,7 +84,6 @@ enum class KeyAction : uint16_t {
 
     /* Split-pane Inspector actions */
     InspectorEdit,
-    InspectorCycleFlag,
     InspectorPinPicker,
     InspectorUnpin,
 

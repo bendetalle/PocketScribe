@@ -6,17 +6,7 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-006` — User-Customizable Keyboard Shortcuts (`keymap.json`)
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
-- **Domain:** Pocket Writing UX | **Priority:** Low
-- **Problem:** Keyboard shortcuts across the Editor, Homescreen, Binder, Outliner, and Inspector are currently fixed, which can clash with personal muscle memory, non-US keyboards, or OS/browser-reserved combinations.
-- **Outcome:** Writers can remap navigation and editor actions via `.pocketscribe/keymap.json` (or an in-app `Settings -> Keyboard` rebind flow) with dynamically updated footer hints and `Help (Ctrl+/)` text.
-- **Hypothesis:** Extracting shortcut checks into an action-dispatch table backed by `.pocketscribe/keymap.json` will allow full user customization without adding latency to `editor.cpp`'s keystroke path.
-- **Scope:**
-  - Action-dispatch keymap table across `pocketscribe_nav`, `inspector_ui`, and `editor_ui`
-  - `.pocketscribe/keymap.json` persistence with safe defaults and conflict warnings
-  - Dynamic shortcut footer bars, Menu shortcut labels, `Help (Ctrl+/)` generation, and in-app `Settings -> Keyboard` rebind/reset flow
-- **User Stories (Active Sprint):** `US-060`, `US-061`, `US-062`, `US-063`
+*(Ready for next initiative.)*
 
 ---
 
@@ -28,11 +18,20 @@
 
 ## 🔭 LATER (20–40% Certainty — Future)
 
-*(Empty — `RD-006` promoted to `🔥 NOW`.)*
+*(Empty.)*
 
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-006` — User-Customizable Keyboard Shortcuts (`keymap.json`) *(`v0.16.0`–`v0.16.1`)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
+- **Domain:** Pocket Writing UX | **Priority:** Low | **Release:** `v0.16.0`..`v0.16.1`
+- **Shipped Capabilities (Production Bedrock):**
+  - Added `keymap.h` / `keymap.cpp` action-dispatch table (`KeyCombo`, `KeyContext`, `KeyAction`, `KeymapTable`) with `.pocketscribe/keymap.json` atomic persistence, safe defaults, malformed-JSON fallback, reserved-key guards, and conflict detection (`US-060`).
+  - Routed `Global`, `Editor`, `Nav`, and `Inspector` shortcuts across `editor_ui.cpp`, `pocketscribe_nav.cpp`, and `inspector_ui.cpp` through `keymap_global()` with `0` changes to `editor.cpp` (`US-061`).
+  - Made Homescreen, Binder, Outliner, Inspector, and Editor footers/headers, `Ctrl+M` Menu labels, and `Help` text dynamic, and added `Settings -> Device -> Shortcuts...` live rebind/conflict/reset flow (`US-062`, `US-063`).
+- **Delivered Stories:** `US-060`, `US-061`, `US-062`, `US-063`
 
 ### `RD-016` — Wrap-Around Cursor Navigation Across All Menus & Lists *(`v0.15.0`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
