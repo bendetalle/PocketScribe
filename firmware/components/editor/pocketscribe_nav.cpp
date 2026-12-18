@@ -5,6 +5,7 @@
  */
 #include "pocketscribe_nav.h"
 #include "sleep_stats.h"
+#include "keymap.h"
 
 #include <algorithm>
 #include <cctype>
@@ -217,14 +218,18 @@ NavResult NavController::handle_homescreen_key(const NavKey &key)
         }
         return NavResult{NavAction::Redraw, "", "", ""};
     }
-    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-        (key.ch == 'n' || key.ch == 'N')) {
+    uint8_t km_mod = (key.ctrl ? KEYMAP_MOD_CTRL : 0) | (key.alt ? KEYMAP_MOD_ALT : 0);
+    uint8_t km_raw = (key.code == NavKeyCode::Tab) ? 0x2B
+                   : (key.code == NavKeyCode::Enter) ? 0x28
+                   : (key.code == NavKeyCode::Space) ? 0x2C
+                   : 0;
+    char km_sc = (key.code == NavKeyCode::Char) ? key.ch : 0;
+    if (keymap_global().matches(KeyAction::NavNewFile, km_mod, km_raw, km_sc)) {
         creating_project_ = true;
         name_draft_.clear();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
-    if (key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-        (key.ch == 'b' || key.ch == 'B')) {
+    if (keymap_global().matches(KeyAction::EditorBinder, km_mod, km_raw, km_sc)) {
         if (!home_new_row_) {
             if (const HomeProjectRow *sel = home_.selected()) {
                 from_homescreen_ = true;
@@ -259,9 +264,16 @@ NavResult NavController::handle_binder_key(const NavKey &key)
         close();
         return NavResult{NavAction::Close, "", "", ""};
     }
-    if (key.code == NavKeyCode::Tab ||
-        (key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-         (key.ch == 'o' || key.ch == 'O'))) {
+    uint8_t km_mod = (key.ctrl ? KEYMAP_MOD_CTRL : 0) | (key.alt ? KEYMAP_MOD_ALT : 0);
+    uint8_t km_raw = (key.code == NavKeyCode::Tab) ? 0x2B
+                   : (key.code == NavKeyCode::Enter) ? 0x28
+                   : (key.code == NavKeyCode::Space) ? 0x2C
+                   : 0;
+    char km_sc = (key.code == NavKeyCode::Char) ? key.ch : 0;
+    KeyAction nav_act = keymap_global().dispatch(KeyContext::Nav, km_mod, km_raw, km_sc);
+
+    if (nav_act == KeyAction::NavSwitchView ||
+        keymap_global().matches(KeyAction::EditorOutliner, km_mod, km_raw, km_sc)) {
         flip_binder_to_outliner();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
@@ -281,20 +293,17 @@ NavResult NavController::handle_binder_key(const NavKey &key)
         binder_.collapse_selected();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
-    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-        (key.ch == 'n' || key.ch == 'N')) {
+    if (nav_act == KeyAction::NavNewFile) {
         creating_binder_file_ = true;
         name_draft_.clear();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
-    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-        (key.ch == 'f' || key.ch == 'F')) {
+    if (nav_act == KeyAction::NavNewFolder) {
         creating_binder_folder_ = true;
         name_draft_.clear();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
-    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-        (key.ch == 'm' || key.ch == 'M')) {
+    if (nav_act == KeyAction::NavMoveItem) {
         if (const BinderRow *sel = binder_.selected(); sel && !sel->is_dir) {
             move_targets_ = binder_.list_folders();
             move_cursor_ = 0;
@@ -303,8 +312,7 @@ NavResult NavController::handle_binder_key(const NavKey &key)
         }
         return NavResult{NavAction::None, "", "", ""};
     }
-    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-        (key.ch == 'x' || key.ch == 'X')) {
+    if (nav_act == KeyAction::NavDeleteItem) {
         if (const BinderRow *sel = binder_.selected(); sel && !sel->is_dir) {
             confirming_delete_ = true;
             delete_target_label_ = sel->name;
@@ -338,13 +346,22 @@ NavResult NavController::handle_outliner_key(const NavKey &key)
         close();
         return NavResult{NavAction::Close, "", "", ""};
     }
-    if (key.code == NavKeyCode::Tab ||
-        (key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-         (key.ch == 'b' || key.ch == 'B'))) {
+    uint8_t km_mod = (key.ctrl ? KEYMAP_MOD_CTRL : 0) | (key.alt ? KEYMAP_MOD_ALT : 0);
+    uint8_t km_raw = (key.code == NavKeyCode::Tab) ? 0x2B
+                   : (key.code == NavKeyCode::Up) ? 0x52
+                   : (key.code == NavKeyCode::Down) ? 0x51
+                   : (key.code == NavKeyCode::Enter) ? 0x28
+                   : (key.code == NavKeyCode::Space) ? 0x2C
+                   : 0;
+    char km_sc = (key.code == NavKeyCode::Char) ? key.ch : 0;
+    KeyAction nav_act = keymap_global().dispatch(KeyContext::Nav, km_mod, km_raw, km_sc);
+
+    if (nav_act == KeyAction::NavSwitchView ||
+        keymap_global().matches(KeyAction::EditorBinder, km_mod, km_raw, km_sc)) {
         flip_outliner_to_binder();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
-    if ((key.alt && !key.ctrl && key.code == NavKeyCode::Up) ||
+    if (nav_act == KeyAction::NavReorderUp ||
         (key.ctrl && !key.alt && key.code == NavKeyCode::Up) ||
         (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
          (key.ch == 'u' || key.ch == 'U'))) {
@@ -354,7 +371,7 @@ NavResult NavController::handle_outliner_key(const NavKey &key)
         }
         return NavResult{NavAction::None, "", "", ""};
     }
-    if ((key.alt && !key.ctrl && key.code == NavKeyCode::Down) ||
+    if (nav_act == KeyAction::NavReorderDown ||
         (key.ctrl && !key.alt && key.code == NavKeyCode::Down) ||
         (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
          (key.ch == 'd' || key.ch == 'D'))) {
@@ -392,22 +409,19 @@ NavResult NavController::handle_outliner_key(const NavKey &key)
         }
         return NavResult{NavAction::Redraw, "", "", ""};
     }
-    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-        (key.ch == 'n' || key.ch == 'N')) {
+    if (nav_act == KeyAction::NavNewFile) {
         creating_scene_ = true;
         name_draft_.clear();
         return NavResult{NavAction::Redraw, "", "", ""};
     }
-    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-        (key.ch == 's' || key.ch == 'S')) {
+    if (nav_act == KeyAction::NavCycleFlag) {
         if (!outliner_new_row_ && !outliner_.empty()) {
             outliner_.cycle_selected_flag();
             return NavResult{NavAction::Redraw, "", "", ""};
         }
         return NavResult{NavAction::None, "", "", ""};
     }
-    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-        (key.ch == 'e' || key.ch == 'E')) {
+    if (nav_act == KeyAction::NavEditItem) {
         if (!outliner_new_row_) {
             if (const OutlinerItem *sel = outliner_.selected()) {
                 editing_synopsis_ = true;
@@ -417,8 +431,7 @@ NavResult NavController::handle_outliner_key(const NavKey &key)
         }
         return NavResult{NavAction::None, "", "", ""};
     }
-    if (!key.alt && !key.ctrl && key.code == NavKeyCode::Char &&
-        (key.ch == 'x' || key.ch == 'X')) {
+    if (nav_act == KeyAction::NavDeleteItem) {
         if (!outliner_new_row_) {
             if (const OutlinerItem *sel = outliner_.selected()) {
                 confirming_delete_ = true;

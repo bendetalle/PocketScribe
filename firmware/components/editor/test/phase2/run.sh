@@ -14,6 +14,7 @@ c++ -std=c++17 -Wall -Wextra -Werror -g -O1 \
     "$ED/frontmatter.cpp" \
     "$ED/ws_structure.cpp" \
     "$ED/project_config.cpp" \
+    "$ED/keymap.cpp" \
     "$ED/binder_ui.cpp" \
     "$ED/outliner_ui.cpp" \
     "$ED/sleep_stats.cpp" \

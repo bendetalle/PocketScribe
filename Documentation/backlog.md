@@ -18,7 +18,7 @@
     - **Then** the conflict is detected and surfaced cleanly without silently breaking navigation, and `editor.cpp` remains untouched.
 
 ### `US-061` — Action-Dispatch Routing Across `editor_ui`, `pocketscribe_nav` & `inspector_ui`
-- **Initiative:** `RD-006` | **Target KR:** `OKR-01.2` | **Status:** `Todo`
+- **Initiative:** `RD-006` | **Target KR:** `OKR-01.2` | **Status:** `Done`
 - **Narrative:** As a writer using a non-US keyboard or custom muscle memory, I want `editor_ui.cpp`, `pocketscribe_nav.cpp`, and `inspector_ui.cpp` to resolve customizable shortcuts via the action-dispatch keymap table, so that remapped shortcuts work consistently across Editor, Homescreen, Binder, Outliner, and Inspector.
 - **Acceptance Criteria:**
   - **Scenario 1: Remapped Shortcuts Dispatch Across All Screens**

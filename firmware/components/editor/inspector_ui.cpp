@@ -4,6 +4,7 @@
  * Strictly isolated from editor.cpp's keystroke path (0 ms typing overhead).
  */
 #include "inspector_ui.h"
+#include "keymap.h"
 
 #include <algorithm>
 #include <cctype>
@@ -1109,10 +1110,13 @@ InspectorResult InspectorController::handle_pane_key(const InspectorKey &key)
         return res;
     }
 
-    if ((key.alt && key.code == InspectorKeyCode::Char &&
-         (key.ch == 'p' || key.ch == 'P')) ||
-        (key.ctrl && !key.alt && key.code == InspectorKeyCode::Char &&
-         (key.ch == 'k' || key.ch == 'K'))) {
+    uint8_t km_mod = (key.ctrl ? KEYMAP_MOD_CTRL : 0) | (key.alt ? KEYMAP_MOD_ALT : 0);
+    uint8_t km_raw = (key.code == InspectorKeyCode::Enter) ? 0x28 : 0;
+    char km_sc = (key.code == InspectorKeyCode::Char) ? key.ch : 0;
+    KeyAction insp_act = keymap_global().dispatch(KeyContext::Inspector, km_mod, km_raw, km_sc);
+
+    if (insp_act == KeyAction::InspectorPinPicker ||
+        keymap_global().matches(KeyAction::EditorPinPicker, km_mod, km_raw, km_sc)) {
         open_picker();
         res.action = InspectorAction::OpenPicker;
         return res;
@@ -1127,8 +1131,7 @@ InspectorResult InspectorController::handle_pane_key(const InspectorKey &key)
         res.action = InspectorAction::Redraw;
         return res;
     }
-    if (key.code == InspectorKeyCode::Char && !key.alt && !key.ctrl &&
-        (key.ch == 's' || key.ch == 'S')) {
+    if (insp_act == KeyAction::InspectorCycleFlag) {
         std::string fm_raw;
         bool fm_changed = false;
         if (inspector_.cycle_flag(&fm_raw, &fm_changed)) {
@@ -1141,7 +1144,7 @@ InspectorResult InspectorController::handle_pane_key(const InspectorKey &key)
         }
         return res;
     }
-    if (key.code == InspectorKeyCode::Enter ||
+    if (insp_act == KeyAction::InspectorEdit ||
         (key.code == InspectorKeyCode::Char && !key.alt && !key.ctrl &&
          (key.ch == 'e' || key.ch == 'E'))) {
         if (inspector_.begin_edit()) {

@@ -36,6 +36,7 @@
 #include "projects.h"
 #include "pocketscribe_nav.h"
 #include "inspector_ui.h"
+#include "keymap.h"
 #include "ps_icons.h"
 #include "ps_lexend_fonts.h"
 #include "dual_boot.h"
@@ -6154,8 +6155,24 @@ extern "C" void editor_ui_schedule_boot_splash(uint32_t delay_ms)
     }
 }
 
+/* ---- Keymap loading & dispatch (.pocketscribe/keymap.json, US-061) ---- */
+static bool s_keymap_loaded = false;
+static void keymap_ensure_loaded(void)
+{
+    if (s_keymap_loaded) return;
+    if (!sd_card_is_mounted()) return;
+    const char *mp = sd_card_get_mount_point();
+    if (!mp || !mp[0]) return;
+    pocketscribe::KeymapLoadResult res = pocketscribe::keymap_global().load(mp);
+    s_keymap_loaded = true;
+    if (!res.warning.empty()) {
+        editor_ui_set_status(res.warning.c_str());
+    }
+}
+
 extern "C" void editor_ui_show_file_browser(void)
 {
+    keymap_ensure_loaded();
     if (s_boot_splash_timer) {
         lv_timer_delete(s_boot_splash_timer);
         s_boot_splash_timer = NULL;
@@ -11493,18 +11510,18 @@ static void handle_menu_key(const kb_event_t *ev)
     case KB_KEY_F1:
         close_menu();
         break;
-    default:
-        /* Ctrl+M toggles the menu closed as well. */
-        if ((ev->modifier & (KB_MOD_LCTRL | KB_MOD_RCTRL)) &&
-            !(ev->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) &&
-            kb_layout_shortcut_char(ev->keycode) == 'm') {
+    default: {
+        uint8_t km_mod = pocketscribe::keymap_normalize_mods(ev->modifier, kb_layout_has_altgr());
+        char km_sc = kb_layout_shortcut_char(ev->keycode);
+        /* Ctrl+M (or remapped GlobalMenu) toggles the menu closed as well. */
+        if (pocketscribe::keymap_global().matches(
+                pocketscribe::KeyAction::GlobalMenu, km_mod, ev->keycode, km_sc)) {
             close_menu();
             break;
         }
-        /* Ctrl+P enters deep sleep from the menu as well. */
-        if ((ev->modifier & (KB_MOD_LCTRL | KB_MOD_RCTRL)) &&
-            !(ev->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) &&
-            kb_layout_shortcut_char(ev->keycode) == 'p') {
+        /* Ctrl+P (or remapped GlobalSleep) enters deep sleep from the menu as well. */
+        if (pocketscribe::keymap_global().matches(
+                pocketscribe::KeyAction::GlobalSleep, km_mod, ev->keycode, km_sc)) {
             editor_ui_request_sleep();
             break;
         }
@@ -11527,6 +11544,7 @@ static void handle_menu_key(const kb_event_t *ev)
         }
         break;
     }
+}
 }
 
 /* ---- Help screen ---- */
@@ -16082,7 +16100,9 @@ static void handle_editor_key_main(const kb_event_t *ev)
     }
 #endif
 
-    /* F1 opens the menu */
+    /* F1 / F10 hardware fallbacks + customizable Global shortcuts */
+    uint8_t km_mod = pocketscribe::keymap_normalize_mods(ev->modifier, kb_layout_has_altgr());
+    char km_sc = kb_layout_shortcut_char(ev->keycode);
     if (ev->keycode == KB_KEY_F1) {
         show_menu();
         return;
@@ -16091,25 +16111,45 @@ static void handle_editor_key_main(const kb_event_t *ev)
         show_help(HELP_FROM_EDITOR);
         return;
     }
-    /* Right Alt is AltGr on layouts that have one (AltGr + i types
-     * i-acute on the UK layout), so only Left Alt is Alt there. */
-    uint8_t alt_mask = kb_layout_has_altgr() ? KB_MOD_LALT
-                                             : (KB_MOD_LALT | KB_MOD_RALT);
-    if ((ev->modifier & alt_mask) && !ctrl) {
-        char ak = kb_layout_shortcut_char(ev->keycode);
-        if (ak == 'i') {
-            /* Alt+I: file information for the focused document. */
-            show_editor_fileinfo();
-            return;
-        }
-        if (ak == 'b' || ak == 'o' || ak == 'h') {
-            ps_open_modal(ak);
-            return;
-        }
-        if (ak == 'p') {
-            ps_open_pin_picker();
-            return;
-        }
+    switch (pocketscribe::keymap_global().dispatch(
+                pocketscribe::KeyContext::Global, km_mod, ev->keycode, km_sc)) {
+    case pocketscribe::KeyAction::GlobalMenu:
+        show_menu();
+        return;
+    case pocketscribe::KeyAction::GlobalHelp:
+        show_help(HELP_FROM_EDITOR);
+        return;
+    case pocketscribe::KeyAction::GlobalSync:
+        start_project_sync();
+        return;
+    case pocketscribe::KeyAction::GlobalSleep:
+        if (editor_is_modified()) show_sleep_prompt();
+        else                      standby_enter_sleep();
+        return;
+#if defined(CONFIG_DRAFTLING_DISPLAY_EPD)
+    case pocketscribe::KeyAction::GlobalRefresh:
+        epd_ctrl_r_refresh();
+        return;
+#endif
+    default:
+        break;
+    }
+
+    /* Customizable Editor navigation/pane shortcuts before read-only / inspector checks */
+    pocketscribe::KeyAction ed_act = pocketscribe::keymap_global().dispatch(
+        pocketscribe::KeyContext::Editor, km_mod, ev->keycode, km_sc);
+    switch (ed_act) {
+    case pocketscribe::KeyAction::EditorFileInfo:    show_editor_fileinfo(); return;
+    case pocketscribe::KeyAction::EditorHomescreen:  ps_open_modal('h'); return;
+    case pocketscribe::KeyAction::EditorBinder:      ps_open_modal('b'); return;
+    case pocketscribe::KeyAction::EditorOutliner:    ps_open_modal('o'); return;
+    case pocketscribe::KeyAction::EditorPinPicker:   ps_open_pin_picker(); return;
+    case pocketscribe::KeyAction::EditorSplitNone:   editor_ui_apply_split_mode(SPLIT_NONE); return;
+    case pocketscribe::KeyAction::EditorSplitHalf:   editor_ui_apply_split_mode(SPLIT_HALF); return;
+    case pocketscribe::KeyAction::EditorSplitCycle:  editor_ui_cycle_wide_split(); return;
+    case pocketscribe::KeyAction::EditorSplitSwap:   editor_ui_swap_panes(); return;
+    case pocketscribe::KeyAction::EditorSwitchPane:  editor_ui_focus_other_pane(); return;
+    default: break;
     }
 
     /* Defense-in-depth, not the primary guard: commit_usb_msc_pending_mode()
@@ -16142,33 +16182,6 @@ static void handle_editor_key_main(const kb_event_t *ev)
         return;
     }
 
-    /* Ctrl shortcuts */
-    if (ctrl) {
-        /* Ctrl+1 / Ctrl+2 / Ctrl+3 control the split layout. HID
-         * keycodes: 1 = 0x1E, 2 = 0x1F, 3 = 0x20. Handled by keycode
-         * (not layout translation) so they work in any layout. */
-        if (ev->keycode == 0x1E) {            /* Ctrl+1: single pane */
-            editor_ui_apply_split_mode(SPLIT_NONE);
-            return;
-        }
-        if (ev->keycode == 0x1F) {            /* Ctrl+2: equal split */
-            editor_ui_apply_split_mode(SPLIT_HALF);
-            return;
-        }
-        if (ev->keycode == 0x20) {            /* Ctrl+3: 2/3 <-> 1/3 */
-            editor_ui_cycle_wide_split();
-            return;
-        }
-        if (ev->keycode == 0x21) {            /* Ctrl+4: swap the panes */
-            editor_ui_swap_panes();
-            return;
-        }
-        if (ev->keycode == KB_KEY_TAB) {      /* Ctrl+Tab: switch pane */
-            editor_ui_focus_other_pane();
-            return;
-        }
-    }
-
     /* When Pane 1 has focus in Linked Frontmatter Inspector mode, route
      * non-global keys to inspector_ui.cpp (zero overhead when typing in Pane 0). */
     if (s_pane_count > 1 && s_focus == 1 && pocketscribe_inspector_is_linked_active()) {
@@ -16176,6 +16189,85 @@ static void handle_editor_key_main(const kb_event_t *ev)
                                                s_panes[1].w, s_panes[1].h,
                                                ps_before_fm_write, ps_on_fm_saved,
                                                ps_on_pin_file, ps_on_unpin);
+        return;
+    }
+
+    /* Remaining customizable Editor actions (editing / search / focus / layout) */
+    switch (ed_act) {
+    case pocketscribe::KeyAction::EditorUndo:
+        editor_undo_redo(false);
+        return;
+    case pocketscribe::KeyAction::EditorRedo:
+        editor_undo_redo(true);
+        return;
+    case pocketscribe::KeyAction::EditorSave:
+        show_save_prompt();
+        return;
+    case pocketscribe::KeyAction::EditorCopy:
+        if (editor_copy()) {
+            host_clipboard_export();
+            editor_ui_set_status("Copied");
+        } else if (editor_selection_active())
+            editor_ui_set_status("Copy failed: no memory or SD card");
+        ensure_cursor_visible();
+        editor_ui_refresh();
+        return;
+    case pocketscribe::KeyAction::EditorCut:
+        if (s_append_only) {
+            editor_ui_set_status("Append-only: deletion disabled");
+            return;
+        }
+        if (editor_cut()) {
+            host_clipboard_export();
+            editor_ui_set_status("Cut");
+        } else if (editor_selection_active())
+            editor_ui_set_status("Cut failed: no memory or SD card");
+        ensure_cursor_visible();
+        editor_ui_refresh();
+        return;
+    case pocketscribe::KeyAction::EditorPaste:
+        if (s_append_only && !cursor_at_doc_end()) {
+            editor_clear_selection();
+            editor_move_doc_end();
+        }
+        if (s_host_paste_pending) return;
+        if (editor_host_clipboard_request()) {
+            s_host_paste_pending = true;
+            s_host_paste_start = lv_tick_get();
+            return;
+        }
+        if (!editor_paste())
+            editor_ui_set_status("Buffer full -- paste truncated");
+        ensure_cursor_visible();
+        editor_ui_refresh();
+        return;
+    case pocketscribe::KeyAction::EditorSelectAll:
+        editor_select_all();
+        ensure_cursor_visible();
+        editor_ui_refresh();
+        return;
+    case pocketscribe::KeyAction::EditorFind:
+        show_search_prompt(false);
+        return;
+    case pocketscribe::KeyAction::EditorFindReplace:
+        show_search_prompt(true);
+        return;
+    case pocketscribe::KeyAction::EditorFocusMode:
+        toggle_focus_mode();
+        return;
+    case pocketscribe::KeyAction::EditorCycleLayout:
+        kb_layout_next();
+        save_current_layout_to_nvs();
+        bars_flash_request();
+        return;
+    default:
+        break;
+    }
+    if (shift && pocketscribe::keymap_global().matches(
+                     pocketscribe::KeyAction::EditorUndo,
+                     (uint8_t)(km_mod & ~pocketscribe::KEYMAP_MOD_SHIFT),
+                     ev->keycode, km_sc)) {
+        editor_undo_redo(true);
         return;
     }
 
@@ -16248,87 +16340,17 @@ static void handle_editor_key_main(const kb_event_t *ev)
         }
 
         switch (ch) {
-        case 'z':
-            /* Ctrl+Z undo, Ctrl+Shift+Z redo. */
-            editor_undo_redo(shift);
-            return;
-        case 'y':
-            editor_undo_redo(true);
-            return;
-        case 's':
-            show_save_prompt();
-            break;
         case 't':
             /* Ctrl+T: start / stop the writing timer or word goal. */
             show_ptimer_prompt();
             return;
         case 'o':
-            /* Opening another file leaves the current document behind.
-             * If it has unsaved changes, prompt to save / discard /
-             * cancel first (same dialog as Esc, whose save and discard
-             * paths both proceed to the file browser); otherwise open
-             * the browser straight away. */
             if (editor_is_modified()) {
                 show_exit_prompt();
             } else {
                 editor_ui_show_file_browser();
             }
             return;
-        case 'c':
-            if (editor_copy()) {
-                host_clipboard_export();
-                editor_ui_set_status("Copied");
-            } else if (editor_selection_active())
-                editor_ui_set_status("Copy failed: no memory or SD card");
-            ensure_cursor_visible();
-            editor_ui_refresh();
-            return;
-        case 'x':
-            if (s_append_only) {
-                editor_ui_set_status("Append-only: deletion disabled");
-                return;
-            }
-            if (editor_cut()) {
-                host_clipboard_export();
-                editor_ui_set_status("Cut");
-            } else if (editor_selection_active())
-                editor_ui_set_status("Cut failed: no memory or SD card");
-            ensure_cursor_visible();
-            editor_ui_refresh();
-            return;
-        case 'v':
-            if (s_append_only && !cursor_at_doc_end()) {
-                editor_clear_selection();
-                editor_move_doc_end();
-            }
-            if (s_host_paste_pending) return;
-            if (editor_host_clipboard_request()) {
-                /* The text comes later: editor_ui_host_clipboard_text(). */
-                s_host_paste_pending = true;
-                s_host_paste_start = lv_tick_get();
-                return;
-            }
-            if (!editor_paste())
-                editor_ui_set_status("Buffer full -- paste truncated");
-            ensure_cursor_visible();
-            editor_ui_refresh();
-            return;
-        case 'a':
-            editor_select_all();
-            ensure_cursor_visible();
-            editor_ui_refresh();
-            return;
-        case 'f':
-            show_search_prompt(false);
-            return;
-        case 'h':
-            if (shift) show_search_prompt(true);
-            else       toggle_focus_mode();
-            return;
-        case 'g':
-            /* Sync the focused document's project. */
-            start_project_sync();
-            break;
         case 'w':
 #if defined(CONFIG_DRAFTLING_NETWORK_HOST_MANAGED)
             break;   /* the host's network */
@@ -16342,16 +16364,6 @@ static void handle_editor_key_main(const kb_event_t *ev)
                 editor_ui_set_status("WiFi: disconnecting...");
             }
             break;
-        case 'l':
-            /* Ctrl+L: cycle keyboard layout */
-            kb_layout_next();
-            save_current_layout_to_nvs();
-            bars_flash_request();
-            break;
-        case 'm':
-            /* Ctrl+M: menu, equivalent to F1 */
-            show_menu();
-            return;
         case 'e':
             /* Ctrl+E: open Folder Binder (same as Alt+B) */
             ps_open_modal('b');
@@ -16364,26 +16376,8 @@ static void handle_editor_key_main(const kb_event_t *ev)
             /* Ctrl+K: open Pin Reference picker (same as Alt+P) */
             ps_open_pin_picker();
             return;
-        case '/':
-            /* Ctrl+/: Help (same as F10) */
-            show_help(HELP_FROM_EDITOR);
-            return;
-        case 'p':
-            /* Ctrl+P: enter deep sleep. With unsaved changes in the
-             * active document, ask first (save / discard / cancel);
-             * otherwise sleep straight away. */
-            if (editor_is_modified()) {
-                show_sleep_prompt();
-            } else {
-                standby_enter_sleep();
-            }
-            return;
 #if defined(CONFIG_DRAFTLING_DISPLAY_HAS_BACKLIGHT) && !defined(CONFIG_DRAFTLING_DISPLAY_BACKLIGHT_BINARY)
         case 'b': {
-            /* Ctrl+B: cycle to the next backlight / front-light
-             * brightness step (same cycle as F1 -> Settings ->
-             * Backlight). Applied immediately and persisted in NVS
-             * so the value survives reboot / deep sleep. */
             int bi = find_backlight_option(s_backlight_pct);
             bi = (bi + 1) % BACKLIGHT_OPTION_COUNT;
             s_backlight_pct = BACKLIGHT_OPTIONS[bi];
@@ -16394,22 +16388,6 @@ static void handle_editor_key_main(const kb_event_t *ev)
             editor_ui_set_status(sbuf);
             return;
         }
-#endif
-#if defined(CONFIG_DRAFTLING_DISPLAY_EPD)
-        case 'r':
-            /* Ctrl+R: force a full e-paper refresh to clear ghosting
-             * and any stale "overwritten" pixels left behind by partial
-             * refreshes. Re-displaying the existing framebuffer is not
-             * enough -- the garbage lives in the framebuffer itself, so
-             * wipe it to the background colour and invalidate the active
-             * screen to make LVGL repaint every widget from scratch
-             * (display_clear() also flags the next flush as a full
-             * refresh). Mirrors the font-size-change path above.
-             * The fast refresh method (display_refresh_mode.h) diffs
-             * the repainted frame against the last one, which would
-             * discard it, so it refreshes the panel explicitly. */
-            epd_ctrl_r_refresh();
-            return;
 #endif
         default: break;
         }
@@ -17147,12 +17125,19 @@ static void handle_inpane_browser_key(const kb_event_t *ev)
      * pane can open a file of another project. Ctrl+Tab leaves the
      * selector for the other pane. */
     if (ev->keycode == KB_KEY_F1 ||
-        (ctrl && kb_layout_shortcut_char(ev->keycode) == 'm')) {
+        pocketscribe::keymap_global().matches(
+            pocketscribe::KeyAction::GlobalMenu,
+            pocketscribe::keymap_normalize_mods(ev->modifier, kb_layout_has_altgr()),
+            ev->keycode, kb_layout_shortcut_char(ev->keycode))) {
         close_inpane_browser();
         show_menu();
         return;
     }
-    if (ev->keycode == KB_KEY_F10) {
+    if (ev->keycode == KB_KEY_F10 ||
+        pocketscribe::keymap_global().matches(
+            pocketscribe::KeyAction::GlobalHelp,
+            pocketscribe::keymap_normalize_mods(ev->modifier, kb_layout_has_altgr()),
+            ev->keycode, kb_layout_shortcut_char(ev->keycode))) {
         show_help(HELP_FROM_INPANE);
         return;
     }
@@ -17385,20 +17370,31 @@ static void process_key_event(const kb_event_t *ev)
     } else if (pocketscribe_inspector_is_picker_open()) {
         pocketscribe_inspector_handle_picker_key(e);
     } else if (pocketscribe_modal_is_open()) {
-        bool ctrl = (e->modifier & (KB_MOD_LCTRL | KB_MOD_RCTRL)) != 0;
-        char sc = kb_layout_shortcut_char(e->keycode);
-        if ((e->keycode == KB_KEY_F1 && !e->modifier) ||
-            (ctrl && !(e->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) && sc == 'm')) {
+        uint8_t km_mod = pocketscribe::keymap_normalize_mods(e->modifier, kb_layout_has_altgr());
+        char km_sc = kb_layout_shortcut_char(e->keycode);
+        if (e->keycode == KB_KEY_F1) {
             show_menu();
-        } else if ((e->keycode == KB_KEY_F10 && !e->modifier) ||
-                   (ctrl && !(e->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) && sc == '/')) {
+        } else if (e->keycode == KB_KEY_F10) {
             show_help(s_editor_screen_active ? HELP_FROM_EDITOR : HELP_FROM_BROWSER);
-        } else if (ctrl && !(e->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) && sc == 'g') {
-            start_project_sync();
-        } else if (ctrl && !(e->modifier & ~(KB_MOD_LCTRL | KB_MOD_RCTRL)) && sc == 'p') {
-            editor_ui_request_sleep();
         } else {
-            pocketscribe_modal_handle_key(e);
+            switch (pocketscribe::keymap_global().dispatch(
+                        pocketscribe::KeyContext::Global, km_mod, e->keycode, km_sc)) {
+            case pocketscribe::KeyAction::GlobalMenu:
+                show_menu();
+                break;
+            case pocketscribe::KeyAction::GlobalHelp:
+                show_help(s_editor_screen_active ? HELP_FROM_EDITOR : HELP_FROM_BROWSER);
+                break;
+            case pocketscribe::KeyAction::GlobalSync:
+                start_project_sync();
+                break;
+            case pocketscribe::KeyAction::GlobalSleep:
+                editor_ui_request_sleep();
+                break;
+            default:
+                pocketscribe_modal_handle_key(e);
+                break;
+            }
         }
     } else if (s_editor_screen_active) {
         handle_editor_key(e);
@@ -19862,6 +19858,7 @@ extern "C" void editor_ui_init(void)
     load_active_layouts_from_nvs();
     load_current_layout_from_nvs();
     load_margins_from_nvs();
+    keymap_ensure_loaded();
     s_pending_portrait = display_orientation_get_pending_portrait();
     s_pending_upside_down = display_flip_get_pending_upside_down();
     s_pending_scale2x = display_scale_get_pending_2x();
