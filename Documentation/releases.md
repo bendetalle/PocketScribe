@@ -4,6 +4,15 @@
 
 ---
 
+## `v0.16.1` — Move `Shortcuts...` Under `Device...` & Consolidate `Cycle Flag` (`RD-006`)
+- **Date:** 2026-12-18
+- **Commit:** `HEAD` *(Hotfix patch on v0.16.0: move Shortcuts... under Settings -> Device..., consolidate duplicate Cycle Flag [S] binding, and graduate RD-006 to DONE)*
+- **Initiative:** `RD-006` (`OKR-01.2`)
+- **Highlights:**
+  - Moved `Shortcuts...` from `Settings` (`MENU_LVL_DEVICE`) into `Settings -> Device...` (`SET_ITEM_SHORTCUTS` -> `MENU_LVL_SHORTCUTS`) with `Back (Esc)` returning directly to `Device...` (`editor_ui.cpp`).
+  - Consolidated `InspectorCycleFlag` into `NavCycleFlag` (`Cycle Flag: [S]`) across `keymap.h`, `keymap.cpp`, and `inspector_ui.cpp` so only one `Cycle Flag` entry appears in `Shortcuts...`.
+  - Bumped `PROJECT_VER` to `0.16.1` (`firmware/CMakeLists.txt`), graduated `RD-006` to `DONE`, and flashed `v0.16.1` to physical X4 v2.
+
 ## `v0.16.0` — User-Customizable Keyboard Shortcuts (`RD-006`)
 - **Date:** 2026-12-18
 - **Commit:** `HEAD` *(RD-006: action-dispatch keymap table, .pocketscribe/keymap.json persistence, dynamic footers/menus/Help, and Settings -> Shortcuts rebind flow)*

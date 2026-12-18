@@ -619,7 +619,7 @@ InspectorScreenBuffer FrontmatterInspectorModel::render(int width_px, int height
     } else if (focused) {
         buf.footer = clamp_text(
             "Edit: [" + keymap_global().get_str(KeyAction::InspectorEdit) +
-            "]  Flag: [" + keymap_global().get_str(KeyAction::InspectorCycleFlag) +
+            "]  Flag: [" + keymap_global().get_str(KeyAction::NavCycleFlag) +
             "]  Pin: [" + keymap_global().get_str(KeyAction::InspectorPinPicker) +
             "]  Prose: [" + keymap_global().get_str(KeyAction::EditorSwitchPane) + "]", cols);
     } else {
@@ -1138,7 +1138,7 @@ InspectorResult InspectorController::handle_pane_key(const InspectorKey &key)
         res.action = InspectorAction::Redraw;
         return res;
     }
-    if (insp_act == KeyAction::InspectorCycleFlag) {
+    if (keymap_global().matches(KeyAction::NavCycleFlag, km_mod, km_raw, km_sc)) {
         std::string fm_raw;
         bool fm_changed = false;
         if (inspector_.cycle_flag(&fm_raw, &fm_changed)) {

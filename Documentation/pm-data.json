@@ -333,6 +333,19 @@
   ],
   "releases": [
     {
+      "version": "v0.16.1",
+      "date": "2026-12-18",
+      "title": "Move Shortcuts under Device & Consolidate Cycle Flag (RD-006)",
+      "initiative": "RD-006",
+      "targetKR": "OKR-01.2",
+      "stories": [
+        "US-060",
+        "US-061",
+        "US-062",
+        "US-063"
+      ]
+    },
+    {
       "version": "v0.16.0",
       "date": "2026-12-18",
       "title": "User-Customizable Keyboard Shortcuts (RD-006)",
@@ -1191,7 +1204,7 @@
     {
       "backlogIds": [],
       "bedrock": [],
-      "column": "now",
+      "column": "done",
       "domain": "Pocket Writing UX",
       "hypothesis": "Extracting shortcut checks into an action-dispatch table backed by .pocketscribe/keymap.json will allow full user customization without adding latency to editor.cpp's keystroke path.",
       "id": "RD-006",
@@ -1216,7 +1229,10 @@
         ".pocketscribe/keymap.json persistence with safe defaults and conflict warnings",
         "Dynamic shortcut footer bars and F10 Help generation from active bindings"
       ],
-      "title": "User-Customizable Keyboard Shortcuts (keymap.json)"
+      "title": "User-Customizable Keyboard Shortcuts (keymap.json)",
+      "horizon": "done",
+      "status": "done",
+      "release": "v0.16.1"
     },
     {
       "backlogIds": [],

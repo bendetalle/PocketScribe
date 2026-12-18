@@ -6866,7 +6866,7 @@ static const char *menu_level_header(menu_level_t lvl)
     case MENU_LVL_BLE:     return "PocketScribe > Menu > Settings > Bluetooth";
     case MENU_LVL_WIFI:    return "PocketScribe > Menu > Settings > WiFi";
     case MENU_LVL_SYSTEM:  return "PocketScribe > Menu > Settings > System";
-    case MENU_LVL_SHORTCUTS: return "PocketScribe > Menu > Settings > Shortcuts";
+    case MENU_LVL_SHORTCUTS: return "PocketScribe > Device > Shortcuts";
     case MENU_LVL_STORAGE: return "PocketScribe > Menu > Storage";
     case MENU_LVL_SYNC_PROJ: {
         static char sync_proj_hdr[80];
@@ -6921,7 +6921,6 @@ static void refresh_menu_items(void)
 
     case MENU_LVL_DEVICE:
         menu_add(MENU_ITEM_SETTINGS, "Device...");
-        menu_add(MENU_ITEM_SHORTCUTS, "Shortcuts...");
 #if !(defined(CONFIG_DRAFTLING_NETWORK_HOST_MANAGED) && defined(CONFIG_DRAFTLING_NO_BLUETOOTH))
         menu_add(MENU_ITEM_CONN_MENU, "Connectivity...");
 #endif
@@ -7192,11 +7191,17 @@ static void menu_enter_level(menu_level_t lvl)
 
 static void close_menu(void);
 
+static void show_settings(void);
+
 /* Esc / "Back": up one level, or close the menu on the top level. */
 static void menu_go_back(void)
 {
     if (s_menu_level == MENU_LVL_ROOT) {
         close_menu();
+        return;
+    }
+    if (s_menu_level == MENU_LVL_SHORTCUTS) {
+        show_settings();
         return;
     }
     s_menu_level = menu_parent_level(s_menu_level);
@@ -7375,6 +7380,7 @@ enum settings_item_t {
     SET_ITEM_EDITOR_MENU = 0,
     SET_ITEM_DISPLAY_MENU,
     SET_ITEM_KEYBOARD_MENU,
+    SET_ITEM_SHORTCUTS,
     SET_ITEM_SYSTEM_MENU,
     /* Editor */
     SET_ITEM_FONTSZ,
@@ -7470,6 +7476,7 @@ static void refresh_settings_items(void)
         settings_add(SET_ITEM_EDITOR_MENU, "Editor...");
         settings_add(SET_ITEM_DISPLAY_MENU, "Display...");
         settings_add(SET_ITEM_KEYBOARD_MENU, "Keyboard...");
+        settings_add(SET_ITEM_SHORTCUTS, "Shortcuts...");
         break;
 
     case SET_LVL_EDITOR:
@@ -8215,6 +8222,20 @@ static void settings_activate_item(int row)
         settings_enter_level(SET_LVL_MARGINS);
     } else if (idx == SET_ITEM_KEYBOARD_MENU) {
         settings_enter_level(SET_LVL_KEYBOARD);
+    } else if (idx == SET_ITEM_SHORTCUTS) {
+        s_settings_open = false;
+        s_rebind_active = false;
+        s_rebind_conflict_pending = false;
+        s_menu_open = true;
+        s_menu_level = MENU_LVL_SHORTCUTS;
+        s_menu_depth = 0;
+        s_menu_sel = 0;
+        refresh_menu_items();
+#if defined(CONFIG_DRAFTLING_DISPLAY_EPD)
+        display_clear(0xFF);
+        lv_obj_invalidate(s_scr_menu);
+#endif
+        lv_scr_load(s_scr_menu);
     } else if (idx == SET_ITEM_SYSTEM_MENU) {
         settings_enter_level(SET_LVL_SYSTEM);
     } else if (idx == SET_ITEM_LAYOUTS) {

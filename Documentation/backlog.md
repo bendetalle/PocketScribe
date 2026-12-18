@@ -4,6 +4,12 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
+*(No active sprint stories — `RD-006` graduated to `DONE` in `v0.16.1`.)*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-006`)
+
 ### `US-060` — Action-Dispatch Keymap Table & `.pocketscribe/keymap.json` Persistence
 - **Initiative:** `RD-006` | **Target KR:** `OKR-01.2` | **Status:** `Done`
 - **Narrative:** As a keyboard-first writer, I want PocketScribe's global, navigation, inspector, and editor actions backed by an action-dispatch keymap table loaded from `.pocketscribe/keymap.json` with safe defaults, malformed-JSON fallback, and conflict detection, so that I can customize shortcuts without risking locked-out navigation or breaking typing latency.
