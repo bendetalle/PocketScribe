@@ -27,7 +27,7 @@
     - **Then** the corresponding action fires identically to the default shortcut, `editor.cpp`'s keystroke path has `0` changes, and unmodified default bindings preserve 100% existing behavior.
 
 ### `US-062` — Dynamic Footer Bars, Menu Labels, `Help (Ctrl+/)` & `Settings -> Keyboard` Rebind Flow
-- **Initiative:** `RD-006` | **Target KR:** `OKR-01.2` | **Status:** `Todo`
+- **Initiative:** `RD-006` | **Target KR:** `OKR-01.2` | **Status:** `Done`
 - **Narrative:** As a writer customizing shortcuts on my X4, I want bottom helper bars (`Action: [Key]`), `Ctrl+M` Menu shortcut labels, and the `Help` screen to render active key bindings dynamically—and to rebind or reset shortcuts directly in `Settings -> Keyboard`—so that on-screen hints always match my active keymap.
 - **Acceptance Criteria:**
   - **Scenario 1: Dynamic Footer, Menu & Help Text**

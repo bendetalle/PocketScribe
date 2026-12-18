@@ -1,6 +1,7 @@
 /* project_config.cpp -- .pocketscribe/config.json & Project Homescreen model (US-005). */
 #include "project_config.h"
 #include "ws_structure.h"
+#include "keymap.h"
 
 #include <algorithm>
 #include <cctype>
@@ -519,10 +520,12 @@ std::string HomeScreenModel::format_header(size_t project_count, int cols)
 
 std::string HomeScreenModel::format_footer(int cols)
 {
+    std::string k_new  = keymap_global().get_str(KeyAction::NavNewFile);
+    std::string k_menu = keymap_global().get_str(KeyAction::GlobalMenu);
     if (cols >= 46) {
-        return "Binder: [Ent]  New: [N]  Menu: [Ctrl+M]";
+        return "Binder: [Ent]  New: [" + k_new + "]  Menu: [" + k_menu + "]";
     }
-    return "Bind: [Ent] New: [N]";
+    return "Bind: [Ent] New: [" + k_new + "]";
 }
 
 } /* namespace pocketscribe */

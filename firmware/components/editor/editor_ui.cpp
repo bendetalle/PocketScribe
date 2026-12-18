@@ -1362,6 +1362,7 @@ enum menu_level_t {
     MENU_LVL_SYSTEM,   /* under Device */
     MENU_LVL_STORAGE,
     MENU_LVL_SYNC_PROJ, /* under Sync */
+    MENU_LVL_SHORTCUTS, /* under Device (Settings -> Shortcuts) */
     MENU_LVL_WIFI_FILE_SERVER, /* legacy enum kept unused */
 };
 
@@ -1416,12 +1417,21 @@ enum menu_item_t {
     MENU_ITEM_SYNC_PROJ_MAX = MENU_ITEM_SYNC_PROJ_BASE + 7,
     MENU_ITEM_SYNC_PROJ_TOGGLE,
     MENU_ITEM_SYNC_PROJ_COMMIT,
+    MENU_ITEM_SHORTCUTS,
+    MENU_ITEM_SHORTCUT_BASE,
+    MENU_ITEM_SHORTCUT_MAX = MENU_ITEM_SHORTCUT_BASE + 63,
+    MENU_ITEM_SHORTCUT_RESET,
     /* Every level below the top one ends with it */
     MENU_ITEM_BACK,
 };
 
-#define MENU_MAX_ITEMS  16
+#define MENU_MAX_ITEMS  48
 #define MENU_MAX_DEPTH  4
+
+static bool s_rebind_active = false;
+static pocketscribe::KeyAction s_rebind_action = pocketscribe::KeyAction::None;
+static bool s_rebind_conflict_pending = false;
+static pocketscribe::KeyCombo s_rebind_pending_combo = {};
 
 static menu_level_t s_menu_level = MENU_LVL_ROOT;
 static menu_item_t  s_menu_items[MENU_MAX_ITEMS];
@@ -6409,12 +6419,15 @@ static void editor_default_status(char *buf, size_t n)
         fit_status_text(buf, n, prefix, book_hints, 4);
         return;
     }
-    static const char *const hints[] = {
-        "Menu: [Ctrl+M]  Save: [Ctrl+S]  Layout: [Ctrl+L]  Git: [Ctrl+G]  Files: [Esc]",
-        "Menu: [Ctrl+M]  Save: [Ctrl+S]  Git: [Ctrl+G]  Files: [Esc]",
-        "Menu: [Ctrl+M]  Files: [Esc]",
-        "Menu: [Ctrl+M]",
-    };
+    std::string k_menu   = pocketscribe::keymap_global().get_str(pocketscribe::KeyAction::GlobalMenu);
+    std::string k_save   = pocketscribe::keymap_global().get_str(pocketscribe::KeyAction::EditorSave);
+    std::string k_layout = pocketscribe::keymap_global().get_str(pocketscribe::KeyAction::EditorCycleLayout);
+    std::string k_sync   = pocketscribe::keymap_global().get_str(pocketscribe::KeyAction::GlobalSync);
+    std::string h0 = "Menu: [" + k_menu + "]  Save: [" + k_save + "]  Layout: [" + k_layout + "]  Git: [" + k_sync + "]  Files: [Esc]";
+    std::string h1 = "Menu: [" + k_menu + "]  Save: [" + k_save + "]  Git: [" + k_sync + "]  Files: [Esc]";
+    std::string h2 = "Menu: [" + k_menu + "]  Files: [Esc]";
+    std::string h3 = "Menu: [" + k_menu + "]";
+    const char *hints[] = { h0.c_str(), h1.c_str(), h2.c_str(), h3.c_str() };
     project_name_t p = "";
     if (!doc_project(s_panes[s_focus].doc, p, sizeof(p)) && s_last_project[0])
         snprintf(p, sizeof(p), "%s", s_last_project);
@@ -6423,7 +6436,7 @@ static void editor_default_status(char *buf, size_t n)
     fit_status_text(buf, n, prefix, hints, 4);
     int avail = status_avail_width() / char_width_for_font(FONT_11);
     if (utf8_cells_in_bytes(buf, strlen(buf)) > avail) {
-        snprintf(buf, n, "Menu: [Ctrl+M]");
+        snprintf(buf, n, "Menu: [%s]", k_menu.c_str());
     }
 }
 
@@ -6710,6 +6723,8 @@ static char menu_item_hotkey(menu_item_t id)
     case MENU_ITEM_SYNC_MENU:   return 'y';  /* "Sync..." */
     case MENU_ITEM_CONN_MENU:   return 'c';  /* "Connectivity..." */
     case MENU_ITEM_SYSTEM_MENU: return 't';  /* "System..." */
+    case MENU_ITEM_SHORTCUTS:   return 'k';  /* "Shortcuts..." */
+    case MENU_ITEM_SHORTCUT_RESET: return 'r'; /* "Reset to defaults" */
     case MENU_ITEM_HELP:        return 'h';  /* "Help (Ctrl+/)" */
     case MENU_ITEM_SLEEP:       return 'p';  /* "Sleep now (Ctrl+P)" */
     case MENU_ITEM_BOOKS:       return 'b';  /* "Open a book..." */
@@ -6835,7 +6850,8 @@ static menu_level_t menu_parent_level(menu_level_t lvl)
     case MENU_LVL_BLE:
     case MENU_LVL_WIFI:      return MENU_LVL_CONN;
     case MENU_LVL_CONN:
-    case MENU_LVL_SYSTEM:    return MENU_LVL_DEVICE;
+    case MENU_LVL_SYSTEM:
+    case MENU_LVL_SHORTCUTS: return MENU_LVL_DEVICE;
     case MENU_LVL_SYNC_PROJ: return MENU_LVL_SYNC;
     default:                 return MENU_LVL_ROOT;
     }
@@ -6850,6 +6866,7 @@ static const char *menu_level_header(menu_level_t lvl)
     case MENU_LVL_BLE:     return "PocketScribe > Menu > Settings > Bluetooth";
     case MENU_LVL_WIFI:    return "PocketScribe > Menu > Settings > WiFi";
     case MENU_LVL_SYSTEM:  return "PocketScribe > Menu > Settings > System";
+    case MENU_LVL_SHORTCUTS: return "PocketScribe > Menu > Settings > Shortcuts";
     case MENU_LVL_STORAGE: return "PocketScribe > Menu > Storage";
     case MENU_LVL_SYNC_PROJ: {
         static char sync_proj_hdr[80];
@@ -6893,8 +6910,10 @@ static void refresh_menu_items(void)
         menu_add(MENU_ITEM_DEVICE_MENU, "Settings...");
         menu_add(MENU_ITEM_SYNC_MENU, "Sync...");
         menu_add(MENU_ITEM_STORAGE_MENU, "Storage...");
-        menu_add(MENU_ITEM_HELP, "Help (Ctrl+/)");
-        menu_add(MENU_ITEM_SLEEP, "Sleep now (Ctrl+P)");
+        menu_add(MENU_ITEM_HELP,
+                 ("Help (" + pocketscribe::keymap_global().get_str(pocketscribe::KeyAction::GlobalHelp) + ")").c_str());
+        menu_add(MENU_ITEM_SLEEP,
+                 ("Sleep now (" + pocketscribe::keymap_global().get_str(pocketscribe::KeyAction::GlobalSleep) + ")").c_str());
 #if defined(CONFIG_DRAFTLING_HAS_QUIT)
         menu_add(MENU_ITEM_QUIT, "Quit PocketScribe");
 #endif
@@ -6902,6 +6921,7 @@ static void refresh_menu_items(void)
 
     case MENU_LVL_DEVICE:
         menu_add(MENU_ITEM_SETTINGS, "Device...");
+        menu_add(MENU_ITEM_SHORTCUTS, "Shortcuts...");
 #if !(defined(CONFIG_DRAFTLING_NETWORK_HOST_MANAGED) && defined(CONFIG_DRAFTLING_NO_BLUETOOTH))
         menu_add(MENU_ITEM_CONN_MENU, "Connectivity...");
 #endif
@@ -6909,10 +6929,26 @@ static void refresh_menu_items(void)
         menu_add(MENU_ITEM_BACK, "Back (Esc)");
         break;
 
+    case MENU_LVL_SHORTCUTS:
+        {
+            size_t n = pocketscribe::keymap_action_count();
+            for (size_t i = 0; i < n && i <= 63; i++) {
+                const auto *meta = pocketscribe::keymap_action_at(i);
+                if (!meta) continue;
+                std::string row = std::string(meta->label) + ": [" +
+                                  pocketscribe::keymap_global().get_str(meta->action) + "]";
+                menu_add((menu_item_t)(MENU_ITEM_SHORTCUT_BASE + i), row.c_str());
+            }
+            menu_add(MENU_ITEM_SHORTCUT_RESET, "Reset to defaults");
+            menu_add(MENU_ITEM_BACK, "Back (Esc)");
+        }
+        break;
+
     case MENU_LVL_SYNC:
-        /* Top action: Synchronize all enabled projects (Ctrl+G), followed by
+        /* Top action: Synchronize all enabled projects (GlobalSync), followed by
          * clean per-project sublevel entries. */
-        menu_add(MENU_ITEM_GIT_SYNC, "Synchronize all (Ctrl+G)");
+        menu_add(MENU_ITEM_GIT_SYNC,
+                 ("Synchronize all (" + pocketscribe::keymap_global().get_str(pocketscribe::KeyAction::GlobalSync) + ")").c_str());
         {
             s_menu_sync_project_count = 0;
             auto add_sync_proj_row = [&](const char *disp_name, const char *dir) {
@@ -11078,9 +11114,43 @@ static void menu_activate_item(int row)
         }
         return;
     }
+    if (act >= MENU_ITEM_SHORTCUT_BASE && act <= MENU_ITEM_SHORTCUT_MAX) {
+        size_t idx = (size_t)(act - MENU_ITEM_SHORTCUT_BASE);
+        const auto *meta = pocketscribe::keymap_action_at(idx);
+        if (meta) {
+            s_rebind_active = true;
+            s_rebind_action = meta->action;
+            s_rebind_conflict_pending = false;
+            s_rebind_pending_combo = {};
+            if (s_lbl_menu_hdr) {
+                char hdr[96];
+                snprintf(hdr, sizeof(hdr), "Press key for %.40s (Esc cancel)", meta->label);
+                lv_label_set_text(s_lbl_menu_hdr, hdr);
+            }
+        }
+        return;
+    }
+    if (act == MENU_ITEM_SHORTCUT_RESET) {
+        pocketscribe::keymap_global().reset_defaults();
+        if (sd_card_is_mounted()) {
+            pocketscribe::keymap_global().save(sd_card_get_mount_point());
+        }
+        int saved_sel = s_menu_sel;
+        refresh_menu_items();
+        if (saved_sel >= s_menu_item_count) saved_sel = s_menu_item_count - 1;
+        s_menu_sel = saved_sel;
+        update_menu_highlight();
+        editor_ui_set_status("Shortcuts reset to defaults");
+        return;
+    }
     switch (act) {
     case MENU_ITEM_SETTINGS:
         show_settings();
+        break;
+    case MENU_ITEM_SHORTCUTS:
+        s_rebind_active = false;
+        s_rebind_conflict_pending = false;
+        menu_enter_level(MENU_LVL_SHORTCUTS);
         break;
     case MENU_ITEM_DEVICE_MENU:
         menu_enter_level(MENU_LVL_DEVICE);
@@ -11482,6 +11552,94 @@ static void handle_menu_key(const kb_event_t *ev)
     }
 #endif
 
+    if (s_rebind_active) {
+        /* Ignore bare modifier presses (0xE0..0xE7 or keycode 0). */
+        if (ev->keycode == 0 || (ev->keycode >= 0xE0 && ev->keycode <= 0xE7)) return;
+
+        uint8_t km_mod = pocketscribe::keymap_normalize_mods(ev->modifier, kb_layout_has_altgr());
+        if (ev->keycode == KB_KEY_ESCAPE && km_mod == 0) {
+            s_rebind_active = false;
+            s_rebind_conflict_pending = false;
+            if (s_lbl_menu_hdr) lv_label_set_text(s_lbl_menu_hdr, menu_level_header(s_menu_level));
+            return;
+        }
+        if (s_rebind_conflict_pending && ev->keycode == KB_KEY_ENTER && km_mod == 0) {
+            pocketscribe::keymap_global().set(s_rebind_action, s_rebind_pending_combo, nullptr, true);
+            if (sd_card_is_mounted()) {
+                pocketscribe::keymap_global().save(sd_card_get_mount_point());
+            }
+            s_rebind_active = false;
+            s_rebind_conflict_pending = false;
+            int saved_sel = s_menu_sel;
+            refresh_menu_items();
+            if (saved_sel >= s_menu_item_count) saved_sel = s_menu_item_count - 1;
+            s_menu_sel = saved_sel;
+            update_menu_highlight();
+            editor_ui_set_status("Shortcut updated");
+            return;
+        }
+
+        pocketscribe::KeyCombo combo;
+        combo.mod = km_mod;
+        bool is_special = (ev->keycode >= KB_KEY_F1 && ev->keycode <= KB_KEY_F12) ||
+                          ev->keycode == KB_KEY_TAB || ev->keycode == KB_KEY_SPACE ||
+                          ev->keycode == KB_KEY_ENTER || ev->keycode == KB_KEY_KP_ENTER ||
+                          ev->keycode == KB_KEY_UP || ev->keycode == KB_KEY_DOWN ||
+                          ev->keycode == KB_KEY_LEFT || ev->keycode == KB_KEY_RIGHT ||
+                          ev->keycode == KB_KEY_HOME || ev->keycode == KB_KEY_END ||
+                          ev->keycode == KB_KEY_PAGEUP || ev->keycode == KB_KEY_PAGEDOWN ||
+                          ev->keycode == KB_KEY_BACKSPACE || ev->keycode == KB_KEY_DELETE;
+        if (is_special) {
+            combo.kind = pocketscribe::KeyKind::Special;
+            combo.code = (ev->keycode == KB_KEY_KP_ENTER) ? KB_KEY_ENTER : ev->keycode;
+        } else {
+            char sc = kb_layout_shortcut_char(ev->keycode);
+            if (!sc && ev->character >= 0x21 && ev->character <= 0x7E) sc = ev->character;
+            if (!sc) return;
+            combo.kind = pocketscribe::KeyKind::Char;
+            combo.code = (uint8_t)tolower((unsigned char)sc);
+        }
+
+        const auto *meta = pocketscribe::keymap_action_meta(s_rebind_action);
+        std::string reason;
+        if (!meta || pocketscribe::keymap_is_reserved_combo(meta->context, combo, &reason)) {
+            if (s_lbl_menu_hdr) {
+                char hdr[96];
+                snprintf(hdr, sizeof(hdr), "%.60s (Esc cancel)",
+                         reason.empty() ? "Invalid key" : reason.c_str());
+                lv_label_set_text(s_lbl_menu_hdr, hdr);
+            }
+            return;
+        }
+        pocketscribe::KeyAction conflict = pocketscribe::keymap_global().find_conflict(s_rebind_action, combo);
+        if (conflict != pocketscribe::KeyAction::None) {
+            const auto *cm = pocketscribe::keymap_action_meta(conflict);
+            s_rebind_conflict_pending = true;
+            s_rebind_pending_combo = combo;
+            if (s_lbl_menu_hdr) {
+                char hdr[96];
+                snprintf(hdr, sizeof(hdr), "Conflicts: %.32s (Enter=set, Esc)",
+                         cm ? cm->label : "other");
+                lv_label_set_text(s_lbl_menu_hdr, hdr);
+            }
+            return;
+        }
+
+        pocketscribe::keymap_global().set(s_rebind_action, combo, nullptr, false);
+        if (sd_card_is_mounted()) {
+            pocketscribe::keymap_global().save(sd_card_get_mount_point());
+        }
+        s_rebind_active = false;
+        s_rebind_conflict_pending = false;
+        int saved_sel = s_menu_sel;
+        refresh_menu_items();
+        if (saved_sel >= s_menu_item_count) saved_sel = s_menu_item_count - 1;
+        s_menu_sel = saved_sel;
+        update_menu_highlight();
+        editor_ui_set_status("Shortcut saved");
+        return;
+    }
+
     switch (ev->keycode) {
     case KB_KEY_UP:
         if (s_menu_item_count > 0)
@@ -11614,39 +11772,45 @@ static void build_help_text(std::string &out, help_origin_t origin, int cols)
 #endif
     auto cmd = [m](const char *k) { return std::string(m) + k; };
 
+    auto kstr = [](pocketscribe::KeyAction a) {
+        return pocketscribe::keymap_global().get_str(a);
+    };
+
     help_heading(out, "Navigation");
     help_row(out, cols, kc, "Open project / scene", "Enter");
     help_row(out, cols, kc, "Go one level up", "Esc");
-    help_row(out, cols, kc, "Flip Binder / Outliner", "Tab");
-    help_row(out, cols, kc, "Open Folder Binder", cmd("E").c_str());
-    help_row(out, cols, kc, "Open Scene Outliner", cmd("U").c_str());
+    help_row(out, cols, kc, "Flip Binder / Outliner", kstr(pocketscribe::KeyAction::NavSwitchView).c_str());
+    help_row(out, cols, kc, "Open Homescreen", kstr(pocketscribe::KeyAction::EditorHomescreen).c_str());
+    help_row(out, cols, kc, "Open Folder Binder", kstr(pocketscribe::KeyAction::EditorBinder).c_str());
+    help_row(out, cols, kc, "Open Scene Outliner", kstr(pocketscribe::KeyAction::EditorOutliner).c_str());
     help_row(out, cols, kc, "Collapse folder (Binder)", "Left");
     help_row(out, cols, kc, "Expand folder (Binder)", "Right");
-    help_row(out, cols, kc, "New project / scene / file", "N");
-    help_row(out, cols, kc, "New folder (Binder)", "F");
-    help_row(out, cols, kc, "Move file (Binder)", "M");
-    help_row(out, cols, kc, "Cycle flag (Outliner)", "S");
-    help_row(out, cols, kc, "Edit synopsis (Outliner)", "E");
-    help_row(out, cols, kc, "Move scene up (Outliner)", "U");
-    help_row(out, cols, kc, "Move scene down (Outliner)", "D");
+    help_row(out, cols, kc, "New project / scene / file", kstr(pocketscribe::KeyAction::NavNewFile).c_str());
+    help_row(out, cols, kc, "New folder (Binder)", kstr(pocketscribe::KeyAction::NavNewFolder).c_str());
+    help_row(out, cols, kc, "Move file (Binder)", kstr(pocketscribe::KeyAction::NavMoveItem).c_str());
+    help_row(out, cols, kc, "Delete item", kstr(pocketscribe::KeyAction::NavDeleteItem).c_str());
+    help_row(out, cols, kc, "Cycle flag (Outliner)", kstr(pocketscribe::KeyAction::NavCycleFlag).c_str());
+    help_row(out, cols, kc, "Edit synopsis (Outliner)", kstr(pocketscribe::KeyAction::NavEditItem).c_str());
+    help_row(out, cols, kc, "Move scene up (Outliner)", kstr(pocketscribe::KeyAction::NavReorderUp).c_str());
+    help_row(out, cols, kc, "Move scene down (Outliner)", kstr(pocketscribe::KeyAction::NavReorderDown).c_str());
 
     help_heading(out, "Editor & Inspector");
-    help_row(out, cols, kc, "Single pane", cmd("1").c_str());
-    help_row(out, cols, kc, "50 / 50 split", cmd("2").c_str());
-    help_row(out, cols, kc, "2/3 or 1/3 split", cmd("3").c_str());
-    help_row(out, cols, kc, "Switch pane focus", cmd("Tab").c_str());
-    help_row(out, cols, kc, "Pin research .md note", cmd("K").c_str());
-    help_row(out, cols, kc, "Save", cmd("S").c_str());
-    help_row(out, cols, kc, "Find", cmd("F").c_str());
-    help_row(out, cols, kc, "Find & replace", cmd("Shift+H").c_str());
-    help_row(out, cols, kc, "Focus mode (hide bars)", cmd("H").c_str());
-    help_row(out, cols, kc, "Undo", cmd("Z").c_str());
-    help_row(out, cols, kc, "Redo", cmd("Y").c_str());
-    help_row(out, cols, kc, "Git sync", cmd("G").c_str());
+    help_row(out, cols, kc, "Single pane", kstr(pocketscribe::KeyAction::EditorSplitNone).c_str());
+    help_row(out, cols, kc, "50 / 50 split", kstr(pocketscribe::KeyAction::EditorSplitHalf).c_str());
+    help_row(out, cols, kc, "2/3 or 1/3 split", kstr(pocketscribe::KeyAction::EditorSplitCycle).c_str());
+    help_row(out, cols, kc, "Switch pane focus", kstr(pocketscribe::KeyAction::EditorSwitchPane).c_str());
+    help_row(out, cols, kc, "Pin research .md note", kstr(pocketscribe::KeyAction::InspectorPinPicker).c_str());
+    help_row(out, cols, kc, "Save", kstr(pocketscribe::KeyAction::EditorSave).c_str());
+    help_row(out, cols, kc, "Find", kstr(pocketscribe::KeyAction::EditorFind).c_str());
+    help_row(out, cols, kc, "Find & replace", kstr(pocketscribe::KeyAction::EditorFindReplace).c_str());
+    help_row(out, cols, kc, "Focus mode (hide bars)", kstr(pocketscribe::KeyAction::EditorFocusMode).c_str());
+    help_row(out, cols, kc, "Undo", kstr(pocketscribe::KeyAction::EditorUndo).c_str());
+    help_row(out, cols, kc, "Redo", kstr(pocketscribe::KeyAction::EditorRedo).c_str());
+    help_row(out, cols, kc, "Git sync", kstr(pocketscribe::KeyAction::GlobalSync).c_str());
     help_row(out, cols, kc, "Writing sprint timer", cmd("T").c_str());
-    help_row(out, cols, kc, "Sleep", cmd("P").c_str());
-    help_row(out, cols, kc, "Menu", cmd("M").c_str());
-    help_row(out, cols, kc, "This help", cmd("/").c_str());
+    help_row(out, cols, kc, "Sleep", kstr(pocketscribe::KeyAction::GlobalSleep).c_str());
+    help_row(out, cols, kc, "Menu", kstr(pocketscribe::KeyAction::GlobalMenu).c_str());
+    help_row(out, cols, kc, "This help", kstr(pocketscribe::KeyAction::GlobalHelp).c_str());
 #if defined(CONFIG_DRAFTLING_WEB_PAGE)
     help_heading(out, "Web Simulator");
     help_row(out, cols, kc, "Files (upload / download)", cmd("D").c_str());

@@ -3,6 +3,7 @@
 #include "binder_ui.h"
 #include "frontmatter.h"
 #include "project_config.h"
+#include "keymap.h"
 
 #include <algorithm>
 #include <cctype>
@@ -573,10 +574,16 @@ std::vector<std::string> OutlinerModel::format_card(size_t idx, int cols) const
 
 std::string OutlinerModel::format_footer(int cols)
 {
+    std::string k_sw   = keymap_global().get_str(KeyAction::NavSwitchView);
+    std::string k_edit = keymap_global().get_str(KeyAction::NavEditItem);
+    std::string k_flag = keymap_global().get_str(KeyAction::NavCycleFlag);
+    std::string k_new  = keymap_global().get_str(KeyAction::NavNewFile);
+    std::string k_del  = keymap_global().get_str(KeyAction::NavDeleteItem);
     if (cols >= 46) {
-        return "Open: [Ent]  Binder: [Tab]  Move: [U/D]  Tag: [E]  Flag: [S]  New: [N]  Del: [X]";
+        return "Open: [Ent]  Binder: [" + k_sw + "]  Move: [U/D]  Tag: [" + k_edit +
+               "]  Flag: [" + k_flag + "]  New: [" + k_new + "]  Del: [" + k_del + "]";
     }
-    return "Open: [Ent] Bind: [Tab] Move: [U/D] New: [N] Del: [X]";
+    return "Open: [Ent] Bind: [" + k_sw + "] Move: [U/D] New: [" + k_new + "] Del: [" + k_del + "]";
 }
 
 } /* namespace pocketscribe */

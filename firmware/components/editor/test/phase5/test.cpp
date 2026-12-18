@@ -606,6 +606,37 @@ static void test_us061_action_dispatch_routing(const std::string &sd_root)
     km.reset_defaults();
 }
 
+static void test_us062_dynamic_footers(void)
+{
+    KeymapTable &km = keymap_global();
+    km.reset_defaults();
+
+    CHECK(HomeScreenModel::format_footer(80).find("New: [N]") != std::string::npos);
+    CHECK(HomeScreenModel::format_footer(80).find("Menu: [Ctrl+M]") != std::string::npos);
+    CHECK(BinderModel::format_footer(80).find("Outliner: [Tab]") != std::string::npos);
+    CHECK(OutlinerModel::format_footer(80).find("Flag: [S]") != std::string::npos);
+
+    KeyCombo c_alt_m, c_a, c_v, c_q;
+    CHECK(keymap_parse_combo("Alt+M", c_alt_m));
+    CHECK(keymap_parse_combo("A", c_a));
+    CHECK(keymap_parse_combo("V", c_v));
+    CHECK(keymap_parse_combo("Q", c_q));
+
+    CHECK(km.set(KeyAction::GlobalMenu, c_alt_m));
+    CHECK(km.set(KeyAction::NavNewFile, c_a));
+    CHECK(km.set(KeyAction::NavSwitchView, c_v));
+    CHECK(km.set(KeyAction::NavCycleFlag, c_q));
+
+    CHECK(HomeScreenModel::format_footer(80).find("New: [A]") != std::string::npos);
+    CHECK(HomeScreenModel::format_footer(80).find("Menu: [Alt+M]") != std::string::npos);
+    CHECK(BinderModel::format_footer(80).find("File: [A]") != std::string::npos);
+    CHECK(BinderModel::format_footer(80).find("Outliner: [V]") != std::string::npos);
+    CHECK(OutlinerModel::format_footer(80).find("Binder: [V]") != std::string::npos);
+    CHECK(OutlinerModel::format_footer(80).find("Flag: [Q]") != std::string::npos);
+
+    km.reset_defaults();
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/pocketscribe_phase5.XXXXXX";
@@ -621,6 +652,7 @@ int main(void)
     test_rd016_wrap_around_navigation(sd_root);
     test_us060_keymap_table_and_persistence(sd_root);
     test_us061_action_dispatch_routing(sd_root);
+    test_us062_dynamic_footers();
 
     std::string cmd = "rm -rf '" + sd_root + "'";
     assert(system(cmd.c_str()) == 0);

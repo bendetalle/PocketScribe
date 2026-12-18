@@ -597,7 +597,7 @@ InspectorScreenBuffer FrontmatterInspectorModel::render(int width_px, int height
 
     if (!loaded_ || fields_.empty()) {
         buf.body.push_back(clamp_text("Open a .md scene in Pane 0", cols));
-        buf.body.push_back(clamp_text("or press Alt+P to pin a note.", cols));
+        buf.body.push_back(clamp_text("or press " + keymap_global().get_str(KeyAction::EditorPinPicker) + " to pin a note.", cols));
     } else {
         size_t start = 0;
         if ((int)cursor_ >= max_rows) {
@@ -617,9 +617,16 @@ InspectorScreenBuffer FrontmatterInspectorModel::render(int width_px, int height
     if (editing_) {
         buf.footer = clamp_text("Save: [Enter]  Cancel: [Esc]", cols);
     } else if (focused) {
-        buf.footer = clamp_text("Edit: [Enter]  Flag: [S]  Pin: [Ctrl+K]  Prose: [Ctrl+Tab]", cols);
+        buf.footer = clamp_text(
+            "Edit: [" + keymap_global().get_str(KeyAction::InspectorEdit) +
+            "]  Flag: [" + keymap_global().get_str(KeyAction::InspectorCycleFlag) +
+            "]  Pin: [" + keymap_global().get_str(KeyAction::InspectorPinPicker) +
+            "]  Prose: [" + keymap_global().get_str(KeyAction::EditorSwitchPane) + "]", cols);
     } else {
-        buf.footer = clamp_text("Focus: [Ctrl+Tab]  Pin Note: [Ctrl+K]  Close: [Ctrl+1]", cols);
+        buf.footer = clamp_text(
+            "Focus: [" + keymap_global().get_str(KeyAction::EditorSwitchPane) +
+            "]  Pin Note: [" + keymap_global().get_str(KeyAction::InspectorPinPicker) +
+            "]  Close: [" + keymap_global().get_str(KeyAction::EditorSplitNone) + "]", cols);
     }
     return buf;
 }
@@ -854,7 +861,7 @@ InspectorScreenBuffer QuickPinPickerModel::render(int width_px, int height_px) c
     int cols = buf.portrait ? 34 : 58;
     buf.cols = cols;
 
-    buf.header = clamp_text("PIN REFERENCE (Ctrl+K) > " + query_ + "_", cols);
+    buf.header = clamp_text("PIN REFERENCE (" + keymap_global().get_str(KeyAction::InspectorPinPicker) + ") > " + query_ + "_", cols);
 
     int max_rows = buf.portrait ? 16 : 12;
     if (filtered_.empty()) {
