@@ -40,7 +40,7 @@
     - **Then** conflicts are warned before overwriting, `.pocketscribe/keymap.json` updates atomically, and active footers/menus/help reflect the new binding immediately.
 
 ### `US-063` — Zero `editor.cpp` Changes & Host/WASM/ESP-IDF Verification Gate
-- **Initiative:** `RD-006` | **Target KR:** `OKR-01.2` | **Status:** `Todo`
+- **Initiative:** `RD-006` | **Target KR:** `OKR-01.2` | **Status:** `Done`
 - **Narrative:** As a maintainer, I want `RD-006` verified with zero changes to `editor.cpp`, host ASan/UBSan unit tests covering `keymap.json` parsing/defaults/conflicts/dispatch, and clean WASM + ESP-IDF `xteink_x4_classic` builds.
 - **Acceptance Criteria:**
   - **Scenario 1: Full Verification Gate**
