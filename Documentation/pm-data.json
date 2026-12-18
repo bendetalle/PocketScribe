@@ -2286,7 +2286,7 @@
       "id": "US-063",
       "initiativeId": "RD-006",
       "targetOKR": "OKR-01.2",
-      "status": "Todo",
+      "status": "Done",
       "title": "Zero editor.cpp Changes & Host/WASM/ESP-IDF Verification Gate",
       "persona": "maintainer",
       "want": "RD-006 verified with zero changes to editor.cpp, host ASan/UBSan unit tests covering keymap.json, and clean WASM + ESP-IDF xteink_x4_classic builds",
