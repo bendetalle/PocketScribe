@@ -472,11 +472,11 @@
       "evidenceFileSize": null,
       "evidenceImage": null,
       "id": "BL-032",
-      "impact": "Block op_read() on git.cfg in files_web.c; remove ?keylog localStorage persistence in client.js; add strict CSP, remove inline <script>, replace innerHTML; bind serve.py to 127.0.0.1; enforce https:// and header newline validation in http_client_web.c.",
+      "impact": "Blocked op_read() on git.cfg in files_web.c (allow_git_cfg flag; op_write() still accepts uploads); removed ?keylog localStorage persistence in client.js; added strict CSP, moved build/version metadata to data-* attrs (no inline script), and replaced innerHTML in showMessage() with textContent DOM nodes; bound serve.py to 127.0.0.1 with nosniff/no-referrer; enforced https:// and rejected control/newline/colon headers in http_client_web.c (US-071, Auditor APPROVED).",
       "linkedInitiative": "RD-024",
-      "resolution": "",
+      "resolution": "Done in RD-024 / US-071 (Auditor APPROVED).",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-04.1",
       "title": "web_client security hardening (OP_READ git.cfg, ?keylog, CSP/innerHTML, serve.py, http_client_web.c) (P-04, P-05, P-08, P-12)"
     },
@@ -3110,7 +3110,7 @@
       "id": "US-071",
       "initiativeId": "RD-024",
       "targetOKR": "OKR-04.1",
-      "status": "To Do",
+      "status": "Done",
       "title": "web_client Security Hardening (OP_READ git.cfg, ?keylog, CSP/innerHTML, serve.py, http_client_web.c) (BL-032)",
       "persona": "writer testing PocketScribe in the browser simulator",
       "want": "git.cfg unreadable via OP_READ, ?keylog localStorage persistence removed, strict CSP without inline script or innerHTML, serve.py bound to 127.0.0.1, and https:// + header validation in http_client_web.c",
@@ -3219,13 +3219,13 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "3 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030 & BL-031 complete in RD-024 / US-069, US-070; BL-032..BL-043 remaining)",
+          "current": "4 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-032 complete in RD-024 / US-069..US-071; BL-033..BL-043 remaining)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
           "linkedInitiative": "RD-023, RD-024, RD-025, RD-026",
           "metric": "pre-public licensing, privacy, security, and concurrency audit backlog items (BL-029..BL-043)",
-          "score": 0.2,
+          "score": 0.27,
           "target": "15 of 15 resolved (100%)",
           "verb": "Resolve"
         },
@@ -3254,7 +3254,7 @@
           "verb": "Eliminate"
         }
       ],
-      "score": 0.07,
+      "score": 0.09,
       "title": "Harden PocketScribe into a trustworthy, community-ready open-source daily driver on the Xteink X4",
       "type": "Committed"
     }

@@ -101,8 +101,8 @@ EM_JS(int, web_xhr, (const char *method, const char *url, const char *headers,
 esp_http_client_handle_t esp_http_client_init(const esp_http_client_config_t *cfg)
 {
     if (!cfg || !cfg->url) return NULL;
-    if (strncasecmp(cfg->url, "https://", 8) != 0 && strncasecmp(cfg->url, "http://", 7) != 0) {
-        ESP_LOGE(TAG, "Bad URL: %s", cfg->url);
+    if (strncasecmp(cfg->url, "https://", 8) != 0) {
+        ESP_LOGE(TAG, "Refusing non-HTTPS URL");
         return NULL;
     }
     struct linux_http_client *c = calloc(1, sizeof(*c));
@@ -132,9 +132,18 @@ static void set_hdr(hdr_t *list, int *n, const char *k, const char *v)
     (*n)++;
 }
 
+static bool has_ctl_or_nl(const char *s)
+{
+    for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+        if (*p < 0x20 || *p == 0x7F) return true;
+    }
+    return false;
+}
+
 esp_err_t esp_http_client_set_header(esp_http_client_handle_t c, const char *key, const char *value)
 {
-    if (!c || !key || !value) return ESP_ERR_INVALID_ARG;
+    if (!c || !key || !value || !*key) return ESP_ERR_INVALID_ARG;
+    if (has_ctl_or_nl(key) || has_ctl_or_nl(value) || strchr(key, ':')) return ESP_ERR_INVALID_ARG;
     set_hdr(c->req, &c->n_req, key, value);
     return ESP_OK;
 }

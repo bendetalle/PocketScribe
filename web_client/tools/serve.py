@@ -24,6 +24,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
     def end_headers(self):
         self.send_header("Cross-Origin-Opener-Policy", "same-origin")
         self.send_header("Cross-Origin-Embedder-Policy", "require-corp")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("Referrer-Policy", "no-referrer")
         path = self.path.split("?")[0]
         if path in ("/", "/index.html", "/sw.js"):
             self.send_header("Cache-Control", "no-cache")
@@ -35,8 +37,8 @@ def main():
         sys.exit(__doc__)
     port = int(sys.argv[2]) if len(sys.argv) > 2 else 8001
     handler = functools.partial(Handler, directory=sys.argv[1])
-    with http.server.ThreadingHTTPServer(("", port), handler) as httpd:
-        print("Serving %s on http://localhost:%d/" % (sys.argv[1], port))
+    with http.server.ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:
+        print("Serving %s on http://127.0.0.1:%d/" % (sys.argv[1], port))
         httpd.serve_forever()
 
 

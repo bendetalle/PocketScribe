@@ -37,7 +37,7 @@
 "use strict";
 
 (function () {
-  const BUILD = window.DRAFTLING_BUILD || "dev";
+  const BUILD = document.documentElement.dataset.build || "dev";
 
   /* Keep in step with web_client/src/web_host.h. */
   const WEB_EV = {
@@ -72,9 +72,16 @@
 
   /* ---- messages (start-up and errors) --------------------------------- */
 
-  function showMessage(title, html, actions) {
+  function showMessage(title, paragraphs, actions) {
     messageTitle.textContent = title;
-    messageBody.innerHTML = html;
+    messageBody.textContent = "";
+    const list = Array.isArray(paragraphs) ? paragraphs : [paragraphs];
+    for (const item of list) {
+      if (item == null || item === "") continue;
+      const p = document.createElement("p");
+      p.textContent = String(item);
+      messageBody.appendChild(p);
+    }
     messageActions.textContent = "";
     for (const a of actions || []) {
       const b = document.createElement("button");
@@ -89,9 +96,9 @@
     if (first) first.focus();
   }
 
-  function fail(title, html) {
+  function fail(title, paragraphs) {
     failed = true;
-    showMessage(title, html, [{ label: "Reload", onClick: () => location.reload() }]);
+    showMessage(title, paragraphs, [{ label: "Reload", onClick: () => location.reload() }]);
   }
 
   /* ---- start ------------------------------------------------------------ */
@@ -129,18 +136,18 @@
 
   function persistHelp() {
     if (IS_FIREFOX) {
-      return "<p>Firefox asks whether this site may store data persistently: allow it, " +
-        "then press <b>Try again</b>. If it did not ask, open the site information " +
-        "(the icon left of the address) and allow <i>Store data in persistent storage</i>.</p>";
+      return "Firefox asks whether this site may store data persistently: allow it, " +
+        "then press Try again. If it did not ask, open the site information " +
+        "(the icon left of the address) and allow Store data in persistent storage.";
     }
     if (IS_SAFARI) {
-      return "<p>Safari grants it to a site added to the Dock (File &rarr; Add to Dock) " +
-        "or to the Home Screen. Open Draftling from there, then press <b>Try again</b>.</p>";
+      return "Safari grants it to a site added to the Dock (File -> Add to Dock) " +
+        "or to the Home Screen. Open PocketScribe from there, then press Try again.";
     }
-    return "<p>Chrome and Edge grant it to a site installed as an app, or one you use " +
-      "often. Install Draftling (the install icon in the address bar, or the browser " +
-      "menu &rarr; <i>Install Draftling</i>) and open it from there, or bookmark this page; " +
-      "then press <b>Try again</b>.</p>";
+    return "Chrome and Edge grant it to a site installed as an app, or one you use " +
+      "often. Install PocketScribe (the install icon in the address bar, or the browser " +
+      "menu -> Install PocketScribe) and open it from there, or bookmark this page; " +
+      "then press Try again.";
   }
 
   async function ensurePersistent() {
@@ -149,19 +156,20 @@
       try {
         ok = await navigator.storage.persisted() || await navigator.storage.persist();
       } catch (e) {
-        console.warn("Draftling: persist():", e);
+        console.warn("PocketScribe: persist():", e);
       }
       if (ok) return;
       await new Promise((resolve) => {
-        showMessage("Draftling needs persistent storage",
-          "<p>Draftling keeps your documents in this browser. Unless the browser marks " +
+        showMessage("PocketScribe needs persistent storage", [
+          "PocketScribe keeps your documents in this browser. Unless the browser marks " +
           "that storage as persistent, it may delete it, documents included, when the " +
-          "disk runs low or the site has not been used for a while.</p>" + persistHelp() +
-          "<p>Synchronize with a Git repository or download your documents regularly " +
-          "(F9) to keep copies elsewhere as well.</p>",
-          [{ label: "Try again", primary: true, onClick: resolve }]);
+          "disk runs low or the site has not been used for a while.",
+          persistHelp(),
+          "Synchronize with a Git repository or download your documents regularly " +
+          "(F9) to keep copies elsewhere as well."
+        ], [{ label: "Try again", primary: true, onClick: resolve }]);
       });
-      showMessage("Draftling", "<p>Checking storage...</p>", []);
+      showMessage("PocketScribe", "Checking storage...", []);
     }
   }
 
@@ -177,12 +185,12 @@
   async function start() {
     if (!await isolate() || missingFeatures().length) {
       const m = missingFeatures();
-      fail("This browser cannot run Draftling",
-        "<p>Draftling needs " + (m.length ? m.join(", ") : "cross-origin isolation") +
-        ". Use a current Chrome, Edge, Firefox or Safari, and not a private window.</p>");
+      fail("This browser cannot run PocketScribe",
+        "PocketScribe needs " + (m.length ? m.join(", ") : "cross-origin isolation") +
+        ". Use a current Chrome, Edge, Firefox or Safari, and not a private window.");
       return;
     }
-    /* One Draftling per browser profile: hold the lock while it runs. */
+    /* One instance per browser profile: hold the lock while it runs. */
     const got = await new Promise((resolve) => {
       navigator.locks.request("draftling-client", { ifAvailable: true }, (lock) => {
         resolve(!!lock);
@@ -190,13 +198,13 @@
       });
     });
     if (!got) {
-      fail("Draftling is already open",
-        "<p>Draftling is open in another tab or window of this browser. Use that one: " +
-        "two would overwrite each other's documents.</p>");
+      fail("PocketScribe is already open",
+        "PocketScribe is open in another tab or window of this browser. Use that one: " +
+        "two would overwrite each other's documents.");
       return;
     }
     await ensurePersistent();
-    showMessage("Draftling", "<p>Loading...</p>", []);
+    showMessage("PocketScribe", "Loading...", []);
     const est = await storageEstimate();
     measureScreen();
     loadProgram(est);
@@ -229,12 +237,12 @@
       if (touchMode) toast("Tap the screen to type.");
       else showToolbar();
     },
-    webFatal: (msg) => fail("Draftling stopped", "<p>" + escapeHtml(msg) + "</p>"),
+    webFatal: (msg) => fail("PocketScribe stopped", String(msg)),
     webRestart: () => location.reload(),
     webQuit: quitApp,
-    onAbort: (what) => fail("Draftling stopped",
-      "<p>The program ended unexpectedly" + (what ? ": " + escapeHtml(String(what)) : "") +
-      ". Your saved documents are kept.</p>"),
+    onAbort: (what) => fail("PocketScribe stopped",
+      "The program ended unexpectedly" + (what ? ": " + String(what) : "") +
+      ". Your saved documents are kept."),
   };
 
   function loadProgram(est) {
@@ -247,8 +255,8 @@
     };
     const s = document.createElement("script");
     s.src = "draftling.js?v=" + BUILD;
-    s.onerror = () => fail("Draftling could not be loaded",
-      "<p>The program's files did not load. Check the connection and reload.</p>");
+    s.onerror = () => fail("PocketScribe could not be loaded",
+      "The program's files did not load. Check the connection and reload.");
     document.body.appendChild(s);
   }
 
@@ -1099,64 +1107,8 @@
 
   setTouchMode(touchMode);
 
-  /* ---- key log (?keylog) ------------------------------------------------- */
-
-  /* For finding out what a browser sends for a key (an Android Bluetooth
-   * keyboard, say): with ?keylog in the address, the last events are
-   * listed over the screen. */
-  let logEvent = () => {};
-  /* ?keylog turns it on and ?nokeylog off for later starts too, so an
-   * installed app, which has no address bar, can show it. */
-  let keylogOn = false;
-  try {
-    const q = new URLSearchParams(location.search);
-    if (q.has("keylog")) localStorage.setItem("draftling-keylog", "1");
-    if (q.has("nokeylog")) localStorage.removeItem("draftling-keylog");
-    keylogOn = localStorage.getItem("draftling-keylog") === "1";
-  } catch (e) {
-    keylogOn = new URLSearchParams(location.search).has("keylog");
-  }
-  if (keylogOn) {
-    const box = document.createElement("pre");
-    box.id = "keylog";
-    document.body.appendChild(box);
-    /* The lines are kept across starts, so what happened just before
-     * the app closed can still be read. */
-    let lines = [];
-    try {
-      lines = JSON.parse(localStorage.getItem("draftling-keylog-lines") || "[]");
-    } catch (e) {
-      lines = [];
-    }
-    const t0 = performance.now();
-    const add = (text) => {
-      lines.push(((performance.now() - t0) / 1000).toFixed(1) + " " + text);
-      while (lines.length > 16) lines.shift();
-      box.textContent = lines.join("\n");
-      try {
-        localStorage.setItem("draftling-keylog-lines", JSON.stringify(lines));
-      } catch (e) { /* not kept */ }
-    };
-    logEvent = add;
-    add("--- start: " + (window.CloseWatcher ? "CloseWatcher" : "no CloseWatcher") +
-      ", " + (isInstalled() ? "installed" : "tab") + (IS_ANDROID ? ", Android" : "") +
-      ", history " + history.length + (history.state ? " (our entry)" : ""));
-    document.addEventListener("visibilitychange", () => add("page " + document.visibilityState));
-    window.addEventListener("pagehide", () => add("pagehide"));
-    const flags = (e) => (e.shiftKey ? "S" : "-") + (e.ctrlKey ? "C" : "-") +
-      (e.altKey ? "A" : "-") + (e.metaKey ? "M" : "-") +
-      (e.getModifierState && e.getModifierState("AltGraph") ? "G" : "-");
-    for (const type of ["keydown", "keyup"]) {
-      window.addEventListener(type, (e) => add(type + " code=" + JSON.stringify(e.code) +
-        " key=" + JSON.stringify(e.key) + " keyCode=" + e.keyCode + " " + flags(e) +
-        (e.isComposing ? " composing" : "") + (e.repeat ? " repeat" : "")), true);
-    }
-    for (const type of ["beforeinput", "input", "compositionstart", "compositionend"]) {
-      proxy.addEventListener(type, (e) => add(type +
-        (e.inputType ? " " + e.inputType : "") + " data=" + JSON.stringify(e.data) +
-        " held=" + heldMods()), true);
-    }
-  }
+  /* ---- key log removed for security (BL-032 / P-05) --------------------- */
+  const logEvent = () => {};
 
   /* ---- clipboard ---------------------------------------------------------- */
 
@@ -1347,9 +1299,9 @@
       closeWatcher = null;
     }
     window.close();
-    setTimeout(() => showMessage("Draftling has quit",
-      "<p>Your documents are saved. You can close this " +
-      (isInstalled() ? "app" : "tab") + ".</p>",
+    setTimeout(() => showMessage("PocketScribe has quit",
+      "Your documents are saved. You can close this " +
+      (isInstalled() ? "app" : "tab") + ".",
       [{ label: "Start again", primary: true, onClick: () => location.reload() }]), 300);
   }
 
@@ -1669,6 +1621,6 @@
 
   start().catch((e) => {
     console.error(e);
-    fail("Draftling could not start", "<p>" + escapeHtml(String(e && e.message || e)) + "</p>");
+    fail("PocketScribe could not start", String(e && e.message || e));
   });
 })();

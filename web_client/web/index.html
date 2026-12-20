@@ -1,15 +1,15 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-build="@BUILD@" data-version="@VERSION@">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self' https:; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'">
 <title>PocketScribe</title>
 <meta name="description" content="PocketScribe, the distraction-free Markdown writerdeck simulator for the Xteink X4 v2, in the browser.">
 <meta name="theme-color" content="#202020">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="client.css?v=@BUILD@">
-<script>window.DRAFTLING_BUILD = "@BUILD@"; window.DRAFTLING_VERSION = "@VERSION@";</script>
 </head>
 <body>
 <!-- Everything the page shows, turned as a whole when Draftling's

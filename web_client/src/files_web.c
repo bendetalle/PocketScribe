@@ -148,7 +148,7 @@ static bool is_doc(const char *name)
 
 /* An uploaded file's name: a document name the editor lists, without
  * folders or characters a FAT card would refuse. */
-static const char *file_name_problem(const char *name)
+static const char *file_name_problem(const char *name, bool allow_git_cfg)
 {
     size_t n = strlen(name);
     if (n == 0) return "The file has no name.";
@@ -159,8 +159,13 @@ static const char *file_name_problem(const char *name)
         if (*p < 0x20 || strchr("/\\:*?\"<>|", *p))
             return "The file name has a character a memory card does not allow.";
     }
-    if (!is_doc(name) && strcasecmp(name, "git.cfg") != 0)
-        return "Only .md or git.cfg files can be uploaded.";
+    if (!is_doc(name)) {
+        if (allow_git_cfg && strcasecmp(name, "git.cfg") == 0)
+            return NULL;
+        return allow_git_cfg
+            ? "Only .md or git.cfg files can be uploaded."
+            : "Only .md files can be read.";
+    }
     return NULL;
 }
 
@@ -266,11 +271,11 @@ static uint8_t *read_all(const char *path, size_t *n)
     return buf ? buf : malloc(1);
 }
 
-static bool doc_path(int id, const char *project, const char *name, char *out, size_t sz)
+static bool doc_path(int id, const char *project, const char *name, bool allow_git_cfg, char *out, size_t sz)
 {
     const char *why = project ? project_name_problem(project) : "No project.";
     if (!why && !project_exists(project)) why = "There is no such project.";
-    if (!why) why = name ? file_name_problem(name) : "No file name.";
+    if (!why) why = name ? file_name_problem(name, allow_git_cfg) : "No file name.";
     if (why) {
         reply_error(id, why);
         return false;
@@ -284,7 +289,7 @@ static bool doc_path(int id, const char *project, const char *name, char *out, s
 static void op_read(int id, const char *project, const char *name)
 {
     char path[600];
-    if (!doc_path(id, project, name, path, sizeof(path))) return;
+    if (!doc_path(id, project, name, false, path, sizeof(path))) return;
     size_t n = 0;
     uint8_t *data = read_all(path, &n);
     if (!data) {
@@ -365,7 +370,7 @@ static void op_zip(int id, const char *project)
 static void op_write(int id, const char *project, const char *name, const uint8_t *data, int len)
 {
     char path[600];
-    if (!doc_path(id, project, name, path, sizeof(path))) return;
+    if (!doc_path(id, project, name, true, path, sizeof(path))) return;
     bool book = editor_path_is_book(name);
     if (!book && (size_t)len > editor_get_max_doc_size()) {
         reply_error(id, "The file is larger than Draftling can open.");
