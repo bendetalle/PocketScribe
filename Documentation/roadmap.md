@@ -9,6 +9,7 @@
 ### `RD-023` — Lean X4 Codebase Pruning & Dead Upstream Feature Removal
 - **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-01.2`)*
 - **Domain:** Firmware & Codebase Hygiene | **Priority:** High | **Value / Effort:** High / Large
+- **Traceability:** `BL-029`
 - **Problem:** Inherited upstream Draftling assets (unused multi-script fonts, HarfBuzz, IME dicts, FastEPD, ~25 unrelated boards, dormant `fw_update`, unreachable `wifi_file_server`/`kermit`, and dead EPUB/Draftbox/Fountain UI) account for ~78% (~19 MB) of the tracked repository, ~700+ KB of `pocketscribe.bin`, unnecessary third-party license burden, and dormant security surfaces (`F-01`, `F-07`, `F-17`, `F-26`) ahead of public open-sourcing.
 - **Outcome:** PocketScribe ships as a lean, maintainable Xteink X4 v2 codebase (keeping `web_client` WASM simulator and `linux/` working with Latin-only fonts, `0` changes to `editor.cpp`), with `18.80 MB` (`-78.3%`, 691 files / -296.5k LOC) pruned from git, `~760 KB` (`0x3bf200` → `0x3012d0`, `40%` → `52%` free in `ota_0`) saved in `pocketscribe.bin`, and every pruned upstream component's prior existence documented in SSOT (`docs/ARCHITECTURE.md` §10).
 - **Candidate Solution / Hypothesis:** Remove unreachable firmware components (`fw_update`, `wifi_file_server`, `kermit`, `draftbox`, `draftling_logo`), dead `editor_ui.cpp` code (EPUB, Draftbox, Kermit, Wi-Fi File Server, Fountain autocomplete, 1-option `newfmt`), unused multi-script fonts/`harfbuzz`/`ime`/Hack sizes/LVGL widgets, and non-X4 hardware boards/drivers (`fastepd`, `epdiy`, `io_expander`, `power`, `touchscreen`, `usb_kbd`, `tab5_kbd`, `matrix_kbd`, ~25 non-X4 presets/drivers), verifying with host ASan/UBSan + WASM + ESP-IDF `xteink_x4_classic` builds.
@@ -21,6 +22,7 @@
 ### `RD-024` — Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening)
 - **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1`
 - **Domain:** Open-Source Readiness & Security | **Priority:** Critical | **Value / Effort:** High / Medium
+- **Traceability:** `BL-030`, `BL-031`, `BL-032`, `BL-033`
 - **Problem:** Missing SIL OFL 1.1 notices for Lexend Deca and Montserrat derivatives, incomplete third-party attribution, private repo references, and web/Linux security issues (`OP_READ` `git.cfg`, `?keylog` persistence, `wifi_linux.c` `argv` passwords) block publishing the source code safely.
 - **Outcome:** PocketScribe passes full open-source licensing, privacy, and web/Linux security verification ready for public release.
 - **Candidate Scope:**
@@ -31,6 +33,7 @@
 ### `RD-025` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening
 - **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1` *(also advances `OKR-01.2` & `OKR-03.1`)*
 - **Domain:** Firmware Security & Reliability | **Priority:** High | **Value / Effort:** High / Large
+- **Traceability:** `BL-034`, `BL-035`, `BL-036`, `BL-037`, `BL-038`, `BL-039`, `BL-040`
 - **Problem:** Untrusted Git sync parsing (`OID` path traversal/symref injection, `git_odb`/`git_buf`/`run_sync` overflows, HTTP creds), unauthenticated BLE auto-connect/pairing, plaintext `wifi.cfg`/`git.cfg` surviving forget/factory reset, `@` pin/`last_rel`/`Save As` path exposure, 6 non-crash-safe atomic writers, and shallow dual-boot verification create security and data-loss risks.
 - **Outcome:** PocketScribe firmware resists untrusted Git/BLE/path inputs, wipes secrets properly, uses one crash-safe atomic write layer, and verifies alternate dual-boot images before switching.
 - **Candidate Scope:**
@@ -41,11 +44,12 @@
 ### `RD-026` — Sleep/Driver Concurrency, Modularization, Runtime Efficiency & History Cleanup
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(also advances `OKR-03.1`)*
 - **Domain:** Firmware Stability & Architecture | **Priority:** Medium | **Value / Effort:** High / Large
+- **Traceability:** `BL-041`, `BL-042`, `BL-043`
 - **Problem:** Deep-sleep teardown runs inside the 3.5 KB `esp_timer` task with split LVGL locks and USB MSC FAT32 risk; cross-task races affect key-repeat, `wifi_state_cb`, BLE LEDs, and EPD SPI-DMA; `editor_ui.cpp` and `main.cpp` remain monolithic; and pre-public git history retains private repo names.
 - **Outcome:** Sleep, USB MSC, Wi-Fi, BLE, and EPD DMA are race-free, `editor_ui.cpp` and `main.cpp` are cleanly modularized, hot non-typing paths are optimized, and git history is cleanly scrubbed via Option B1 (`git-filter-repo`) before going public.
 - **Candidate Scope:**
-  - Offload inactivity sleep & `ble_keyboard_forget_all()` from `esp_timer` with single-lock teardown and USB MSC guard; fix `s_repeat_*`, `wifi_state_cb` AB-BA deadlock, BLE `send_leds` UAF/ghost bonds, EPD SPI-DMA barrier, and `editor_ui`/driver thread safety (`F-20`–`F-24`).
-  - Modularize `editor_ui.cpp` and `main.cpp`; apply PSRAM/binary-search/single-stat efficiency wins (`Section 5C/5D`).
+  - Offload inactivity sleep & `ble_keyboard_forget_all()` from `esp_timer` with single-lock teardown and USB MSC guard; fix `s_repeat_*`, `wifi_state_cb` AB-BA deadlock, BLE `send_leds` UAF/RPA bonds/boot-ext, EPD SPI-DMA semaphore, `wifi_manager_disconnect` mutex, `fmt_task`/`git_sync_cb` `lv_async_call`, `editor_ui` safety/modal leaks, and `battery`/`lvgl_port`/`sd_card` hygiene (`F-20`–`F-24` + Med/Low).
+  - Modularize `editor_ui.cpp` and `main.cpp` + `power_sleep.cpp`; apply PSRAM (`git_merge` + controller-specific EPD buffers), binary-search (`off_map_get` / `git_oidset_has`), single-stat/dirty `index.json`, and `QuickPinPicker`/`nav`/`sleep_stats` efficiency wins (`Section 5C/5D`).
   - Execute Option B1 (`git-filter-repo`) history scrub prior to public launch.
 
 ### `RD-017` — Offline Spelling Check & Gentle Typo Suggestions

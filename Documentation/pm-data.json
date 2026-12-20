@@ -419,6 +419,246 @@
       "evidenceFileName": null,
       "evidenceFileSize": null,
       "evidenceImage": null
+    },
+    {
+      "category": "Firmware & Codebase Hygiene",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-029",
+      "impact": "Removed fw_update (F-01, F-07, FWU UI bugs), wifi_file_server/kermit (F-17), draftbox, usb_kbd (Med race), dead EPUB/Fountain/newfmt (F-26), multi-script fonts/harfbuzz/ime/LVGL widgets, and ~25 non-X4 boards (v0.17.0, -18.80 MB repo, ~760 KB flash, provenance in docs/ARCHITECTURE.md \u00a710).",
+      "linkedInitiative": "RD-023",
+      "resolution": "Done in RD-023 (v0.17.0).",
+      "severity": "Critical",
+      "status": "Done",
+      "targetOKR": "OKR-03.1",
+      "title": "Prune dormant upstream components, dead editor_ui.cpp features, multi-script bloat & non-X4 boards (F-01, F-07, F-17, F-26, \u00a75A-5C)"
+    },
+    {
+      "category": "Open-Source Licensing",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-030",
+      "impact": "Add root THIRD_PARTY_LICENSES.md + NOTICE covering Lexend Deca & Montserrat (SIL OFL 1.1) and all retained third-party libs, fix linux/packaging/deb/copyright, and add XType attribution header to dual_boot.cpp.",
+      "linkedInitiative": "RD-024",
+      "resolution": "",
+      "severity": "Critical",
+      "status": "Open",
+      "targetOKR": "OKR-02.1",
+      "title": "Missing SIL OFL 1.1 notices (Lexend Deca / Montserrat) & incomplete third-party attribution (P-01, P-02)"
+    },
+    {
+      "category": "Public Release Hygiene",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-031",
+      "impact": "Scrub owner/sample-novel and Sample Novel from tracked docs/comments/tests; add git.cfg/wifi.cfg/settings.nvs/.env/.pm-backup/*.dSYM to .gitignore; replace internal studio AGENTS.md/governance.md and remove duplicate verify-story.{js,cjs} + .githooks/commit-msg; rebrand web_client/linux metadata and expand README.md.",
+      "linkedInitiative": "RD-024",
+      "resolution": "",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-02.1",
+      "title": "Private repo/project name leaks, .gitignore credential guards, internal studio hooks & public README.md (P-03, P-07, P-11, P-14, P-15)"
+    },
+    {
+      "category": "Web Security",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-032",
+      "impact": "Block op_read() on git.cfg in files_web.c; remove ?keylog localStorage persistence in client.js; add strict CSP, remove inline <script>, replace innerHTML; bind serve.py to 127.0.0.1; enforce https:// and header newline validation in http_client_web.c.",
+      "linkedInitiative": "RD-024",
+      "resolution": "",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-02.1",
+      "title": "web_client security hardening (OP_READ git.cfg, ?keylog, CSP/innerHTML, serve.py, http_client_web.c) (P-04, P-05, P-08, P-12)"
+    },
+    {
+      "category": "Linux & Build Security",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-033",
+      "impact": "Eliminate plaintext password in nmcli argv and guard SSID arg injection in wifi_linux.c; reject CRLF / negative Content-Length and use pthread_once in http_client_linux.c; create settings.nvs with 0600 perms; pin commit SHAs + SHA-256 digests with macOS shasum fallback in Makefiles and git_sync test script.",
+      "linkedInitiative": "RD-024",
+      "resolution": "",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-02.1",
+      "title": "linux/ & build supply-chain security (wifi_linux.c, http_client_linux.c, nvs_linux.cpp, Makefile pinning) (P-06, P-09, P-10, P-13)"
+    },
+    {
+      "category": "Sync Security",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-034",
+      "impact": "Validate 40-byte OIDs & symref targets (F-02); fix git_buf/git_odb overflows & strtoul(-1) (F-03), run_sync/git_http_push snprintf overflows (F-04, F-14), tree depth cap (F-05), https:// + URL userinfo redaction (F-06), resp_path buffer sizes (F-15), git_pack.c OFS_DELTA/v2/SHA-1/zlib cap (F-16), zero-OID NULL deref (F-27), submodule 0160000, slash-branch mkdir_p, remote_path, task mutex, unchecked ftell/fread/git_oidset_add.",
+      "linkedInitiative": "RD-025",
+      "resolution": "",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-02.1",
+      "title": "git_sync untrusted input, overflow, HTTPS & edge-case hardening (F-02..F-06, F-13..F-16, F-27 + Med/Low)"
+    },
+    {
+      "category": "Hardware / BLE Security",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-035",
+      "impact": "Restrict automatic reconnect to is_bonded_addr(); require explicit Pairing Mode for unknown keyboards; enable ESP_BLE_SM_ONLY_ACCEPT_SPECIFIED_SEC_AUTH; require physical confirmation on Numeric Comparison; disconnect on auth failure; gate HID input on s_link_authenticated; remove BLE PIN ESP_LOGI.",
+      "linkedInitiative": "RD-025",
+      "resolution": "",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-02.1",
+      "title": "BLE unauthenticated keystroke injection & pairing PIN log leak (F-08, F-18)"
+    },
+    {
+      "category": "Device Security",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-036",
+      "impact": "Wipe /sdcard/wifi.cfg in wifi_manager_forget() and Factory Reset (plus git.cfg handling & skip editor_ui_save_all_docs on reset); enforce WIFI_AUTH_WPA2_PSK + PMF; zero all secret buffers with mbedtls_platform_zeroize(); downgrade release log level to WARN and document dual-boot Secure Boot/Flash Encryption trade-off.",
+      "linkedInitiative": "RD-025",
+      "resolution": "",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-02.1",
+      "title": "Plaintext wifi.cfg/git.cfg surviving forget & Factory Reset, WPA2/PMF, secret zeroization & release log level (F-09, F-12, F-13, F-18)"
+    },
+    {
+      "category": "Editor Security",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-037",
+      "impact": "Enforce shared join_safe_path() restricting resolve_pin_abs_path(), on_proj last_rel, and save_prompt_confirm() to .md files with no ./../leading-dot/backslash segments, blocking wifi.cfg, git.cfg, and .project.meta.",
+      "linkedInitiative": "RD-025",
+      "resolution": "",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-02.1",
+      "title": "Path traversal & credential file exposure via @ pin, modal last_rel & Save As (F-10, F-11)"
+    },
+    {
+      "category": "Hardware / Dual-Boot",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-038",
+      "impact": "Run esp_image_verify(ESP_IMAGE_VERIFY, ...) + chip_id check before writing otadata; query esp_ota_get_app_partition_count() instead of % 2u; check save errors and stop usb_msc/ble_keyboard before esp_restart().",
+      "linkedInitiative": "RD-025",
+      "resolution": "",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-03.1",
+      "title": "Shallow dual_boot.cpp image verification & unsafe caller teardown (F-25)"
+    },
+    {
+      "category": "Data Integrity",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-039",
+      "impact": "Consolidate 6 atomic writers, file readers, and 3 JSON parsers into shared ps_fs.h/ps_json.h backed by sd_card_replace_with() / .bak rollback, with MAX_TREE_DEPTH/MAX_JSON_DEPTH, file read caps, UTF-16 surrogate pairs, and uint32_t range clamping.",
+      "linkedInitiative": "RD-025",
+      "resolution": "",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-02.1",
+      "title": "Six non-crash-safe write_file_atomic() copies, unbounded SD/JSON recursion & duplicated FS/JSON helpers (F-19, F-05, \u00a75C-4)"
+    },
+    {
+      "category": "Pocket Writing UX",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-040",
+      "impact": "Fix pocketscribe_nav (LV_EVENT_DELETE UAF, reset_transient_state, 5x Ctrl+Up/Down, delete card tap, NavKey modifiers/F-keys); inspector_ui (rebound NavCycleFlag flush, vault_wide, picker rotation, InspectorKey modifiers/F-keys); keymap (staged swap load, bare Space/Tab, skip_json_value); md_editor (md_enter UAI, static md_line_info_t); sleep_stats (512B buffer + ferror, INT64_MIN UB, HISTORY_MARK_END); binder_ui/outliner_ui/frontmatter/projects Med/Low fixes.",
+      "linkedInitiative": "RD-025",
+      "resolution": "",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-01.2",
+      "title": "Editor module correctness & data-integrity bugs (F-28..F-32 + Editor Med/Low)"
+    },
+    {
+      "category": "Hardware / Reliability",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-041",
+      "impact": "Add atomic once-guard to standby_enter_sleep(); offload inactivity sleep & ble_keyboard_forget_all() out of esp_timer; inhibit idle sleep during USB MSC and skip FatFs writes if MSC was active (plus spinlock on s_lock); hold single continuous LVGL lock through deep-sleep teardown.",
+      "linkedInitiative": "RD-026",
+      "resolution": "",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-03.1",
+      "title": "Deep-sleep esp_timer stack overflow/re-entrancy, USB MSC FAT32 corruption & unlocked split-lock teardown (F-20, F-21, F-22)"
+    },
+    {
+      "category": "Firmware Concurrency",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-042",
+      "impact": "Fix s_repeat_* cross-task race (F-23) and wifi_state_cb() spinlock/AB-BA deadlock (F-24); fix BLE send_leds() UAF, RPA ghost bonds & boot-ext offset; add display_xteink_epd.cpp SPI-DMA completion semaphore; fix wifi_manager_disconnect() mutex, fmt_task/git_sync_cb lv_async_call marshaling, editor_ui safety/modal resets, and battery/lvgl_port/sd_card hygiene.",
+      "linkedInitiative": "RD-026",
+      "resolution": "",
+      "severity": "High",
+      "status": "Open",
+      "targetOKR": "OKR-01.1",
+      "title": "Cross-task UI & driver concurrency races (F-23, F-24 + Driver/UI Med/Low)"
+    },
+    {
+      "category": "Architecture & Efficiency",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-043",
+      "impact": "Split editor_ui.cpp into 6-7 modules and main.cpp + power_sleep.cpp; move git_merge_trees_flat() to PSRAM; binary-search off_map_get() & optimize git_oidset_has(); single-stat dir walk + dirty index.json; controller-specific EPD PSRAM buffers; allocation-free QuickPinPickerModel / fast try_fast_selection_update / sleep_stats dedup; execute Option B1 git-filter-repo history scrub before public launch.",
+      "linkedInitiative": "RD-026",
+      "resolution": "",
+      "severity": "Medium",
+      "status": "Open",
+      "targetOKR": "OKR-01.1",
+      "title": "editor_ui.cpp / main.cpp modularization, runtime/RAM efficiency & Option B1 git history scrub (\u00a75C-2/3, \u00a75D, P-03 Option B1)"
+    },
+    {
+      "category": "Core Editor (Opt-In)",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null,
+      "id": "BL-044",
+      "impact": "Strictly opt-in to preserve 0 diff in editor.cpp unless explicitly approved: zero-copy 3-part editor_save_file(), editor_set_frontmatter() OOM safety, trailing invalidate_caches() cleanup, meta_path_for(NULL) guard, size_t capacity subtraction, undo_growth peak check, and save_file_as() rollback.",
+      "linkedInitiative": null,
+      "resolution": "",
+      "severity": "Medium",
+      "status": "Open",
+      "targetOKR": "OKR-01.1",
+      "title": "(Opt-In / Deferred) editor.cpp non-keystroke save/frontmatter/reload hygiene (F-33 + low editor.cpp edge cases)"
     }
   ],
   "releases": [
@@ -1550,7 +1790,9 @@
         "US-067",
         "US-068"
       ],
-      "backlogIds": [],
+      "backlogIds": [
+        "BL-029"
+      ],
       "release": "v0.17.0"
     },
     {
@@ -1571,7 +1813,12 @@
         "Harden web_client (OP_READ git.cfg block, remove ?keylog, CSP, serve.py 127.0.0.1, http_client_web.c) and linux/ (wifi_linux.c, http_client_linux.c, nvs_linux.cpp, Makefile SHA-256 pinning) (P-04..P-06, P-08..P-10, P-12, P-13)"
       ],
       "userStories": [],
-      "backlogIds": [],
+      "backlogIds": [
+        "BL-030",
+        "BL-031",
+        "BL-032",
+        "BL-033"
+      ],
       "release": null
     },
     {
@@ -1592,7 +1839,15 @@
         "Consolidate crash-safe ps_fs/ps_json and fix high/medium bugs in pocketscribe_nav, inspector_ui, keymap, md_editor, sleep_stats, binder_ui, outliner_ui, frontmatter, ws_structure, projects (F-19, F-28..F-32)"
       ],
       "userStories": [],
-      "backlogIds": [],
+      "backlogIds": [
+        "BL-034",
+        "BL-035",
+        "BL-036",
+        "BL-037",
+        "BL-038",
+        "BL-039",
+        "BL-040"
+      ],
       "release": null
     },
     {
@@ -1613,7 +1868,11 @@
         "Execute Option B1 (git-filter-repo) history scrub prior to public launch"
       ],
       "userStories": [],
-      "backlogIds": [],
+      "backlogIds": [
+        "BL-041",
+        "BL-042",
+        "BL-043"
+      ],
       "release": null
     }
   ],
