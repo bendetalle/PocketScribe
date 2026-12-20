@@ -12,6 +12,7 @@ A pocket-sized, distraction-free E-Ink writerdeck on the **Xteink X4 v2** with *
 | **Bet 1** | **Zero-Friction Pocket Drafting** | Deliver sub-100 ms E-Ink typing speed and minimalist Scrivener-style outlining on the Xteink X4 v2 without visual clutter. |
 | **Bet 2** | **Obsidian & Word-Smith Native Continuity** | Sync nested Markdown folders, YAML frontmatter, and `ws-structure.md` losslessly via GitHub (bridged to iCloud) with zero proprietary formats. |
 | **Bet 3** | **Dual-Purpose Hardware Freedom** | Dual-boot seamlessly alongside CrossPoint/CrossInk in 6.25 MB OTA slots and display a zero-power writing stats screen in deep sleep. |
+| **Bet 4** | **Open-Source Release & Daily-Driver Reliability** | Harden PocketScribe's firmware, licensing, security, concurrency, and active power efficiency into a trustworthy, community-ready open-source release on Xteink X4 hardware. |
 
 ---
 
@@ -38,3 +39,12 @@ A pocket-sized, distraction-free E-Ink writerdeck on the **Xteink X4 v2** with *
 | Key Result | Verb | Metric | Baseline | Target | Current | Score | Paired Quality Guardrail | Linked Initiative |
 | :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
 | **OKR-03.1** | Deliver | reliable dual-boot slot switching alongside CrossPoint/CrossInk and deep-sleep stats screen | 0% | 100% verified on X4 v2 hardware | `v0.7.0` (`RD-007`) shipped: `pocketscribe.bin` (`0x3347c0` / 49% free in `6.25 MB` slot), bidirectional `CrossPoint` dual-boot, `CW2017`, `SDMMC`, `7` buttons, `BLE`, Wi-Fi GitHub sync, and `Sleep Stats` verified on physical X4 v2 | 1.00 | Firmware binary stays safely under the 6.25 MB `ota_1` slot budget with zero rollback loops | `RD-004`, `RD-007` |
+
+### `OKR-04` (Bet 4 — Committed, Cycle 2)
+**Objective:** Harden PocketScribe into a trustworthy, community-ready open-source daily driver on the Xteink X4.
+
+| Key Result | Verb | Metric | Baseline | Target | Current | Score | Paired Quality Guardrail | Linked Initiative |
+| :--- | :--- | :--- | :--- | :--- | :--- | :---: | :--- | :--- |
+| **OKR-04.1** | Resolve | pre-public licensing, privacy, security, and concurrency audit backlog items (`BL-029`–`BL-043`) | 0 of 15 resolved (0%) | 15 of 15 resolved (100%) | 1 of 15 resolved (`BL-029` shipped in `RD-023` / `v0.17.0`; `BL-030`–`BL-043` scoped in `RD-024`–`RD-026`) | 0.07 | Zero changes to `editor.cpp` keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds | `RD-023`, `RD-024`, `RD-025`, `RD-026` |
+| **OKR-04.2** | Reduce | active drafting power draw and BLE reconnect wake-to-type latency on Xteink X4 v2 | No PM / tickless idle (`+3 dBm` BLE TX, ~1–3 s reconnect discovery) | Tickless idle + BLE modem sleep (`-9 dBm` default TX) & `< 250 ms` cached-GATT wake | Baseline audited (`BL-024`, `BL-028`); queued in `RD-019` | 0.00 | Zero regression in `≤ 100 ms` keystroke-to-glass E-Ink latency or BLE keystroke reliability | `RD-019` |
+| **OKR-04.3** | Eliminate | manual PAT and `git.cfg` setup steps required for new writers to connect GitHub sync | Manual fine-grained PAT creation + SD card `git.cfg` editing | 100% on-device QR OAuth Device Flow (`< 60 s` setup) | Manual `git.cfg` PAT flow live; QR OAuth queued in `RD-018` | 0.00 | Zero backend relay servers required; 100% backward compatibility with manual `git.cfg` PATs | `RD-018` |
