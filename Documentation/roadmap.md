@@ -6,14 +6,7 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-023` — Lean X4 Codebase Pruning & Dead Upstream Feature Removal
-- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-04.1` & `OKR-01.2`)*
-- **Domain:** Firmware & Codebase Hygiene | **Priority:** High | **Value / Effort:** High / Large
-- **Traceability:** `BL-029`
-- **Problem:** Inherited upstream Draftling assets (unused multi-script fonts, HarfBuzz, IME dicts, FastEPD, ~25 unrelated boards, dormant `fw_update`, unreachable `wifi_file_server`/`kermit`, and dead EPUB/Draftbox/Fountain UI) account for ~78% (~19 MB) of the tracked repository, ~700+ KB of `pocketscribe.bin`, unnecessary third-party license burden, and dormant security surfaces (`F-01`, `F-07`, `F-17`, `F-26`) ahead of public open-sourcing.
-- **Outcome:** PocketScribe ships as a lean, maintainable Xteink X4 v2 codebase (keeping `web_client` WASM simulator and `linux/` working with Latin-only fonts, `0` changes to `editor.cpp`), with `18.80 MB` (`-78.3%`, 691 files / -296.5k LOC) pruned from git, `~760 KB` (`0x3bf200` → `0x3012d0`, `40%` → `52%` free in `ota_0`) saved in `pocketscribe.bin`, and every pruned upstream component's prior existence documented in SSOT (`docs/ARCHITECTURE.md` §10).
-- **Candidate Solution / Hypothesis:** Remove unreachable firmware components (`fw_update`, `wifi_file_server`, `kermit`, `draftbox`, `draftling_logo`), dead `editor_ui.cpp` code (EPUB, Draftbox, Kermit, Wi-Fi File Server, Fountain autocomplete, 1-option `newfmt`), unused multi-script fonts/`harfbuzz`/`ime`/Hack sizes/LVGL widgets, and non-X4 hardware boards/drivers (`fastepd`, `epdiy`, `io_expander`, `power`, `touchscreen`, `usb_kbd`, `tab5_kbd`, `matrix_kbd`, ~25 non-X4 presets/drivers), verifying with host ASan/UBSan + WASM + ESP-IDF `xteink_x4_classic` builds.
-- **Active Stories:** `US-064`, `US-065`, `US-066`, `US-067`, `US-068`
+*(Empty — ready to promote `RD-024` from **⚡ NEXT**.)*
 
 ---
 
@@ -113,6 +106,17 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-023` — Lean X4 Codebase Pruning & Dead Upstream Feature Removal *(`v0.17.0`)*
+- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-04.1` & `OKR-01.2`, Score: `1.00`)*
+- **Domain:** Firmware & Codebase Hygiene | **Priority:** High | **Release:** `v0.17.0` (`ef3284a`)
+- **Shipped Capabilities (Production Bedrock):**
+  - Removed unreachable/dormant upstream components (`fw_update`, `wifi_file_server`, `kermit`, `draftbox`, `draftling_logo`, `espressif/mdns`, `CONFIG_TINYUSB_CDC_ENABLED`, `CONFIG_LV_USE_QRCODE`, `CONFIG_LV_USE_LODEPNG`) and ~3,230 LOC of dead UI in `editor_ui.cpp` (EPUB, Draftbox, Kermit, Wi-Fi File Server, FW Update, Fountain autocomplete, OOB 1-option `newfmt` picker — closing `F-01`, `F-07`, `F-17`, `F-26`) (`US-064`).
+  - Pruned multi-script fonts (`beng`, `cjk`, `deva`, `tamil`, `telu`), `harfbuzz/`, `ime/`, `lowres*`, unused Hack/Montserrat sizes, and 27 unused LVGL widgets + examples/demos; switched `web_client` and `linux` to Latin-only `PACK=default` while preserving all 6 Lexend Deca prose sizes (`US-065`).
+  - Pruned non-X4 hardware components (`fastepd`, `vroland/epdiy`, `m5stack_tab5`, `esp_hosted`, `io_expander`, `power`, `touchscreen`, `usb_kbd`, `tab5_kbd`, `matrix_kbd`), 15 non-X4 display drivers, ~25 non-X4 board configs/presets/partitions, and distilled `main.cpp` from `4,492` → `367` lines (`US-066`).
+  - Recorded complete pruned upstream `clackups/draftling` provenance in `docs/ARCHITECTURE.md` (§10) and `Documentation/` SSOT (`US-067`), and verified `-18.80 MB` (`-78.3%`, 691 files deleted), `~760 KB` saved in `pocketscribe.bin` (`0x3012d0`, `52%` free in `ota_0`), `0` changes to `editor.cpp`, all host ASan/UBSan + WASM + Linux + ESP-IDF builds passing, and physical Xteink X4 v2 hardware burn-in (`US-068`).
+- **Delivered Stories:** `US-064`, `US-065`, `US-066`, `US-067`, `US-068`
+- **Resolved Backlog Items:** `BL-029`
 
 ### `RD-006` — User-Customizable Keyboard Shortcuts (`keymap.json`) *(`v0.16.0`–`v0.16.1`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)

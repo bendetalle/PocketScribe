@@ -4,6 +4,12 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
+*(Empty — ready to promote `RD-024` from **⚡ NEXT**.)*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-023`)
+
 ### `US-064` — Prune Dormant `fw_update`, `wifi_file_server`, `kermit`, `draftbox` & Dead `editor_ui.cpp` Features
 - **Initiative:** `RD-023` | **Target KR:** `OKR-03.1` | **Status:** `Done`
 - **Narrative:** As a maintainer preparing PocketScribe for public release, I want unreachable/dormant upstream components (`fw_update`, `wifi_file_server`, `kermit`, `draftbox`, `draftling_logo`) and dead `editor_ui.cpp` features (EPUB reader, Draftbox UI, Wi-Fi File Server UI, Kermit UI, FW Update UI, Fountain autocomplete, and 1-option `newfmt` picker) removed, so that dormant security surfaces (`F-01`, `F-07`, `F-17`, `F-26`) and ~140+ KB of flash bloat are eliminated.

@@ -1699,8 +1699,8 @@
     {
       "id": "RD-023",
       "title": "Lean X4 Codebase Pruning & Dead Upstream Feature Removal",
-      "horizon": "now",
-      "status": "Now",
+      "horizon": "done",
+      "status": "Done",
       "parentObjective": "OKR-03",
       "targetKR": "OKR-03.1",
       "domain": "Firmware & Codebase Hygiene",
@@ -3143,7 +3143,7 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "1 of 15 resolved (BL-029 shipped in RD-023 / v0.17.0; BL-030..BL-043 scoped in RD-024..RD-026)",
+          "current": "1 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0 after X4 v2 burn-in; BL-030..BL-043 queued in RD-024..RD-026)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
