@@ -6,14 +6,7 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-024` — Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening)
-- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`)*
-- **Domain:** Open-Source Readiness & Security | **Priority:** Critical | **Value / Effort:** High / Medium
-- **Traceability:** `BL-030`, `BL-031`, `BL-032`, `BL-033`
-- **Problem:** Missing SIL OFL 1.1 notices for Lexend Deca and Montserrat derivatives, incomplete third-party attribution, private repo references, and web/Linux security issues (`OP_READ` `git.cfg`, `?keylog` persistence, `wifi_linux.c` `argv` passwords) block publishing the source code safely.
-- **Outcome:** PocketScribe passes full open-source licensing, privacy, and web/Linux security verification ready for public release.
-- **Candidate Solution / Hypothesis:** Add complete `THIRD_PARTY_LICENSES.md` + `NOTICE` (SIL OFL 1.1 + retained libs) and fix `deb/copyright`/`dual_boot.cpp` attribution (`US-069`), scrub private repo/project references and harden `.gitignore`/`README.md`/hooks (`US-070`), harden `web_client` (`US-071`) and `linux/` + build supply chain (`US-072`), and verify with zero `editor.cpp` diff across host/WASM/Linux/ESP-IDF builds (`US-073`).
-- **Active Stories:** `US-069`, `US-070`, `US-071`, `US-072`, `US-073`
+*(Empty — ready to promote `RD-025` from **⚡ NEXT**.)*
 
 ---
 
@@ -102,6 +95,18 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-024` — Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening) *(Graduated on `v0.17.0` base)*
+- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`, Score: `1.00`)*
+- **Domain:** Open-Source Readiness & Security | **Priority:** Critical | **Commits:** `6d822e9`..`fa26ec0`
+- **Shipped Capabilities (Production Bedrock):**
+  - Added root `THIRD_PARTY_LICENSES.md` (verbatim SIL OFL 1.1 for Lexend Deca, Montserrat, Noto Sans Mono; Bitstream Vera + MIT for Hack; MIT/ISC/Apache-2.0 for all retained libs) and `NOTICE` (linked from `LICENSE` & `README.md`), updated `linux/packaging/deb/copyright` to post-`RD-023` paths, and added XType MIT attribution header to `dual_boot.cpp` (`US-069`, `BL-030`).
+  - Scrubbed private repo/project names across 10 tracked docs, comments, and test files; hardened `.gitignore` (`git.cfg`, `wifi.cfg`, `settings.nvs`, `.env`, `.pm-backup/`, `*.dSYM/`, `__pycache__/`, `compile_commands.json`, `AGENTS.md`, `Documentation/governance.md`); added `CONTRIBUTING.md`; removed duplicate `scripts/verify-story.{js,cjs}` and `.githooks/commit-msg`; rebranded `web_client`/`linux` packaging metadata and expanded `README.md` with build/flash/test instructions + MicroSlate inspiration credit (`US-070`, `BL-031`).
+  - Hardened `web_client`: blocked `op_read()` on `git.cfg` (`op_write()` retained), removed `?keylog` `localStorage` persistence, added strict CSP with `data-*` metadata (no inline `<script>`), replaced `innerHTML` in `showMessage()`, bound `serve.py` to `127.0.0.1` (`nosniff`/`no-referrer`), and enforced `https://` + CRLF/control header guards in `http_client_web.c` (`US-071`, `BL-032`).
+  - Hardened `linux/` & build supply chain: eliminated plaintext passwords from `nmcli` `argv` (always using `0600` `passwd-file` + `zeroize()`) and guarded SSID args in `wifi_linux.c`; rejected CRLF/control chars/`':'` keys & negative `Content-Length` with `pthread_once` TLS init in `http_client_linux.c`; locked `settings.nvs.tmp` to `0600` + `fchmod` in `nvs_linux.cpp`; pinned commit SHAs (`lvgl`, `wayland`, `wayland-protocols`) and SHA-256 digests (`kconfiglib`, `miniz`) with `shasum -a 256` fallback across Makefiles and `git_sync/test/host/run.sh` (`US-072`, `BL-033`).
+  - Verified full gate: `0` lines diff on `editor.cpp`, 7/7 host ASan/UBSan suites passing, `linux/tools/gen_sdkconfig.py` passing, `web_client` WASM passing, and ESP-IDF `xteink_x4_classic` passing (`0x3012d0`, `52%` free) (`US-073`).
+- **Delivered Stories:** `US-069`, `US-070`, `US-071`, `US-072`, `US-073`
+- **Resolved Backlog Items:** `BL-030`, `BL-031`, `BL-032`, `BL-033`
 
 ### `RD-023` — Lean X4 Codebase Pruning & Dead Upstream Feature Removal *(`v0.17.0`)*
 - **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-04.1` & `OKR-01.2`, Score: `1.00`)*

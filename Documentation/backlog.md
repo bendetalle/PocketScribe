@@ -4,6 +4,12 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
+*(Empty — ready to promote `RD-025` from **⚡ NEXT**.)*
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-024`)
+
 ### `US-069` — Root `THIRD_PARTY_LICENSES.md`, `NOTICE`, SIL OFL 1.1 Compliance, `deb/copyright` & `dual_boot.cpp` Attribution (`BL-030`)
 - **Initiative:** `RD-024` | **Target KR:** `OKR-04.1` | **Status:** `Done`
 - **Narrative:** As a maintainer preparing PocketScribe for public open-source release, I want root `THIRD_PARTY_LICENSES.md` and `NOTICE` files reproducing full SIL OFL 1.1 notices (Lexend Deca, Montserrat, Noto Sans Mono), Bitstream Vera + MIT (Hack), MIT (Draftling, XType, FreeInk, Greybeard, LVGL, TinyUSB, miniz), ISC (Kconfiglib), and Apache-2.0 (`esp_tinyusb`, ESP-IDF, OpenSSL) notices—linked from `LICENSE` and `README.md`—plus an accurate `linux/packaging/deb/copyright` and an XType attribution header in `dual_boot.cpp`, so that PocketScribe complies 100% with every retained upstream font and library license.

@@ -1739,8 +1739,8 @@
     {
       "id": "RD-024",
       "title": "Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening)",
-      "horizon": "now",
-      "status": "Now",
+      "horizon": "done",
+      "status": "Done",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.1",
       "domain": "Open-Source Readiness & Security",
@@ -1762,7 +1762,7 @@
         "BL-033"
       ],
       "release": null,
-      "column": "now"
+      "column": "done"
     },
     {
       "id": "RD-025",
