@@ -20,13 +20,13 @@ LVGL_LIB   := $(BUILD)/liblvgl.a
 KCONFIGLIB := $(BUILD)/kconfiglib/kconfiglib.py
 MINIZ      := $(BUILD)/miniz/miniz.c
 
-PACK := all
+PACK := default
 PDIR := $(BUILD)/p
 OUT  := $(BUILD)/out
 PROG := $(OUT)/draftling.js
 
 SDKCONFIG := $(PDIR)/sdkconfig.h
-DEFAULTS  := sdkconfig.defaults $(FIRMWARE)/sdkconfig.defaults.lang_$(PACK)
+DEFAULTS  := sdkconfig.defaults
 
 VERSION := $(shell sed -n 's/^set(PROJECT_VER "\(.*\)")/\1/p' $(FIRMWARE)/CMakeLists.txt)
 
@@ -65,9 +65,6 @@ endif
 ifndef CONFIG_DRAFTLING_DISPLAY_HIDPI
 $(error The web client expects CONFIG_DRAFTLING_DISPLAY_HIDPI)
 endif
-ifndef CONFIG_DRAFTLING_LANG_PACK_ALL
-$(error The web client expects the "all" language pack)
-endif
 endif
 
 # ---- sources ----------------------------------------------------------------
@@ -87,7 +84,7 @@ FW_SRCS := \
 
 # The real Git client (components/git_sync/CMakeLists.txt).
 G := $(COMPONENTS)/git_sync
-FW_SRCS += $(G)/git_sync.cpp $(foreach s,git_util git_odb git_pack git_merge git_net draftbox,$(G)/$(s).c)
+FW_SRCS += $(G)/git_sync.cpp $(foreach s,git_util git_odb git_pack git_merge git_net,$(G)/$(s).c)
 
 EMBED :=
 
@@ -118,48 +115,6 @@ SUBSETS := $(if $(CONFIG_KB_LAYOUT_ENABLE_UA),cyrillic) \
 FW_SRCS += $(F)/$(SET).c $(foreach n,$(SLOTS),$(F)/$(SET)_$(n).c) \
 	$(foreach s,$(SUBSETS),$(foreach n,$(SLOTS),$(F)/$(SET)_$(s)_$(n).c))
 
-# The "all" pack's CJK font: the ja, zh and ko sets merged at build
-# time (components/fonts/tools/merge_cjk_fonts.py).
-ifdef CONFIG_DRAFTLING_HAS_CJK
-FW_SRCS += $(F)/cjk_font.c
-CJK_DIR := $(PDIR)/cjk-all
-EMBED   += $(foreach n,10 12 16,$(CJK_DIR)/cjk$(n).bin)
-endif
-
-ifdef CONFIG_DRAFTLING_HAS_TAMIL
-FW_SRCS += $(F)/tamil_font.c
-EMBED   += $(foreach n,$(SLOTS),$(F)/tamil/tamil_$(SET)_$(n).bin)
-endif
-
-INDIC_SCRIPTS := $(if $(CONFIG_DRAFTLING_HAS_DEVANAGARI),deva) $(if $(CONFIG_DRAFTLING_HAS_BENGALI),beng) \
-	$(if $(CONFIG_DRAFTLING_HAS_TELUGU),telu)
-ifdef CONFIG_DRAFTLING_HAS_INDIC_SHAPING
-FW_SRCS += $(F)/indic_font.c
-EMBED   += $(foreach s,$(INDIC_SCRIPTS),$(F)/$(s)/$(s)_layout.ttf \
-	$(foreach n,$(SLOTS),$(F)/$(s)/$(s)_$(SET)_$(n).bin))
-HB_SRCS := $(COMPONENTS)/harfbuzz/src/harfbuzz.cc
-endif
-
-# Input methods, as components/ime/CMakeLists.txt selects them.
-I := $(COMPONENTS)/ime
-TELUGU_IME := $(CONFIG_KB_LAYOUT_ENABLE_TE_RTS)$(CONFIG_KB_LAYOUT_ENABLE_TE_PO)$(CONFIG_KB_LAYOUT_ENABLE_TE_AP)
-TAMIL_IME := $(CONFIG_KB_LAYOUT_ENABLE_TA99)$(CONFIG_KB_LAYOUT_ENABLE_TA_TW)$(CONFIG_KB_LAYOUT_ENABLE_TA_TV)
-HAS_IME := $(CONFIG_KB_LAYOUT_ENABLE_VI)$(CONFIG_KB_LAYOUT_ENABLE_KO)$(CONFIG_KB_LAYOUT_ENABLE_JA)$(CONFIG_KB_LAYOUT_ENABLE_ZH)$(TAMIL_IME)$(CONFIG_KB_LAYOUT_ENABLE_BN_NJ)$(TELUGU_IME)
-ifneq ($(HAS_IME),)
-FW_SRCS += $(foreach s,ime ime_builtin ime_telex ime_hangul ime_kana ime_pinyin,$(I)/$(s).c)
-ifneq ($(TAMIL_IME),)
-FW_SRCS += $(foreach s,ime_tamil ime_tamil99 ime_tamil_tw ime_taravinyas,$(I)/$(s).c)
-endif
-ifdef CONFIG_KB_LAYOUT_ENABLE_BN_NJ
-FW_SRCS += $(I)/ime_bengali.c
-endif
-ifneq ($(TELUGU_IME),)
-FW_SRCS += $(I)/ime_telugu.c
-endif
-EMBED += $(if $(CONFIG_KB_LAYOUT_ENABLE_JA),$(I)/dict/ja.bin) \
-	$(if $(CONFIG_KB_LAYOUT_ENABLE_ZH),$(I)/dict/zh.bin)
-endif
-
 # ---- the stand-ins ------------------------------------------------------------
 
 # Shared with the Linux program: FreeRTOS on POSIX threads, NVS in a
@@ -178,7 +133,7 @@ EMBED_S := $(PDIR)/embed.S
 # $(PDIR)/obj/<path>.o; "../" becomes "up/" so objects stay inside build/.
 obj = $(patsubst %,$(PDIR)/obj/%.o,$(subst ../,up/,$(1)))
 
-OBJS := $(call obj,$(FW_SRCS) $(LINUX_SRCS) $(WEB_SRCS) $(HB_SRCS)) \
+OBJS := $(call obj,$(FW_SRCS) $(LINUX_SRCS) $(WEB_SRCS)) \
 	$(PDIR)/obj/miniz.c.o $(EMBED_S:.S=.o)
 
 # ---- flags ------------------------------------------------------------------
@@ -190,25 +145,21 @@ INCLUDES := \
 	-I$(LVGL_DIR) -I$(LVGL_DIR)/src \
 	-I$(FIRMWARE)/main \
 	$(foreach c,editor display sd_card ble_keyboard kb_layout wifi_manager \
-		git_sync standby battery fonts usb_msc kermit ime,-I$(COMPONENTS)/$(c)/include) \
-	-I$(COMPONENTS)/editor/private_include -I$(F) -I$(G) \
-	-I$(COMPONENTS)/harfbuzz/src -I$(BUILD)/miniz
+		git_sync standby battery fonts usb_msc,-I$(COMPONENTS)/$(c)/include) \
+	-I$(COMPONENTS)/editor/private_include -I$(F) -I$(G) -I$(BUILD)/miniz
 
 # CLIPBOARD_FILE: the documents folder is the current directory
 # (main_web.cpp).
 DEFINES := -DLV_CONF_INCLUDE_SIMPLE -D_GNU_SOURCE \
 	-DDRAFTLING_VERSION='"$(VERSION)"' -DDRAFTLING_LANG_PACK='"$(PACK)"' \
 	-DCLIPBOARD_FILE='"./.clipboard"' \
-	-DHB_TINY -DHB_NO_MT -DLINUX_IO_WEB
+	-DLINUX_IO_WEB
 
 WARN := -Wno-deprecated-declarations -Wno-string-plus-int -Wno-\#warnings -Wno-c99-designator \
 	-Wno-unused-command-line-argument
 
 CFLAGS   := $(OPT) -MMD -MP -pthread $(DEFINES) $(INCLUDES) $(WARN)
 CXXFLAGS := $(CFLAGS) -std=gnu++17
-HB_FLAGS := -Os -MMD -MP -pthread -DHB_TINY -DHB_NO_MT -fno-exceptions -fno-rtti \
-	-DHB_CONFIG_OVERRIDE_LAST_H='"hb_draftling_config.h"' \
-	-I$(COMPONENTS)/harfbuzz/config -I$(COMPONENTS)/harfbuzz/src -w
 
 # Threads (the editor's tasks, the Git client) are Web Workers; main()
 # runs on one of them too (PROXY_TO_PTHREAD), so the LVGL loop and the
@@ -235,17 +186,13 @@ $(PROG): $(OBJS) $(LVGL_LIB) src/glue.js
 # every object depends on it, so a new version (DRAFTLING_VERSION, from
 # PROJECT_VER), OPT= or another flag change rebuilds the objects.
 FLAGS_STAMP := $(PDIR)/compile-flags
-FLAGS_NOW   := $(CC) $(CXX) $(CFLAGS) $(CXXFLAGS) $(HB_FLAGS)
+FLAGS_NOW   := $(CC) $(CXX) $(CFLAGS) $(CXXFLAGS)
 ifneq ($(file <$(FLAGS_STAMP)),$(FLAGS_NOW))
 $(shell mkdir -p $(PDIR))
 $(file >$(FLAGS_STAMP),$(FLAGS_NOW))
 endif
 
 GEN_HDRS := $(SDKCONFIG) $(FLAGS_STAMP)
-
-# One run writes all three (a grouped target, GNU make 4.3+).
-$(foreach n,10 12 16,$(PDIR)/cjk-all/cjk$(n).bin) &: $(F)/tools/merge_cjk_fonts.py $(wildcard $(F)/cjk/*/cjk*.bin)
-	python3 $(F)/tools/merge_cjk_fonts.py $(F)/cjk $(PDIR)/cjk-all
 
 $(EMBED_S): $(EMBED) tools/gen_embed.py $(PDIR)/config.mk
 	python3 tools/gen_embed.py $@ $(EMBED)
@@ -257,11 +204,6 @@ $(PDIR)/obj/miniz.c.o: $(MINIZ)
 	@mkdir -p $(dir $@)
 	@echo "CC  miniz.c"
 	@$(CC) $(OPT) -pthread -DMINIZ_NO_ZLIB_COMPATIBLE_NAMES -w -c $< -o $@
-
-$(PDIR)/obj/up/%.cc.o: ../%.cc $(GEN_HDRS)
-	@mkdir -p $(dir $@)
-	@echo "CXX $(notdir $<)"
-	@$(CXX) $(HB_FLAGS) -c $< -o $@
 
 $(PDIR)/obj/up/%.c.o: ../%.c $(GEN_HDRS)
 	@mkdir -p $(dir $@)

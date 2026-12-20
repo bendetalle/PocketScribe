@@ -48,19 +48,6 @@
 #include "standby.h"
 #include "ble_keyboard.h"
 #include "display.h"
-#include "power.h"
-#if defined(CONFIG_DRAFTLING_TOUCHSCREEN)
-#include "touchscreen.h"
-#endif
-#if defined(CONFIG_DRAFTLING_HAS_USB_HOST)
-#include "usb_kbd.h"
-#endif
-#if defined(CONFIG_DRAFTLING_HAS_TAB5_KBD)
-#include "tab5_kbd.h"
-#endif
-#if defined(CONFIG_DRAFTLING_HAS_MATRIX_KBD)
-#include "matrix_kbd.h"
-#endif
 
 static const char *TAG = "Standby";
 
@@ -138,24 +125,6 @@ static void kb_wait_cb(void *arg)
         ESP_LOGI(TAG, "No-keyboard timer fired but a BLE keyboard is connected -- staying awake");
         return;
     }
-#if defined(CONFIG_DRAFTLING_HAS_USB_HOST)
-    if (usb_kbd_is_connected()) {
-        ESP_LOGI(TAG, "No-keyboard timer fired but a USB keyboard is connected -- staying awake");
-        return;
-    }
-#endif
-#if defined(CONFIG_DRAFTLING_HAS_TAB5_KBD)
-    if (tab5_kbd_is_present()) {
-        ESP_LOGI(TAG, "No-keyboard timer fired but Tab5 keyboard is connected -- staying awake");
-        return;
-    }
-#endif
-#if defined(CONFIG_DRAFTLING_HAS_MATRIX_KBD)
-    if (matrix_kbd_is_present()) {
-        ESP_LOGI(TAG, "No-keyboard timer fired but the built-in keyboard is there -- staying awake");
-        return;
-    }
-#endif
     ESP_LOGI(TAG, "No keyboard connected within %d s -- entering deep sleep",
              CONFIG_DRAFTLING_NO_KEYBOARD_SLEEP_SEC);
     standby_enter_sleep();
@@ -277,18 +246,7 @@ extern "C" void standby_set_pre_sleep_cb(standby_pre_sleep_cb_t cb)
  * INT pin overrides the default. */
 static gpio_num_t resolve_wake_gpio(void)
 {
-    gpio_num_t g = WAKEUP_GPIO;
-#if defined(CONFIG_DRAFTLING_STANDBY_WAKE_ON_TOUCH) && defined(CONFIG_DRAFTLING_TOUCHSCREEN)
-    int tg = touchscreen_get_int_gpio();
-    if (tg >= 0 && rtc_gpio_is_valid_gpio((gpio_num_t)tg)) {
-        g = (gpio_num_t)tg;
-    } else if (tg >= 0) {
-        ESP_LOGW(TAG, "Touch INT GPIO%d is not RTC-capable; "
-                      "falling back to GPIO%d for EXT0 wake",
-                 tg, (int)WAKEUP_GPIO);
-    }
-#endif
-    return g;
+    return WAKEUP_GPIO;
 }
 
 #if defined(CONFIG_DRAFTLING_STANDBY_DISPLAY_OFF)
@@ -438,25 +396,6 @@ extern "C" void standby_enter_sleep(void)
      * for the rationale. No-op on reflective / e-paper backends
      * that have no backlight. */
     display_deep_sleep_prepare();
-
-#if defined(CONFIG_DRAFTLING_HAS_POWER_LATCH)
-    /* On boards with a hardware power latch (Waveshare Touch-LCD-
-     * 3.49) the cleanest "deep sleep" is a full power-off: cut the
-     * battery rail via the TCA9554 latch and let the user re-apply
-     * VBAT with the PWR button to cold-boot. This is also the only
-     * way to reliably extinguish the LCD on this board -- the
-     * controller and BL boost circuit are downstream of the latch,
-     * so as long as the rail is up the panel keeps drawing power
-     * and may still show its last frame.
-     *
-     * power_off() returns when there is no battery to cut (USB-only
-     * supply), in which case we fall through to the usual deep
-     * sleep below so the chip still saves what little power it can. */
-    ESP_LOGI(TAG, "Cutting power latch (battery shutdown)...");
-    power_off();
-    ESP_LOGI(TAG, "Power latch had no effect (USB power?) -- "
-                  "falling back to deep sleep");
-#endif
 
     gpio_num_t wake_gpio = resolve_wake_gpio();
 

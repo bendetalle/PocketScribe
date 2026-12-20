@@ -109,25 +109,6 @@ typedef struct {
  * from <project_dir>/.git/ with zero network calls. */
 bool git_sync_get_head_info(const char *project_dir, git_sync_head_info_t *out);
 
-/* Connect to a Draftbox repository (github.com/clackups/draftbox):
- * exchange the 8-digit one-time password for an access token via
- * https://<site>/api/v1/token-exchange, then write the returned clone
- * URL and token into <project_dir>/git.cfg.
- *
- * site is a host name such as "draftbox.art" (a leading "https://" and
- * trailing '/' are accepted and stripped). Blocks while the HTTPS
- * request runs, so call it off the UI task; WiFi must be connected.
- *
- * On success msg holds a short report ("connected to user/repo"). On
- * any failure git.cfg is left untouched and msg says why. repo_url,
- * token, username and branch are set from the server's cloneUrl,
- * token, user and branch (username / branch only when the server sends
- * them); path is removed; author_name / author_email and any other
- * lines are kept. */
-esp_err_t git_sync_draftbox_connect(const char *project_dir,
-                                    const char *site, const char *otp,
-                                    char *msg, size_t msg_len);
-
 #ifdef __cplusplus
 }
 #endif

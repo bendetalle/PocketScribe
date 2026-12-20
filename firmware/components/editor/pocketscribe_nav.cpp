@@ -22,12 +22,8 @@
 #include "display.h"
 #include "kb_layout.h"
 #include "ps_icons.h"
-#ifdef CONFIG_DRAFTLING_DISPLAY_HIDPI
 #include "font_slots.h"
 #include "hires.h"
-#else
-#include "lowres.h"
-#endif
 #endif
 
 namespace pocketscribe {

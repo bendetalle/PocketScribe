@@ -4,7 +4,50 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*(No active sprint stories — `RD-006` graduated to `DONE` in `v0.16.1`.)*
+### `US-064` — Prune Dormant `fw_update`, `wifi_file_server`, `kermit`, `draftbox` & Dead `editor_ui.cpp` Features
+- **Initiative:** `RD-023` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As a maintainer preparing PocketScribe for public release, I want unreachable/dormant upstream components (`fw_update`, `wifi_file_server`, `kermit`, `draftbox`, `draftling_logo`) and dead `editor_ui.cpp` features (EPUB reader, Draftbox UI, Wi-Fi File Server UI, Kermit UI, FW Update UI, Fountain autocomplete, and 1-option `newfmt` picker) removed, so that dormant security surfaces (`F-01`, `F-07`, `F-17`, `F-26`) and ~140+ KB of flash bloat are eliminated.
+- **Acceptance Criteria:**
+  - **Scenario 1: Dead Components & UI Removed Cleanly**
+    - **Given** the PocketScribe firmware, `web_client`, and `linux` sources
+    - **When** `fw_update`, `wifi_file_server`, `kermit`, `draftbox`, `draftling_logo`, `CONFIG_LV_USE_QRCODE`, `CONFIG_TINYUSB_CDC_ENABLED`, `CONFIG_LV_USE_LODEPNG`, and their dead UI/menu/task code are removed
+    - **Then** none of those components compile or link into `pocketscribe.bin`, `editor.cpp` has `0` changes, and pressing `N` in the file browser creates a Markdown file directly without the OOB `newfmt` picker.
+
+### `US-065` — Prune Multi-Script Fonts, `harfbuzz`, `ime`, and Unused `libfonts.a` / LVGL Bloat
+- **Initiative:** `RD-023` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As a maintainer of an Xteink X4 v2 Latin/Markdown writerdeck, I want unused multi-script font binaries (`beng`, `deva`, `tamil`, `telu`, `cjk`), `harfbuzz`, `ime` dictionaries, unused `libfonts.a` Hack sizes, unused Montserrat sizes (`16`/`36`), and unused LVGL widgets pruned while keeping `web_client` and `linux` building cleanly with Latin-only fonts, so that tracked repo size drops by ~19 MB and `pocketscribe.bin` shrinks by ~500+ KB.
+- **Acceptance Criteria:**
+  - **Scenario 1: Latin-Only Fonts & Lean LVGL Config**
+    - **Given** `firmware/`, `web_client/client.mk`, and `linux/Makefile` / `linux/draftling.mk`
+    - **When** unused multi-script fonts, `harfbuzz/`, `ime/`, unused Hack/Montserrat sizes, and unused LVGL widgets are pruned and `web_client`/`linux` switch to the Latin-only `default` pack
+    - **Then** all PocketScribe screens render identically on X4 and WASM with Lexend Deca & Montserrat fonts and significantly reduced flash/repo footprint.
+
+### `US-066` — Prune Non-X4 Hardware Boards, Display Drivers & Unused Hardware Components
+- **Initiative:** `RD-023` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As an Xteink X4 v2 firmware maintainer, I want unused upstream hardware boards (~25 non-X4 board configs, presets, partitions, display drivers, `fastepd`, `epdiy`, `m5stack_tab5`, `esp_hosted`, `io_expander`, `power`, `touchscreen`, `usb_kbd`, `tab5_kbd`, `matrix_kbd`, and ~3,500 LOC of unrelated board bring-up in `main.cpp`) pruned cleanly, so that PocketScribe's hardware layer is focused, readable, and fast to build.
+- **Acceptance Criteria:**
+  - **Scenario 1: Lean Xteink X4 Classic + Web + Linux Targets**
+    - **Given** `firmware/main/`, `firmware/components/display/`, `firmware/CMakePresets.json`, and `firmware/sdkconfig.defaults*`
+    - **When** non-X4 boards, display drivers, and unused hardware components are removed
+    - **Then** `xteink_x4_classic` builds cleanly without downloading `vroland/epdiy`, `m5stack_tab5`, or `esp_hosted`, and `web_client` / `linux` continue building cleanly.
+
+### `US-067` — Record Pruned Upstream Provenance in SSOT Documentation
+- **Initiative:** `RD-023` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As a project owner open-sourcing PocketScribe, I want every pruned upstream Draftling component, asset, and board documented in SSOT (`docs/ARCHITECTURE.md`, `Documentation/roadmap.md`, `Documentation/releases.md`, `Documentation/pm-data.json`), so that there is a permanent record of their prior existence and upstream origin.
+- **Acceptance Criteria:**
+  - **Scenario 1: Complete Provenance Ledger**
+    - **Given** all components/assets pruned in `US-064`–`US-066`
+    - **When** `docs/ARCHITECTURE.md` and `Documentation/` SSOT files are updated
+    - **Then** every removed upstream component, font pack, and board family is cataloged with its upstream Draftling origin and reason for removal.
+
+### `US-068` — Zero `editor.cpp` Diff & Full Host/WASM/ESP-IDF Verification Gate
+- **Initiative:** `RD-023` | **Target KR:** `OKR-03.1` | **Status:** `Done`
+- **Narrative:** As a maintainer, I want `RD-023` verified with zero changes to `editor.cpp`, all host ASan/UBSan test suites passing, clean `web_client` WASM build, clean `linux` config/check, and clean ESP-IDF `xteink_x4_classic` build showing measurable flash reduction.
+- **Acceptance Criteria:**
+  - **Scenario 1: Full Verification Gate**
+    - **Given** the pruned PocketScribe codebase
+    - **When** `git diff firmware/components/editor/editor.cpp`, host ASan/UBSan suites (`frontmatter`, `ws_structure`, `git_sync`, `phase2`, `phase3_test`, `phase4_test`, `phase5_test`), `web_client` WASM, and ESP-IDF `xteink_x4_classic` run
+    - **Then** `editor.cpp` has `0` changes, every test and build passes cleanly, and `pocketscribe.bin` is measurably smaller than `0x3bf200` bytes.
 
 ---
 
@@ -741,3 +784,9 @@
 | **BL-020** | Remove "Sync via Browser" and Wi-Fi Web File Server | UX / Cleanliness | Medium | Done | `RD-015` | `OKR-01.2` | Removed `Sync via browser...` and `Web file server...` from `F1` menus in `editor_ui.cpp` (`US-050`, `v0.13.0`). |
 | **BL-021** | Display keyboard shortcut beside each `F1` Menu / Setting item | Pocket Writing UX | Low | Done | `RD-015` | `OKR-01.2` | Added inline shortcut labels `(Ctrl+G)`, `(Ctrl+W)`, `(Ctrl+/)`, `(Ctrl+P)` to `F1` Menu items (`US-051`, `v0.13.0`). |
 | **BL-022** | Wrap-around cursor navigation on all menus and lists | Pocket Writing UX | Low | Done | `RD-016` | `OKR-01.2` | Implemented modulo/boundary wrap-around for `Up`/`Down` across `project_config.cpp` (`HomeScreenModel`), `binder_ui.cpp` (`BinderModel`), `outliner_ui.cpp` (`OutlinerModel`), `inspector_ui.cpp` (`FrontmatterInspectorModel`, `QuickPinPickerModel`), `pocketscribe_nav.cpp` (`+ New project`, `+ New scene`, Move Picker), and `editor_ui.cpp` (`F1` Menu, Settings, Theme/Layouts/FWU/Wi-Fi Scan/RootDocs/Format/USB MSC/File Browser), while preserving `PageUp`/`PageDown` clamping (`phase5_test` `142 checks`, `phase4_test` `194 checks`, `phase3_test` `81 checks`, `phase2`, WASM, ESP-IDF `xteink_x4_classic`). |
+| **BL-023** | Add Typewriter (centered active line) and Pagination (page-flip) writing modes alongside Scroll & Focus | Pocket Writing UX | Medium | Open | `RD-022` | `OKR-01.2` | PocketScribe currently supports Scroll (default) and Focus (`Ctrl+H`) modes. Adding MicroSlate-style **Typewriter** (single active line centered vertically for distraction-free flow) and **Pagination** (full-page flips eliminating per-line scroll E-Ink refreshes) would give long-form drafters more focused E-Ink writing modes with zero keystroke-path overhead. |
+| **BL-024** | Fast BLE keyboard wake-to-type via cached GATT handles (avoid reconnect discovery delay) | Hardware / BLE | Medium | Open | `RD-019` | `OKR-01.1` | `ble_keyboard.cpp:475-494` runs a full blocking `esp_hidh_dev_open()` GATT service discovery + report-map handshake on every keyboard reconnect (~1–3 s delay before first keystroke lands). Investigate caching GATT attribute handles in NVS (MicroSlate v3 `ble_keyboard.cpp:36-60` pattern) or ESP-IDF GATT caching (`CONFIG_BT_GATTC_CACHE_NVS_FLASH`) so bonded keyboards can type immediately after link encryption. |
+| **BL-025** | Automatic SD-card backup & restore of device preferences, Wi-Fi & paired keyboard metadata | Hardware / Reliability | Medium | Open | `RD-020` | `OKR-03.1` | Currently device prefs, Wi-Fi credentials, and paired keyboard lists live solely in internal NVS flash and are lost on full flash erases or hardware swaps. Mirror non-sensitive prefs/config into `.pocketscribe/device_backup.json` (`sd_backup.h` pattern) and auto-restore on boot when NVS is empty. |
+| **BL-026** | Debug-only key-to-ink latency profiler (`BLE arrival -> draw -> SPI push -> EPD BUSY`) | E-Ink Performance | Low | Open | `RD-021` | `OKR-01.1` | Modeled on MicroSlate v3's `key_latency.h`: compile-gated debug timestamps logging exact millisecond breakdowns per keystroke/flush on real X4 hardware to provide automated empirical proof that future features keep typing `≤ 100 ms` with zero overhead in release builds. |
+| **BL-027** | Explicit `Ctrl+E` Clean vs. Fast E-Ink refresh mode toggle | E-Ink Performance | Low | Open | `RD-021` | `OKR-01.1` | PocketScribe's `UC8279` driver runs fast `0x90 PARTIAL_WINDOW` + `600 ms` `Settle` with `Ctrl+R` manual full clear (`display_xteink_epd.cpp:694-777`). Exposing an explicit `Ctrl+E` toggle between **Fast** (drafting) and **Clean** (razor-sharp proofreading) lets writers choose contrast vs. speed on demand. |
+| **BL-028** | Active battery optimization audit: Tickless Idle, BLE Modem Sleep & configurable BLE TX power | Hardware / Power | High | Open | `RD-019` | `OKR-03.1` | Code audit confirmed `sdkconfig.defaults` and `sdkconfig.defaults.xteink_x4_classic` do not enable `CONFIG_PM_ENABLE`, `CONFIG_FREERTOS_USE_TICKLESS_IDLE`, or `CONFIG_BT_CTRL_MODEM_SLEEP`, and `ble_keyboard.cpp` never calls `esp_ble_tx_power_set()` (leaving radio at default `+3 dBm` instead of `-9 dBm`). Enabling power management & low-power BLE TX could extend active typing battery life by ~2×–3× on the X4 cell. |

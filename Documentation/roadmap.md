@@ -6,13 +6,119 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-*(Ready for next initiative.)*
+### `RD-023` — Lean X4 Codebase Pruning & Dead Upstream Feature Removal
+- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-01.2`)*
+- **Domain:** Firmware & Codebase Hygiene | **Priority:** High | **Value / Effort:** High / Large
+- **Problem:** Inherited upstream Draftling assets (unused multi-script fonts, HarfBuzz, IME dicts, FastEPD, ~25 unrelated boards, dormant `fw_update`, unreachable `wifi_file_server`/`kermit`, and dead EPUB/Draftbox/Fountain UI) account for ~78% (~19 MB) of the tracked repository, ~700+ KB of `pocketscribe.bin`, unnecessary third-party license burden, and dormant security surfaces (`F-01`, `F-07`, `F-17`, `F-26`) ahead of public open-sourcing.
+- **Outcome:** PocketScribe ships as a lean, maintainable Xteink X4 v2 codebase (keeping `web_client` WASM simulator and `linux/` working with Latin-only fonts, `0` changes to `editor.cpp`), with `18.80 MB` (`-78.3%`, 691 files / -296.5k LOC) pruned from git, `~760 KB` (`0x3bf200` → `0x3012d0`, `40%` → `52%` free in `ota_0`) saved in `pocketscribe.bin`, and every pruned upstream component's prior existence documented in SSOT (`docs/ARCHITECTURE.md` §10).
+- **Candidate Solution / Hypothesis:** Remove unreachable firmware components (`fw_update`, `wifi_file_server`, `kermit`, `draftbox`, `draftling_logo`), dead `editor_ui.cpp` code (EPUB, Draftbox, Kermit, Wi-Fi File Server, Fountain autocomplete, 1-option `newfmt`), unused multi-script fonts/`harfbuzz`/`ime`/Hack sizes/LVGL widgets, and non-X4 hardware boards/drivers (`fastepd`, `epdiy`, `io_expander`, `power`, `touchscreen`, `usb_kbd`, `tab5_kbd`, `matrix_kbd`, ~25 non-X4 presets/drivers), verifying with host ASan/UBSan + WASM + ESP-IDF `xteink_x4_classic` builds.
+- **Active Stories:** `US-064`, `US-065`, `US-066`, `US-067`, `US-068`
 
 ---
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
-*(Empty — ready for next initiative.)*
+### `RD-024` — Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening)
+- **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1`
+- **Domain:** Open-Source Readiness & Security | **Priority:** Critical | **Value / Effort:** High / Medium
+- **Problem:** Missing SIL OFL 1.1 notices for Lexend Deca and Montserrat derivatives, incomplete third-party attribution, private repo references, and web/Linux security issues (`OP_READ` `git.cfg`, `?keylog` persistence, `wifi_linux.c` `argv` passwords) block publishing the source code safely.
+- **Outcome:** PocketScribe passes full open-source licensing, privacy, and web/Linux security verification ready for public release.
+- **Candidate Scope:**
+  - Root `THIRD_PARTY_LICENSES.md` + `NOTICE` (SIL OFL 1.1 for Lexend Deca & Montserrat + retained third-party libs), `deb/copyright` & `dual_boot.cpp` attribution (`P-01`, `P-02`).
+  - Scrub private repo/project names from tracked files; harden `.gitignore`, `README.md`, and contributor docs; remove duplicate `verify-story.{js,cjs}` / `.githooks/commit-msg` (`P-03`, `P-07`, `P-11`, `P-14`, `P-15`).
+  - Harden `web_client` (`OP_READ` `git.cfg` block, remove `?keylog`, CSP, `serve.py` `127.0.0.1`, `http_client_web.c`) and `linux/` (`wifi_linux.c`, `http_client_linux.c`, `nvs_linux.cpp`, Makefile SHA-256 pinning) (`P-04`–`P-06`, `P-08`–`P-10`, `P-12`, `P-13`).
+
+### `RD-025` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening
+- **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1` *(also advances `OKR-01.2` & `OKR-03.1`)*
+- **Domain:** Firmware Security & Reliability | **Priority:** High | **Value / Effort:** High / Large
+- **Problem:** Untrusted Git sync parsing (`OID` path traversal/symref injection, `git_odb`/`git_buf`/`run_sync` overflows, HTTP creds), unauthenticated BLE auto-connect/pairing, plaintext `wifi.cfg`/`git.cfg` surviving forget/factory reset, `@` pin/`last_rel`/`Save As` path exposure, 6 non-crash-safe atomic writers, and shallow dual-boot verification create security and data-loss risks.
+- **Outcome:** PocketScribe firmware resists untrusted Git/BLE/path inputs, wipes secrets properly, uses one crash-safe atomic write layer, and verifies alternate dual-boot images before switching.
+- **Candidate Scope:**
+  - Harden `git_sync` (`git_net.c`, `git_odb.c`, `git_pack.c`, `git_merge.c`, `git_sync.cpp`) (`F-02`–`F-06`, `F-13`–`F-16`, `F-27`).
+  - Harden BLE pairing/reconnect, Wi-Fi `WIFI_AUTH_WPA2_PSK` + forget, Factory Reset credential wipe, `@` pin/`last_rel`/`Save As` guards, `mbedtls_platform_zeroize()`, release `WARN` logs, and `dual_boot.cpp` `esp_image_verify()` (`F-08`–`F-13`, `F-18`, `F-25`).
+  - Consolidate crash-safe `ps_fs`/`ps_json` and fix high/medium bugs in `pocketscribe_nav`, `inspector_ui`, `keymap`, `md_editor`, `sleep_stats`, `binder_ui`, `outliner_ui`, `frontmatter`, `ws_structure`, `projects` (`F-19`, `F-28`–`F-32`).
+
+### `RD-026` — Sleep/Driver Concurrency, Modularization, Runtime Efficiency & History Cleanup
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(also advances `OKR-03.1`)*
+- **Domain:** Firmware Stability & Architecture | **Priority:** Medium | **Value / Effort:** High / Large
+- **Problem:** Deep-sleep teardown runs inside the 3.5 KB `esp_timer` task with split LVGL locks and USB MSC FAT32 risk; cross-task races affect key-repeat, `wifi_state_cb`, BLE LEDs, and EPD SPI-DMA; `editor_ui.cpp` and `main.cpp` remain monolithic; and pre-public git history retains private repo names.
+- **Outcome:** Sleep, USB MSC, Wi-Fi, BLE, and EPD DMA are race-free, `editor_ui.cpp` and `main.cpp` are cleanly modularized, hot non-typing paths are optimized, and git history is cleanly scrubbed via Option B1 (`git-filter-repo`) before going public.
+- **Candidate Scope:**
+  - Offload inactivity sleep & `ble_keyboard_forget_all()` from `esp_timer` with single-lock teardown and USB MSC guard; fix `s_repeat_*`, `wifi_state_cb` AB-BA deadlock, BLE `send_leds` UAF/ghost bonds, EPD SPI-DMA barrier, and `editor_ui`/driver thread safety (`F-20`–`F-24`).
+  - Modularize `editor_ui.cpp` and `main.cpp`; apply PSRAM/binary-search/single-stat efficiency wins (`Section 5C/5D`).
+  - Execute Option B1 (`git-filter-repo`) history scrub prior to public launch.
+
+### `RD-017` — Offline Spelling Check & Gentle Typo Suggestions
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: zero added keystroke latency on `editor.cpp`)*
+- **Domain:** Pocket Writing UX | **Priority:** Medium | **Value / Effort:** High / Medium
+- **Problem:** Writers drafting long chapters offline on the Xteink X4 have no quick way to catch or fix spelling mistakes without waiting until they sync back to desktop Obsidian. Traditional spellcheckers burn RAM and slow down typing if they run on every keypress.
+- **Outcome:** Writers can optionally enable subtle offline US/UK English spellchecking and on-demand correction suggestions (`Ctrl+J`) during drafting while preserving PocketScribe's sub-100 ms keystroke-to-glass speed and 8 MB PSRAM headroom.
+- **Candidate Solution / Hypothesis:** Embed a compact, pre-sorted English word list (`en_words.dat`, modeled on MicroSlate v3's flash-mapped binary-search dictionary) directly in flash (taking 0 bytes of PSRAM and fitting comfortably inside the 49%-free `6.25 MB` OTA slot), run checks strictly on deferred idle / word boundaries outside `editor.cpp`, and store user-approved custom words (character names, worldbuilding terms) on the SD card under `.pocketscribe/`.
+- **Candidate Scope:**
+  - Embedded read-only flash word list (US & UK English toggle, off by default in Settings).
+  - Deferred idle word check with subtle visual indicator and `Ctrl+J` suggestion popup.
+  - Per-project / global `.pocketscribe/` custom dictionary for proper nouns and fiction terminology.
+  - Zero changes to `editor.cpp`'s keystroke insertion path; verified under host ASan/UBSan + WASM + ESP-IDF `xteink_x4_classic` (`< 6.25 MB`).
+
+### `RD-018` — Zero-Friction GitHub QR Sign-In (OAuth Device Flow)
+- **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1` *(Quality Guardrail: zero backend relay server required; full backward compatibility with existing `git.cfg` PAT files)*
+- **Domain:** Obsidian Sync & Data | **Priority:** High | **Value / Effort:** High / Medium
+- **Problem:** Setting up GitHub sync on PocketScribe currently requires non-technical writers to manually generate a fine-grained Personal Access Token (PAT) in GitHub settings and type or copy a `git.cfg` file onto the MicroSD card—creating steep onboarding friction.
+- **Outcome:** Any writer can connect PocketScribe to their GitHub repository in under 60 seconds by scanning a QR code on their phone and selecting their repo directly on the X4 screen—no manual PATs or config file editing required.
+- **Candidate Solution / Hypothesis:** Implement GitHub's native RFC 8628 OAuth Device Authorization Flow (`POST https://github.com/login/device/code`) directly on the ESP32-S3 by re-enabling LVGL's QR code widget (`CONFIG_LV_USE_QRCODE=y`, pruned in `RD-023`), polling for authorization, querying the user's repositories via GitHub's REST API, and persisting the selected project's sync credentials atomically.
+- **Candidate Scope:**
+  - On-device QR code + 8-character device code screen under `F1 -> Sync -> Connect to GitHub...`.
+  - Native HTTPS device-code polling and repository picker list on the X4 (with optional `Word-Smith/` companion repo detection).
+  - Seamless coexistence with manual `git.cfg` fine-grained PAT setups and zero third-party relay servers.
+
+### `RD-019` — Extended Active Battery Life & Instant BLE Keyboard Wake
+- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-01.1`; Quality Guardrail: zero regression in `≤ 100 ms` keystroke-to-glass latency or BLE keyboard reliability)*
+- **Domain:** Hardware & Power | **Priority:** High | **Value / Effort:** High / Medium
+- **Traceability:** `BL-024`, `BL-028`
+- **Problem:** While PocketScribe's deep-sleep standby sips microamps, `sdkconfig.defaults` and `sdkconfig.defaults.xteink_x4_classic` currently leave ESP-IDF power management (`CONFIG_PM_ENABLE`, `CONFIG_FREERTOS_USE_TICKLESS_IDLE`, `CONFIG_BT_CTRL_MODEM_SLEEP`) off and run BLE TX power at default (`+3 dBm`), giving roughly 2×–3× fewer active writing hours per charge than MicroSlate v3 on the same X4 battery. Additionally, `ble_keyboard.cpp:475-494` runs a full blocking GATT service discovery handshake on every keyboard reconnect (~1–3 s delay before the first keystroke lands).
+- **Outcome:** PocketScribe automatically takes millisecond CPU and BLE modem micro-naps between keystrokes, runs the BLE radio at low desk-range power by default, and lets bonded keyboards start typing immediately upon wake/encryption.
+- **Candidate Solution / Hypothesis:** Enable ESP-IDF dynamic frequency scaling / tickless light sleep and BLE modem sleep on `esp32s3`, add a user-adjustable BLE TX power setting (`esp_ble_tx_power_set()`, defaulting to `-9 dBm`), and enable NVS GATT handle caching (`CONFIG_BT_GATTC_CACHE_NVS_FLASH` / cached handle routing) to eliminate reconnect discovery stalls.
+- **Candidate Scope:**
+  - `sdkconfig.defaults.xteink_x4_classic` power-management enablement (`CONFIG_PM_ENABLE`, `CONFIG_FREERTOS_USE_TICKLESS_IDLE`, `CONFIG_BT_CTRL_MODEM_SLEEP`) and SPI/EPD wake lock hygiene.
+  - Configurable BLE TX power (`-9 dBm` default up to `+9 dBm`) in `Settings -> Connectivity -> Bluetooth` persisted in NVS.
+  - Fast BLE wake-to-type via NVS-cached GATT handles so bonded keyboards deliver keystrokes immediately on reconnect without blocking on full discovery.
+  - Bench verification on physical X4 v2 confirming stable BLE typing, zero `editor.cpp` changes, and preserved `≤ 100 ms` latency.
+
+### `RD-020` — Cable-Free Wi-Fi Dual-Boot Reader Installer & Device Settings Backup
+- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(Quality Guardrail: power-loss-safe flashing that can never brick PocketScribe's active slot or corrupt `otadata`)*
+- **Domain:** Hardware & Dual-Boot | **Priority:** Medium | **Value / Effort:** Medium / Medium
+- **Traceability:** `BL-025`
+- **Problem:** Installing or updating a companion e-reader (`CrossPoint` or `CrossInk`) in PocketScribe's alternate `6.25 MB` OTA slot currently requires a computer, USB cable, `esptool.py` or Web Serial, and manual hex offsets. Furthermore, full firmware flashes or hardware swaps can wipe internal NVS flash, forcing users to re-enter Wi-Fi credentials, re-pair BLE keyboards, and reconfigure device preferences.
+- **Outcome:** Writers can install, switch, or update unmodified `CrossPoint` or `CrossInk` directly from Settings over Wi-Fi in two taps—and device preferences, Wi-Fi networks, and paired keyboard metadata automatically survive flash wipes via SD-card backup/restore.
+- **Candidate Solution / Hypothesis:** Reuse PocketScribe's existing Wi-Fi stack, `dual_boot.cpp` `BootRecord` switcher (which already boots stock unmodified images without custom `MSSWITCH` forks), and a minimal SHA-256-verified HTTPS streaming downloader (upstream `fw_update` was pruned in `RD-023`) to stream official CrossPoint/CrossInk release binaries into the inactive `6.25 MB` OTA slot (writing the first 4 KB header sector last for power-loss safety), and mirror NVS preferences/config into `.pocketscribe/device_backup.json` for silent auto-restore when NVS is empty.
+- **Candidate Scope:**
+  - `Settings -> System -> Companion E-Reader` UI listing official `CrossPoint` and `CrossInk` releases with installed version detection.
+  - Power-loss-safe HTTPS download into the inactive OTA slot (optional SD cache + 4 KB header-last commit + magic validation) and one-click switching via `dual_boot.cpp`.
+  - Automatic `.pocketscribe/device_backup.json` mirror & boot-time NVS recovery for device preferences, Wi-Fi config, and paired keyboard metadata.
+
+### `RD-021` — Adaptive E-Ink Refresh Controls, Multi-Panel Tuning & Latency Profiler
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(Quality Guardrail: zero added overhead in release builds; `editor.cpp` keystroke path untouched)*
+- **Domain:** E-Ink Performance | **Priority:** Medium | **Value / Effort:** Medium / Medium
+- **Traceability:** `BL-026`, `BL-027`
+- **Problem:** While PocketScribe is verified at `≤ 100 ms` on tuned `UC8279` X4 v2 hardware, writers currently lack an on-demand toggle between fast drafting and razor-sharp proofreading contrast (`Ctrl+E`), broader X4 owners face a hardware "panel lottery" (`SSD1677` / `UC8179` / untuned `UC8279` batches) without user-selectable Beta timing presets (`Fast 1/2/3`), and developers lack an automated on-device millisecond profiler to verify latency regressions across future releases.
+- **Outcome:** Writers can toggle Clean vs. Fast E-Ink refresh on demand (`Ctrl+E`), owners of untuned X4 panel batches can self-tune `Fast 1/2/3` timing and refresh-aware cursor styles without flashing custom builds, and debug builds log exact key-to-ink millisecond breakdowns automatically.
+- **Candidate Solution / Hypothesis:** Expose an explicit `Ctrl+E` Clean/Fast refresh mode switcher in `display_xteink_epd.cpp` (with `Fast 1/2/3` beta timing presets for untuned panels and optional solid-block vs. thin-bar cursor pairing), plus a compile-gated debug latency profiler (`key_latency.h` pattern) timestamping `BLE arrival → LVGL draw → SPI push → EPD BUSY`.
+- **Candidate Scope:**
+  - `Ctrl+E` Clean vs. Fast E-Ink refresh mode toggle (persisted in Settings/NVS) alongside existing `Ctrl+R` manual full clear.
+  - X4 multi-panel Beta refresh presets (`Fast 1 / Fast 2 / Fast 3`) for untuned `SSD1677`/`UC8179`/`UC8279` batches and refresh-mode-aware cursor style switching.
+  - Compile-gated debug-only key-to-ink latency profiler (`0` overhead in release builds) validating `≤ 100 ms` end-to-end latency.
+
+### `RD-022` — Distraction-Free Drafting Modes (Typewriter & Pagination)
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: `0` changes to `editor.cpp`'s gap buffer; zero added keystroke latency)*
+- **Domain:** Pocket Writing UX | **Priority:** Low | **Value / Effort:** Medium / Small
+- **Traceability:** `BL-023`
+- **Problem:** PocketScribe currently offers Scroll (default) and Focus/Zen (`Ctrl+H`) modes. During rough first drafts, seeing previous paragraphs can invite premature self-editing, while scrolling long scenes line-by-line on E-Ink introduces repeated line-shift refreshes compared to clean page flips.
+- **Outcome:** Writers can cycle smoothly between **Scroll**, **Typewriter** (single active line centered vertically on a clean page), and **Pagination** (full-page flips with zero per-line scroll shifts), selectable from the Editor Menu or shortcut and combinable with Focus Mode (`Ctrl+H`).
+- **Candidate Solution / Hypothesis:** Implement Typewriter and Pagination viewport modes purely in the LVGL rendering/viewport layer (`editor_ui.cpp` / isolated viewport helper) with persisted preference in Settings and zero changes to `editor.cpp`.
+- **Candidate Scope:**
+  - **Typewriter mode:** centers the active typing line on a calm white canvas (hiding prior lines until exiting mode or moving cursor).
+  - **Pagination mode:** advances/rewinds by clean full screenfuls with page indicators and zero per-line scroll refreshes.
+  - Keyboard shortcut & `Ctrl+M` Editor Menu switching, fully compatible with Focus Mode (`Ctrl+H`) and verified on host/WASM/X4 hardware.
 
 ---
 

@@ -329,9 +329,113 @@
       "status": "Done",
       "targetOKR": "OKR-01.2",
       "title": "Wrap-around cursor navigation on all menus and lists"
+    },
+    {
+      "id": "BL-023",
+      "title": "Add Typewriter (centered active line) and Pagination (page-flip) writing modes alongside Scroll & Focus",
+      "category": "Pocket Writing UX",
+      "severity": "Medium",
+      "status": "Open",
+      "linkedInitiative": "RD-022",
+      "targetOKR": "OKR-01.2",
+      "impact": "PocketScribe currently supports Scroll (default) and Focus (Ctrl+H) modes. Adding MicroSlate-style Typewriter (single active line centered vertically for distraction-free flow) and Pagination (full-page flips eliminating per-line scroll E-Ink refreshes) would give long-form drafters more focused E-Ink writing modes with zero keystroke-path overhead.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-024",
+      "title": "Fast BLE keyboard wake-to-type via cached GATT handles (avoid reconnect discovery delay)",
+      "category": "Hardware / BLE",
+      "severity": "Medium",
+      "status": "Open",
+      "linkedInitiative": "RD-019",
+      "targetOKR": "OKR-01.1",
+      "impact": "ble_keyboard.cpp:475-494 runs a full blocking esp_hidh_dev_open() GATT service discovery + report-map handshake on every keyboard reconnect (~1-3 s delay before first keystroke lands). Investigate caching GATT attribute handles in NVS (MicroSlate v3 ble_keyboard.cpp:36-60 pattern) or ESP-IDF GATT caching (CONFIG_BT_GATTC_CACHE_NVS_FLASH) so bonded keyboards can type immediately after link encryption.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-025",
+      "title": "Automatic SD-card backup & restore of device preferences, Wi-Fi & paired keyboard metadata",
+      "category": "Hardware / Reliability",
+      "severity": "Medium",
+      "status": "Open",
+      "linkedInitiative": "RD-020",
+      "targetOKR": "OKR-03.1",
+      "impact": "Currently device prefs, Wi-Fi credentials, and paired keyboard lists live solely in internal NVS flash and are lost on full flash erases or hardware swaps. Mirror non-sensitive prefs/config into .pocketscribe/device_backup.json (sd_backup.h pattern) and auto-restore on boot when NVS is empty.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-026",
+      "title": "Debug-only key-to-ink latency profiler (BLE arrival -> draw -> SPI push -> EPD BUSY)",
+      "category": "E-Ink Performance",
+      "severity": "Low",
+      "status": "Open",
+      "linkedInitiative": "RD-021",
+      "targetOKR": "OKR-01.1",
+      "impact": "Modeled on MicroSlate v3 key_latency.h: compile-gated debug timestamps logging exact millisecond breakdowns per keystroke/flush on real X4 hardware to provide automated empirical proof that future features keep typing <= 100 ms with zero overhead in release builds.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-027",
+      "title": "Explicit Ctrl+E Clean vs. Fast E-Ink refresh mode toggle",
+      "category": "E-Ink Performance",
+      "severity": "Low",
+      "status": "Open",
+      "linkedInitiative": "RD-021",
+      "targetOKR": "OKR-01.1",
+      "impact": "PocketScribe UC8279 driver runs fast 0x90 PARTIAL_WINDOW + 600 ms Settle with Ctrl+R manual full clear (display_xteink_epd.cpp:694-777). Exposing an explicit Ctrl+E toggle between Fast (drafting) and Clean (razor-sharp proofreading) lets writers choose contrast vs. speed on demand.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-028",
+      "title": "Active battery optimization audit: Tickless Idle, BLE Modem Sleep & configurable BLE TX power",
+      "category": "Hardware / Power",
+      "severity": "High",
+      "status": "Open",
+      "linkedInitiative": "RD-019",
+      "targetOKR": "OKR-03.1",
+      "impact": "Code audit confirmed sdkconfig.defaults and sdkconfig.defaults.xteink_x4_classic do not enable CONFIG_PM_ENABLE, CONFIG_FREERTOS_USE_TICKLESS_IDLE, or CONFIG_BT_CTRL_MODEM_SLEEP, and ble_keyboard.cpp never calls esp_ble_tx_power_set() (leaving radio at default +3 dBm instead of -9 dBm). Enabling power management & low-power BLE TX could extend active typing battery life by ~2x-3x on the X4 cell.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
     }
   ],
   "releases": [
+    {
+      "version": "v0.17.0",
+      "date": "2026-12-20",
+      "title": "Lean X4 Codebase Pruning & Upstream Provenance Ledger (RD-023)",
+      "initiative": "RD-023",
+      "targetKR": "OKR-03.1",
+      "stories": [
+        "US-064",
+        "US-065",
+        "US-066",
+        "US-067",
+        "US-068"
+      ]
+    },
     {
       "version": "v0.16.1",
       "date": "2026-12-18",
@@ -1288,6 +1392,229 @@
       "targetOKR": "OKR-01.2",
       "themes": [],
       "title": "X4-Native Typography, 1-Bit Iconography, Card Hierarchy & Editor Feel (Option A)"
+    },
+    {
+      "id": "RD-017",
+      "title": "Offline Spelling Check & Gentle Typo Suggestions",
+      "horizon": "next",
+      "status": "Next",
+      "parentObjective": "OKR-01",
+      "targetKR": "OKR-01.2",
+      "domain": "Pocket Writing UX",
+      "priority": "Medium",
+      "problem": "Writers drafting long chapters offline on the Xteink X4 have no quick way to catch or fix spelling mistakes without waiting until they sync back to desktop Obsidian. Traditional spellcheckers burn RAM and slow down typing if they run on every keypress.",
+      "outcome": "Writers can optionally enable subtle offline US/UK English spellchecking and on-demand correction suggestions (Ctrl+J) during drafting while preserving PocketScribe sub-100 ms keystroke-to-glass speed and PSRAM headroom.",
+      "hypothesis": "Embed a compact, pre-sorted English word list (en_words.dat, flash-mapped binary search with 0 bytes of PSRAM) inside the 49%-free 6.25 MB OTA slot, run checks strictly on deferred idle outside editor.cpp, and persist custom fiction/worldbuilding words in .pocketscribe/.",
+      "scope": [
+        "Embedded read-only flash word list (US & UK English toggle, off by default in Settings)",
+        "Deferred idle word check with subtle visual indicator and Ctrl+J suggestion popup",
+        "Per-project / global .pocketscribe/ custom dictionary for proper nouns and fiction terminology",
+        "Zero changes to editor.cpp keystroke insertion path; verified under host ASan/UBSan + WASM + ESP-IDF (< 6.25 MB)"
+      ],
+      "userStories": [],
+      "backlogIds": [],
+      "release": null
+    },
+    {
+      "id": "RD-018",
+      "title": "Zero-Friction GitHub QR Sign-In (OAuth Device Flow)",
+      "horizon": "next",
+      "status": "Next",
+      "parentObjective": "OKR-02",
+      "targetKR": "OKR-02.1",
+      "domain": "Obsidian Sync & Data",
+      "priority": "High",
+      "problem": "Setting up GitHub sync on PocketScribe currently requires non-technical writers to manually generate a fine-grained Personal Access Token (PAT) in GitHub settings and type or copy a git.cfg file onto the MicroSD card\u2014creating steep onboarding friction.",
+      "outcome": "Any writer can connect PocketScribe to their GitHub repository in under 60 seconds by scanning a QR code on their phone and selecting their repo directly on the X4 screen\u2014no manual PATs or config file editing required.",
+      "hypothesis": "Implement GitHub native RFC 8628 OAuth Device Authorization Flow (POST https://github.com/login/device/code) directly on the ESP32-S3 using LVGL CONFIG_LV_USE_QRCODE=y, poll for authorization, query the user repositories via GitHub REST API, and persist credentials atomically with zero backend relay server.",
+      "scope": [
+        "On-device QR code + 8-character device code screen under F1 -> Sync -> Connect to GitHub...",
+        "Native HTTPS device-code polling and repository picker list on the X4 (with optional Word-Smith/ companion repo detection)",
+        "Seamless coexistence with manual git.cfg fine-grained PAT setups and zero third-party relay servers"
+      ],
+      "userStories": [],
+      "backlogIds": [],
+      "release": null
+    },
+    {
+      "id": "RD-019",
+      "title": "Extended Active Battery Life & Instant BLE Keyboard Wake",
+      "horizon": "next",
+      "status": "Next",
+      "parentObjective": "OKR-03",
+      "targetKR": "OKR-03.1",
+      "domain": "Hardware & Power",
+      "priority": "High",
+      "problem": "While PocketScribe deep-sleep standby sips microamps, sdkconfig.defaults and sdkconfig.defaults.xteink_x4_classic leave ESP-IDF power management (CONFIG_PM_ENABLE, CONFIG_FREERTOS_USE_TICKLESS_IDLE, CONFIG_BT_CTRL_MODEM_SLEEP) off and run BLE TX power at default (+3 dBm), giving ~2x-3x fewer active writing hours per charge. Additionally, ble_keyboard.cpp:475-494 runs a full blocking GATT service discovery handshake on every keyboard reconnect (~1-3 s delay before first keystroke).",
+      "outcome": "PocketScribe automatically takes millisecond CPU and BLE modem micro-naps between keystrokes, runs BLE at low desk-range power by default, and lets bonded keyboards start typing immediately upon wake/encryption.",
+      "hypothesis": "Enable ESP-IDF dynamic frequency scaling / tickless light sleep and BLE modem sleep on esp32s3, add configurable BLE TX power (esp_ble_tx_power_set(), defaulting to -9 dBm), and enable NVS GATT handle caching (CONFIG_BT_GATTC_CACHE_NVS_FLASH / cached handle routing) to eliminate reconnect discovery stalls.",
+      "scope": [
+        "sdkconfig.defaults.xteink_x4_classic power-management enablement (CONFIG_PM_ENABLE, CONFIG_FREERTOS_USE_TICKLESS_IDLE, CONFIG_BT_CTRL_MODEM_SLEEP) and SPI/EPD wake lock hygiene",
+        "Configurable BLE TX power (-9 dBm default up to +9 dBm) in Settings -> Connectivity -> Bluetooth persisted in NVS",
+        "Fast BLE wake-to-type via NVS-cached GATT handles so bonded keyboards deliver keystrokes immediately on reconnect",
+        "Bench verification on physical X4 v2 confirming stable BLE typing, zero editor.cpp changes, and preserved <= 100 ms latency"
+      ],
+      "userStories": [],
+      "backlogIds": [
+        "BL-024",
+        "BL-028"
+      ],
+      "release": null
+    },
+    {
+      "id": "RD-020",
+      "title": "Cable-Free Wi-Fi Dual-Boot Reader Installer & Device Settings Backup",
+      "horizon": "next",
+      "status": "Next",
+      "parentObjective": "OKR-03",
+      "targetKR": "OKR-03.1",
+      "domain": "Hardware & Dual-Boot",
+      "priority": "Medium",
+      "problem": "Installing or updating a companion e-reader (CrossPoint or CrossInk) in PocketScribe alternate 6.25 MB OTA slot currently requires a computer, USB cable, esptool.py or Web Serial, and manual hex offsets. Furthermore, full firmware flashes or hardware swaps can wipe internal NVS flash, losing Wi-Fi credentials, paired keyboards, and device preferences.",
+      "outcome": "Writers can install, switch, or update unmodified CrossPoint or CrossInk directly from Settings over Wi-Fi in two taps\u2014and device preferences, Wi-Fi networks, and paired keyboard metadata automatically survive flash wipes via SD-card backup/restore.",
+      "hypothesis": "Reuse PocketScribe existing Wi-Fi stack, dual_boot.cpp BootRecord switcher (which already boots stock unmodified images without custom MSSWITCH forks), and fw_update HTTPS downloader for power-loss-safe inactive-slot flashing (4 KB header last), and mirror NVS prefs/config to .pocketscribe/device_backup.json for silent boot-time recovery.",
+      "scope": [
+        "Settings -> System -> Companion E-Reader UI listing official CrossPoint and CrossInk releases with installed version detection",
+        "Power-loss-safe HTTPS download into the inactive OTA slot (optional SD cache + 4 KB header-last commit + magic validation) and one-click switching via dual_boot.cpp",
+        "Automatic .pocketscribe/device_backup.json mirror & boot-time NVS recovery for device preferences, Wi-Fi config, and paired keyboard metadata"
+      ],
+      "userStories": [],
+      "backlogIds": [
+        "BL-025"
+      ],
+      "release": null
+    },
+    {
+      "id": "RD-021",
+      "title": "Adaptive E-Ink Refresh Controls, Multi-Panel Tuning & Latency Profiler",
+      "horizon": "next",
+      "status": "Next",
+      "parentObjective": "OKR-01",
+      "targetKR": "OKR-01.1",
+      "domain": "E-Ink Performance",
+      "priority": "Medium",
+      "problem": "While PocketScribe is verified at <= 100 ms on tuned UC8279 X4 v2 hardware, writers lack an on-demand Clean vs. Fast toggle (Ctrl+E), broader X4 owners face a panel lottery (SSD1677 / UC8179 / untuned UC8279) without Beta timing presets (Fast 1/2/3), and developers lack an automated on-device millisecond profiler to guard latency regressions.",
+      "outcome": "Writers can toggle Clean vs. Fast E-Ink refresh on demand (Ctrl+E), owners of untuned X4 panel batches can self-tune Fast 1/2/3 timing and refresh-aware cursor styles without flashing custom builds, and debug builds log exact key-to-ink millisecond breakdowns automatically.",
+      "hypothesis": "Expose an explicit Ctrl+E Clean/Fast refresh mode switcher in display_xteink_epd.cpp (with Fast 1/2/3 beta timing presets for untuned panels and optional solid-block vs. thin-bar cursor pairing), plus a compile-gated debug latency profiler (key_latency.h pattern) timestamping BLE arrival -> LVGL draw -> SPI push -> EPD BUSY.",
+      "scope": [
+        "Ctrl+E Clean vs. Fast E-Ink refresh mode toggle (persisted in Settings/NVS) alongside existing Ctrl+R manual full clear",
+        "X4 multi-panel Beta refresh presets (Fast 1 / Fast 2 / Fast 3) for untuned SSD1677/UC8179/UC8279 batches and refresh-mode-aware cursor style switching",
+        "Compile-gated debug-only key-to-ink latency profiler (0 overhead in release builds) validating <= 100 ms end-to-end latency"
+      ],
+      "userStories": [],
+      "backlogIds": [
+        "BL-026",
+        "BL-027"
+      ],
+      "release": null
+    },
+    {
+      "id": "RD-022",
+      "title": "Distraction-Free Drafting Modes (Typewriter & Pagination)",
+      "horizon": "next",
+      "status": "Next",
+      "parentObjective": "OKR-01",
+      "targetKR": "OKR-01.2",
+      "domain": "Pocket Writing UX",
+      "priority": "Low",
+      "problem": "PocketScribe currently offers Scroll (default) and Focus/Zen (Ctrl+H) modes. During rough first drafts, seeing previous paragraphs can invite premature self-editing, while scrolling long scenes line-by-line on E-Ink introduces repeated line-shift refreshes compared to clean page flips.",
+      "outcome": "Writers can cycle smoothly between Scroll, Typewriter (single active line centered vertically on a clean page), and Pagination (full-page flips with zero per-line scroll shifts), combinable with Focus Mode (Ctrl+H).",
+      "hypothesis": "Implement Typewriter and Pagination viewport modes purely in the LVGL rendering/viewport layer (editor_ui.cpp / isolated viewport helper) with persisted preference in Settings and zero changes to editor.cpp.",
+      "scope": [
+        "Typewriter mode: centers the active typing line on a calm white canvas",
+        "Pagination mode: advances/rewinds by clean full screenfuls with page indicators and zero per-line scroll refreshes",
+        "Keyboard shortcut & Ctrl+M Editor Menu switching, fully compatible with Focus Mode (Ctrl+H) and verified on host/WASM/X4 hardware"
+      ],
+      "userStories": [],
+      "backlogIds": [
+        "BL-023"
+      ],
+      "release": null
+    },
+    {
+      "id": "RD-023",
+      "title": "Lean X4 Codebase Pruning & Dead Upstream Feature Removal",
+      "horizon": "now",
+      "status": "Now",
+      "parentObjective": "OKR-03",
+      "targetKR": "OKR-03.1",
+      "domain": "Firmware & Codebase Hygiene",
+      "priority": "High",
+      "problem": "Inherited upstream Draftling assets (unused multi-script fonts, HarfBuzz, IME dicts, FastEPD, ~25 unrelated boards, dormant fw_update, unreachable wifi_file_server/kermit, and dead EPUB/Draftbox/Fountain UI) account for ~78% (~19 MB) of the tracked repository, ~760 KB of pocketscribe.bin, unnecessary third-party license burden, and dormant security surfaces (F-01, F-07, F-17, F-26) ahead of public open-sourcing.",
+      "outcome": "PocketScribe ships as a lean, maintainable Xteink X4 v2 codebase (keeping web_client WASM simulator and linux/ working with Latin-only fonts, 0 changes to editor.cpp), with 18.80 MB (-78.3%, 691 files / -296.5k LOC) pruned from git, ~760 KB (0x3bf200 -> 0x3012d0, 40% -> 52% free in ota_0) saved in pocketscribe.bin, and every pruned upstream component's prior existence documented in SSOT (docs/ARCHITECTURE.md Section 10).",
+      "hypothesis": "Remove unreachable firmware components (fw_update, wifi_file_server, kermit, draftbox, draftling_logo), dead editor_ui.cpp code (EPUB, Draftbox, Kermit, Wi-Fi File Server, Fountain autocomplete, 1-option newfmt), unused multi-script fonts/harfbuzz/ime/Hack sizes/LVGL widgets, and non-X4 hardware boards/drivers (fastepd, epdiy, io_expander, power, touchscreen, usb_kbd, tab5_kbd, matrix_kbd, ~25 non-X4 presets/drivers), verifying with host ASan/UBSan + WASM + ESP-IDF xteink_x4_classic builds.",
+      "userStories": [
+        "US-064",
+        "US-065",
+        "US-066",
+        "US-067",
+        "US-068"
+      ],
+      "backlogIds": [],
+      "release": "v0.17.0"
+    },
+    {
+      "id": "RD-024",
+      "title": "Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening)",
+      "horizon": "next",
+      "status": "Next",
+      "parentObjective": "OKR-02",
+      "targetKR": "OKR-02.1",
+      "domain": "Open-Source Readiness & Security",
+      "priority": "Critical",
+      "problem": "Missing SIL OFL 1.1 notices for Lexend Deca and Montserrat derivatives, incomplete third-party attribution, private repo references, and web/Linux security issues (OP_READ git.cfg, ?keylog persistence, wifi_linux.c argv passwords) block publishing the source code safely.",
+      "outcome": "PocketScribe passes full open-source licensing, privacy, and web/Linux security verification ready for public release.",
+      "hypothesis": "Add complete THIRD_PARTY_LICENSES.md + NOTICE (SIL OFL 1.1 + retained libs), scrub private repo/project references, harden .gitignore and README.md, and fix web_client and linux security findings.",
+      "scope": [
+        "Root THIRD_PARTY_LICENSES.md + NOTICE (SIL OFL 1.1 for Lexend Deca & Montserrat + retained third-party libs), deb/copyright & dual_boot.cpp attribution (P-01, P-02)",
+        "Scrub private repo/project names from tracked files; harden .gitignore, README.md, and contributor docs; remove duplicate verify-story.{js,cjs} / .githooks/commit-msg (P-03, P-07, P-11, P-14, P-15)",
+        "Harden web_client (OP_READ git.cfg block, remove ?keylog, CSP, serve.py 127.0.0.1, http_client_web.c) and linux/ (wifi_linux.c, http_client_linux.c, nvs_linux.cpp, Makefile SHA-256 pinning) (P-04..P-06, P-08..P-10, P-12, P-13)"
+      ],
+      "userStories": [],
+      "backlogIds": [],
+      "release": null
+    },
+    {
+      "id": "RD-025",
+      "title": "Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening",
+      "horizon": "next",
+      "status": "Next",
+      "parentObjective": "OKR-02",
+      "targetKR": "OKR-02.1",
+      "domain": "Firmware Security & Reliability",
+      "priority": "High",
+      "problem": "Untrusted Git sync parsing (OID path traversal/symref injection, git_odb/git_buf/run_sync overflows, HTTP creds), unauthenticated BLE auto-connect/pairing, plaintext wifi.cfg/git.cfg surviving forget/factory reset, @ pin/last_rel/Save As path exposure, 6 non-crash-safe atomic writers, and shallow dual-boot verification create security and data-loss risks.",
+      "outcome": "PocketScribe firmware resists untrusted Git/BLE/path inputs, wipes secrets properly, uses one crash-safe atomic write layer, and verifies alternate dual-boot images before switching.",
+      "hypothesis": "Harden git_sync parsers/network layer, BLE/Wi-Fi/Factory Reset secret handling, path traversal guards, dual_boot esp_image_verify(), and consolidate crash-safe atomic fs/JSON helpers across editor modules.",
+      "scope": [
+        "Harden git_sync (git_net.c, git_odb.c, git_pack.c, git_merge.c, git_sync.cpp) (F-02..F-06, F-13..F-16, F-27)",
+        "Harden BLE pairing/reconnect, Wi-Fi WIFI_AUTH_WPA2_PSK + forget, Factory Reset credential wipe, @ pin/last_rel/Save As guards, mbedtls_platform_zeroize(), release WARN logs, and dual_boot.cpp esp_image_verify() (F-08..F-13, F-18, F-25)",
+        "Consolidate crash-safe ps_fs/ps_json and fix high/medium bugs in pocketscribe_nav, inspector_ui, keymap, md_editor, sleep_stats, binder_ui, outliner_ui, frontmatter, ws_structure, projects (F-19, F-28..F-32)"
+      ],
+      "userStories": [],
+      "backlogIds": [],
+      "release": null
+    },
+    {
+      "id": "RD-026",
+      "title": "Sleep/Driver Concurrency, Modularization, Runtime Efficiency & History Cleanup",
+      "horizon": "next",
+      "status": "Next",
+      "parentObjective": "OKR-01",
+      "targetKR": "OKR-01.1",
+      "domain": "Firmware Stability & Architecture",
+      "priority": "Medium",
+      "problem": "Deep-sleep teardown runs inside the 3.5 KB esp_timer task with split LVGL locks and USB MSC FAT32 risk; cross-task races affect key-repeat, wifi_state_cb, BLE LEDs, and EPD SPI-DMA; editor_ui.cpp and main.cpp remain monolithic; and pre-public git history retains private repo names.",
+      "outcome": "Sleep, USB MSC, Wi-Fi, BLE, and EPD DMA are race-free, editor_ui.cpp and main.cpp are cleanly modularized, hot non-typing paths are optimized, and git history is cleanly scrubbed via Option B1 (git-filter-repo) before going public.",
+      "hypothesis": "Offload sleep/forget from esp_timer with single-lock teardown, eliminate driver/UI concurrency races, modularize editor_ui.cpp, apply runtime efficiency wins, and execute Option B1 git-filter-repo scrub prior to public release.",
+      "scope": [
+        "Offload inactivity sleep & ble_keyboard_forget_all() from esp_timer with single-lock teardown and USB MSC guard; fix s_repeat_*, wifi_state_cb AB-BA deadlock, BLE send_leds UAF/ghost bonds, EPD SPI-DMA barrier, and editor_ui/driver thread safety (F-20..F-24)",
+        "Modularize editor_ui.cpp and main.cpp; apply PSRAM/binary-search/single-stat efficiency wins (Section 5C/5D)",
+        "Execute Option B1 (git-filter-repo) history scrub prior to public launch"
+      ],
+      "userStories": [],
+      "backlogIds": [],
+      "release": null
     }
   ],
   "stories": [
@@ -2325,6 +2652,91 @@
           "given": "the completed RD-006 implementation",
           "when": "host ASan/UBSan suites (phase2-phase5 + keymap tests), web_client WASM, and ESP-IDF xteink_x4_classic builds run",
           "then": "editor.cpp has 0 changes and all tests and builds pass cleanly under the 6.25 MB OTA slot budget"
+        }
+      ]
+    },
+    {
+      "id": "US-064",
+      "initiativeId": "RD-023",
+      "targetOKR": "OKR-03.1",
+      "status": "Done",
+      "title": "Prune Dormant fw_update, wifi_file_server, kermit, draftbox & Dead editor_ui.cpp Features",
+      "persona": "maintainer preparing PocketScribe for public release",
+      "want": "unreachable/dormant upstream components (fw_update, wifi_file_server, kermit, draftbox, draftling_logo) and dead editor_ui.cpp features (EPUB reader, Draftbox UI, Wi-Fi File Server UI, Kermit UI, FW Update UI, Fountain autocomplete, and 1-option newfmt picker) removed",
+      "soThat": "dormant security surfaces (F-01, F-07, F-17, F-26) and ~140+ KB of flash bloat are eliminated",
+      "criteria": [
+        {
+          "given": "the PocketScribe firmware, web_client, and linux sources",
+          "when": "fw_update, wifi_file_server, kermit, draftbox, draftling_logo, CONFIG_LV_USE_QRCODE, CONFIG_TINYUSB_CDC_ENABLED, CONFIG_LV_USE_LODEPNG, and their dead UI/menu/task code are removed",
+          "then": "none of those components compile or link into pocketscribe.bin, editor.cpp has 0 changes, and pressing N creates a Markdown file directly without the OOB newfmt picker"
+        }
+      ]
+    },
+    {
+      "id": "US-065",
+      "initiativeId": "RD-023",
+      "targetOKR": "OKR-03.1",
+      "status": "Done",
+      "title": "Prune Multi-Script Fonts, harfbuzz, ime, and Unused libfonts.a / LVGL Bloat",
+      "persona": "maintainer of an Xteink X4 v2 Latin/Markdown writerdeck",
+      "want": "unused multi-script font binaries (beng, deva, tamil, telu, cjk), harfbuzz, ime dictionaries, unused libfonts.a Hack sizes, unused Montserrat sizes (16/36), and unused LVGL widgets pruned while keeping web_client and linux building cleanly with Latin-only fonts",
+      "soThat": "tracked repo size drops by ~19 MB and pocketscribe.bin shrinks by ~500+ KB",
+      "criteria": [
+        {
+          "given": "firmware/, web_client/client.mk, and linux/Makefile / linux/draftling.mk",
+          "when": "unused multi-script fonts, harfbuzz/, ime/, unused Hack/Montserrat sizes, and unused LVGL widgets are pruned and web_client/linux switch to the Latin-only default pack",
+          "then": "all PocketScribe screens render identically on X4 and WASM with Lexend Deca & Montserrat fonts and significantly reduced flash/repo footprint"
+        }
+      ]
+    },
+    {
+      "id": "US-066",
+      "initiativeId": "RD-023",
+      "targetOKR": "OKR-03.1",
+      "status": "Done",
+      "title": "Prune Non-X4 Hardware Boards, Display Drivers & Unused Hardware Components",
+      "persona": "Xteink X4 v2 firmware maintainer",
+      "want": "unused upstream hardware boards (~25 non-X4 board configs, presets, partitions, display drivers, fastepd, epdiy, m5stack_tab5, esp_hosted, io_expander, power, touchscreen, usb_kbd, tab5_kbd, matrix_kbd, and ~4,125 LOC of unrelated board bring-up in main.cpp) pruned cleanly",
+      "soThat": "PocketScribe's hardware layer is focused, readable, and fast to build",
+      "criteria": [
+        {
+          "given": "firmware/main/, firmware/components/display/, firmware/CMakePresets.json, and firmware/sdkconfig.defaults*",
+          "when": "non-X4 boards, display drivers, and unused hardware components are removed",
+          "then": "xteink_x4_classic builds cleanly without downloading vroland/epdiy, m5stack_tab5, or esp_hosted, and web_client / linux continue building cleanly"
+        }
+      ]
+    },
+    {
+      "id": "US-067",
+      "initiativeId": "RD-023",
+      "targetOKR": "OKR-03.1",
+      "status": "Done",
+      "title": "Record Pruned Upstream Provenance in SSOT Documentation",
+      "persona": "project owner open-sourcing PocketScribe",
+      "want": "every pruned upstream Draftling component, asset, and board documented in SSOT (docs/ARCHITECTURE.md, Documentation/roadmap.md, Documentation/releases.md, Documentation/pm-data.json)",
+      "soThat": "there is a permanent record of their prior existence and upstream origin",
+      "criteria": [
+        {
+          "given": "all components/assets pruned in US-064..US-066",
+          "when": "docs/ARCHITECTURE.md and Documentation/ SSOT files are updated",
+          "then": "every removed upstream component, font pack, and board family is cataloged with its upstream Draftling origin and reason for removal"
+        }
+      ]
+    },
+    {
+      "id": "US-068",
+      "initiativeId": "RD-023",
+      "targetOKR": "OKR-03.1",
+      "status": "Done",
+      "title": "Zero editor.cpp Diff & Full Host/WASM/ESP-IDF Verification Gate",
+      "persona": "maintainer",
+      "want": "RD-023 verified with zero changes to editor.cpp, all host ASan/UBSan test suites passing, clean web_client WASM build, clean linux config/check, and clean ESP-IDF xteink_x4_classic build showing measurable flash reduction",
+      "soThat": "zero regressions are guaranteed before moving to Phase 2",
+      "criteria": [
+        {
+          "given": "the pruned PocketScribe codebase",
+          "when": "git diff firmware/components/editor/editor.cpp, host ASan/UBSan suites, web_client WASM, and ESP-IDF xteink_x4_classic run",
+          "then": "editor.cpp has 0 changes, every test and build passes cleanly, and pocketscribe.bin is measurably smaller than 0x3bf200 bytes"
         }
       ]
     }

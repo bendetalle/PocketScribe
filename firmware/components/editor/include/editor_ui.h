@@ -22,11 +22,6 @@ void editor_ui_set_status(const char *msg);
  * task; the request is handled by the UI task. */
 void editor_ui_request_sleep(void);
 
-/* Before deep sleep: remember whether a book is being read (the focused
- * pane shows it), so that the next start opens it again where it was
- * left, instead of stopping at the file browser. */
-void editor_ui_save_session(void);
-
 /* Save every open document with unsaved changes -- an untitled one with
  * text under a new draft_NNN name in the last project, since nothing
  * else keeps it over a deep sleep or a restart -- and write every
@@ -49,13 +44,6 @@ void editor_ui_render_sleep_stats(int phys_w, int phys_h, int rotate_deg,
  * fatal boot-time errors where the firmware halts and the message
  * must remain on screen until the user resets the device. */
 void editor_ui_show_fatal(const char *msg);
-
-/* Tell the user, the next time the file browser shows, how the
- * firmware update before this boot went (main.cpp, from
- * fw_update_boot_done()): ver is the version replaced, or with
- * rolled_back the one that did not start. CONFIG_DRAFTLING_HAS_FW_UPDATE
- * builds only. */
-void editor_ui_firmware_update_notice(bool rolled_back, const char *ver);
 
 /* Replace the text on the boot "BLE prompt" screen. Used by main.cpp
  * to delay the "Searching for BLE keyboard..." prompt until after

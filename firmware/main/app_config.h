@@ -62,84 +62,15 @@
 /* SD Card mount point (shared across all hardware models) */
 #define SD_MOUNT_POINT  "/sdcard"
 
-/* Per-board pin definitions and constants.  Each file defines
- * BOARD_NAME and all GPIO / ADC macros for exactly one board. */
-#if defined(CONFIG_DRAFTLING_MODEL_WAVESHARE_RLCD42)
-#include "boards/waveshare_rlcd42.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_LILYGO_T5_EPD_S3_PRO)
-#include "boards/lilygo_t5_epd_s3_pro.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_LILYGO_T5_EPD_S3_PRO_H752)
-#include "boards/lilygo_t5_epd_s3_pro_h752.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_LILYGO_T5_47_S3)
-#include "boards/lilygo_t5_47_s3.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_M5STACK_PAPERS3)
-#include "boards/m5stack_papers3.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_WAVESHARE_TOUCH_LCD_349)
-#include "boards/waveshare_touch_lcd_349.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_GUITION_JC3248W535)
-#include "boards/guition_jc3248w535.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_M5STACK_TAB5)
-#include "boards/m5stack_tab5.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_SUNTON_8048S070)
-#include "boards/sunton_8048s070.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_SUNTON_8048S043)
-#include "boards/sunton_8048s043.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_ELECROW_CROWPANEL_50)
-#include "boards/elecrow_crowpanel_50.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_VIEWE_UEDX80480043)
-#include "boards/viewe_uedx80480043.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_GUITION_JC4827W543C)
-#include "boards/guition_jc4827w543c.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_WAVESHARE_TOUCH_LCD_7)
-#include "boards/waveshare_touch_lcd_7.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_WAVESHARE_TOUCH_LCD_7B)
-#include "boards/waveshare_touch_lcd_7b.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_WAVESHARE_LCD_316)
-#include "boards/waveshare_lcd_316.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_FREENOVE_FNK0104A)
-#include "boards/freenove_fnk0104a.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_FREENOVE_FNK0104B)
-#include "boards/freenove_fnk0104b.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_FREENOVE_FNK0104S)
-#include "boards/freenove_fnk0104s.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_FREENOVE_FNK0104N)
-#include "boards/freenove_fnk0104n.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_MICROJOURNAL_REV5)
-#include "boards/microjournal_rev5.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_MICROJOURNAL_REV6)
-#include "boards/microjournal_rev6.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_MICROJOURNAL_REV8)
-#include "boards/microjournal_rev8.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_VIEWE_UEDX24320028_UEED035HV)
-#include "boards/viewe_uedx24320028_ueed035hv.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_PRO)
-#include "boards/xteink_x4_pro.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC)
+/* Per-board pin definitions and constants. */
+#if defined(CONFIG_DRAFTLING_MODEL_XTEINK_X4_CLASSIC)
 #include "boards/xteink_x4_classic.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_ELECROW_CROWPANEL_579)
-#include "boards/elecrow_crowpanel_579.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_WAVESHARE_EPAPER_397)
-#include "boards/waveshare_epaper_397.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_SEEED_RETERMINAL_E1001)
-#include "boards/seeed_reterminal_e1001.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_SEEED_TRMNL_75_OG_DIY)
-#include "boards/seeed_trmnl_75_og_diy.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_SEEED_RETERMINAL_STICKY)
-#include "boards/seeed_reterminal_sticky.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_M5STACK_PAPERMONO)
-#include "boards/m5stack_papermono.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_NICEMCU_C5_28IPS)
-#include "boards/nicemcu_c5_28ips.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_ONEPAGE_C61)
-#include "boards/onepage_c61.h"
-#elif defined(CONFIG_DRAFTLING_MODEL_WKS_S31_CB)
-#include "boards/wks_s31_cb.h"
 #elif defined(CONFIG_DRAFTLING_MODEL_LINUX)
 #include "boards/linux.h"
 #elif defined(CONFIG_DRAFTLING_MODEL_WEB)
 #include "boards/web.h"
 #else
-#error "No hardware model selected. Run idf.py menuconfig and choose a model."
+#error "No supported hardware model selected. Use the xteink_x4_classic preset."
 #endif
 
 /* Default: no deep-sleep-only BL cut pin. Boards whose BL cannot

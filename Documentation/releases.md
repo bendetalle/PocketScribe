@@ -4,6 +4,18 @@
 
 ---
 
+## `v0.17.0` — Lean X4 Codebase Pruning & Upstream Provenance Ledger (`RD-023`)
+- **Date:** 2026-12-20
+- **Commit:** `HEAD` *(RD-023: prune unused upstream Draftling components, multi-script fonts/HarfBuzz/IME, ~25 non-X4 boards/drivers, unused LVGL widgets, and dead editor_ui features; document provenance in SSOT)*
+- **Initiative:** `RD-023` (`OKR-03.1`, `OKR-01.2`)
+- **Stories:** `US-064`, `US-065`, `US-066`, `US-067`, `US-068`
+- **Highlights:**
+  - Removed unreachable/dormant upstream components (`fw_update`, `wifi_file_server`, `kermit`, `draftbox`, `draftling_logo`, `CONFIG_TINYUSB_CDC_ENABLED`, `CONFIG_LV_USE_QRCODE`, `CONFIG_LV_USE_LODEPNG`) and ~3,230 LOC of dead UI in `editor_ui.cpp` (EPUB reader, Draftbox, Kermit, Wi-Fi File Server, FW Update, Fountain autocomplete, and OOB 1-option `newfmt` picker — closing `F-01`, `F-07`, `F-17`, `F-26`) (`US-064`).
+  - Pruned multi-script fonts (`beng`, `cjk`, `deva`, `tamil`, `telu`), `harfbuzz/`, `ime/`, `lowres*`, unused Hack sizes (`9/22/26/30/34/38`), unused Montserrat sizes (`16/36`), and 27 unused LVGL widgets + examples/demos, switching `web_client` and `linux` to the Latin-only `default` pack (`US-065`).
+  - Pruned non-X4 hardware components (`fastepd`, `io_expander`, `power`, `touchscreen`, `usb_kbd`, `tab5_kbd`, `matrix_kbd`), managed deps (`vroland/epdiy`, `espressif/m5stack_tab5`, `espressif/mdns`), 15 non-X4 display drivers, ~25 non-X4 board configs/presets/partitions, and ~4,125 LOC of non-X4 bring-up in `main.cpp` (`4,492` → `367` lines) (`US-066`).
+  - Recorded complete pruned upstream `clackups/draftling` provenance in `docs/ARCHITECTURE.md` (§10) and `Documentation/` SSOT (`US-067`).
+  - **Measured Impact (`US-068`):** Tracked repo dropped `24.02 MB → 5.22 MB` (`-78.3%`, 691 files / -296,537 net LOC); `pocketscribe.bin` shrank `0x3bf200` (`40%` free) → `0x3012d0` (`52%` free, `~760 KB` / `-19.8%` saved); `editor.cpp` has `0` changes; all host ASan/UBSan suites, `web_client` WASM, `linux` Kconfig, and ESP-IDF `xteink_x4_classic` build pass cleanly.
+
 ## `v0.16.1` — Move `Shortcuts...` Under `Device...` & Consolidate `Cycle Flag` (`RD-006`)
 - **Date:** 2026-12-18
 - **Commit:** `HEAD` *(Hotfix patch on v0.16.0: move Shortcuts... under Settings -> Device..., consolidate duplicate Cycle Flag [S] binding, and graduate RD-006 to DONE)*

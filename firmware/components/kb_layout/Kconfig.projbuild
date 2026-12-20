@@ -80,19 +80,11 @@ config DRAFTLING_LANG_PACK_NAME
 # that exist), together with their Tamil / Indic blobs.
 config DRAFTLING_FONT_SIZES_HIRES
     string
-    default "9 11 14 16 20 26" if DRAFTLING_LANG_PACK_DEFAULT
-    default "16 20 26" if DRAFTLING_LANG_PACK_JKV
-    default "16 20 26" if DRAFTLING_LANG_PACK_CHINESE
-    default "11 16 20 26" if DRAFTLING_LANG_PACK_INDIC
-    default "9 11 14 16 20 26" if DRAFTLING_LANG_PACK_ALL
+    default "11"
 
 config DRAFTLING_FONT_SIZES_LOWRES
     string
-    default "11 14 16 18 22 26" if DRAFTLING_LANG_PACK_DEFAULT
-    default "14 16 18 22 26" if DRAFTLING_LANG_PACK_JKV
-    default "16 18 22 26" if DRAFTLING_LANG_PACK_CHINESE
-    default "14 16 18 22 26" if DRAFTLING_LANG_PACK_INDIC
-    default "11 14 16 18 22 26" if DRAFTLING_LANG_PACK_ALL
+    default "11"
 
 config KB_LAYOUT_ENABLE_US
     bool "US-English (QWERTY)"

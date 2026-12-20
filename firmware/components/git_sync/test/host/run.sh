@@ -20,7 +20,7 @@ fi
 I="-I$H/stub -I$OUT -I$G -I$G/include"
 F="-g -O0 -fsanitize=address,undefined -fno-sanitize=alignment -Wno-deprecated-declarations"
 gcc $F $I -w -c "$OUT/miniz.c" -o "$OUT/miniz.o"
-for f in git_util git_odb git_pack git_merge git_net draftbox; do
+for f in git_util git_odb git_pack git_merge git_net; do
     gcc $F $I -std=gnu11 -D_GNU_SOURCE -c "$G/$f.c" -o "$OUT/$f.o"
 done
 g++ $F $I -std=gnu++20 -c "$H/support.cpp" -o "$OUT/support.o"

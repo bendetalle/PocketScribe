@@ -43,7 +43,9 @@
 #include <cstring>
 
 #include <driver/gpio.h>
+#if defined(CONFIG_DRAFTLING_DISPLAY_HAS_BACKLIGHT)
 #include <driver/ledc.h>
+#endif
 #include <driver/spi_master.h>
 #include <esp_heap_caps.h>
 #include <esp_lcd_panel_io.h>
@@ -55,7 +57,9 @@
 #include <lvgl.h>
 
 #include "display.h"
+#if defined(CONFIG_DRAFTLING_DISPLAY_HAS_BACKLIGHT)
 #include "bl_ledc.h"
+#endif
 #include "epd_fb.h"
 #include "display_margins.h"
 #include "display_refresh_mode.h"

@@ -15,9 +15,6 @@ CONFIG_FATFS_MAX_LFN=255
 # HTTP client
 CONFIG_ESP_HTTP_CLIENT_ENABLE_HTTPS=y
 
-# Web file server (components/wifi_file_server): QR code of its address.
-CONFIG_LV_USE_QRCODE=y
-
 # TLS
 CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
 
@@ -29,17 +26,47 @@ CONFIG_MBEDTLS_EXTERNAL_MEM_ALLOC=y
 # and the AAAA-first Git server lookup in git_sync.
 CONFIG_LWIP_IPV6_AUTOCONFIG=y
 
-# LVGL fonts -- Montserrat 14 (LVGL default) + Montserrat 16..36
+# LVGL fonts -- Montserrat 14 (LVGL default) + Montserrat 18..32
 # for PocketScribe's unified modern sans UI, editor & boot wordmark.
 CONFIG_LV_FONT_MONTSERRAT_14=y
-CONFIG_LV_FONT_MONTSERRAT_16=y
 CONFIG_LV_FONT_MONTSERRAT_18=y
 CONFIG_LV_FONT_MONTSERRAT_20=y
 CONFIG_LV_FONT_MONTSERRAT_22=y
 CONFIG_LV_FONT_MONTSERRAT_24=y
 CONFIG_LV_FONT_MONTSERRAT_28=y
 CONFIG_LV_FONT_MONTSERRAT_32=y
-CONFIG_LV_FONT_MONTSERRAT_36=y
+
+# Disable LVGL example/demo builds and unused widgets (PocketScribe uses only obj/label/button/image/list).
+CONFIG_LV_BUILD_EXAMPLES=n
+CONFIG_LV_BUILD_DEMOS=n
+CONFIG_LV_USE_ARC=n
+CONFIG_LV_USE_ARCLABEL=n
+CONFIG_LV_USE_ANIMIMG=n
+CONFIG_LV_USE_BAR=n
+CONFIG_LV_USE_BUTTONMATRIX=n
+CONFIG_LV_USE_CALENDAR=n
+CONFIG_LV_USE_CANVAS=n
+CONFIG_LV_USE_CHART=n
+CONFIG_LV_USE_CHECKBOX=n
+CONFIG_LV_USE_DROPDOWN=n
+CONFIG_LV_USE_IMAGEBUTTON=n
+CONFIG_LV_USE_KEYBOARD=n
+CONFIG_LV_USE_LED=n
+CONFIG_LV_USE_LINE=n
+CONFIG_LV_USE_MENU=n
+CONFIG_LV_USE_MSGBOX=n
+CONFIG_LV_USE_ROLLER=n
+CONFIG_LV_USE_SCALE=n
+CONFIG_LV_USE_SLIDER=n
+CONFIG_LV_USE_SPAN=n
+CONFIG_LV_USE_SPINBOX=n
+CONFIG_LV_USE_SPINNER=n
+CONFIG_LV_USE_SWITCH=n
+CONFIG_LV_USE_TABLE=n
+CONFIG_LV_USE_TABVIEW=n
+CONFIG_LV_USE_TEXTAREA=n
+CONFIG_LV_USE_TILEVIEW=n
+CONFIG_LV_USE_WIN=n
 
 # Enable LVGL's bidirectional text engine so Hebrew (and other RTL
 # scripts) render right-to-left while we continue to store text in
@@ -62,10 +89,3 @@ CONFIG_LV_USE_CUSTOM_MALLOC=y
 
 # Compiler
 CONFIG_COMPILER_OPTIMIZATION_PERF=y
-
-# Pictures of EPUB books (components/editor/book_image.cpp): LVGL's
-# LodePNG. JPEG uses a copy of TJpgDec with renamed entry points
-# (components/editor/tjpgd/), since several ESP32 ROMs export an
-# incompatible jd_prepare / jd_decomp, so LVGL's own JPEG decoder
-# (CONFIG_LV_USE_TJPGD) stays off.
-CONFIG_LV_USE_LODEPNG=y

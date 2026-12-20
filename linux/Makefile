@@ -34,8 +34,8 @@ include arch.mk
 # The packs to build. The program of MAIN_PACK is "draftling", every
 # other pack's "draftling-<pack>" (draftling-default: the European
 # layouts only, smaller).
-PACKS     ?= all
-MAIN_PACK ?= all
+PACKS     ?= default
+MAIN_PACK ?= default
 IO        ?= wayland x11
 
 PREFIX ?= /usr/local
