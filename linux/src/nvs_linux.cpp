@@ -16,6 +16,8 @@
 #include <string>
 #include <vector>
 
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <unistd.h>
 
 #include <mutex>
@@ -58,8 +60,19 @@ bool valid(nvs_handle_t h)
 void save()
 {
     std::string path = nvs_path(), tmp = path + ".tmp";
-    FILE *f = fopen(tmp.c_str(), "wb");
-    if (!f) return;
+    int fd = open(tmp.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+    if (fd < 0) return;
+    if (fchmod(fd, 0600) != 0) {
+        close(fd);
+        remove(tmp.c_str());
+        return;
+    }
+    FILE *f = fdopen(fd, "wb");
+    if (!f) {
+        close(fd);
+        remove(tmp.c_str());
+        return;
+    }
     for (const auto &kv : g_store) {
         uint32_t klen = (uint32_t)kv.first.size();
         uint32_t vlen = (uint32_t)kv.second.data.size();

@@ -71,6 +71,8 @@ $(WAYLAND_STAMP):
 	git -c advice.detachedHead=false clone --quiet --depth 1 \
 		--branch $(WAYLAND_VERSION) \
 		https://gitlab.freedesktop.org/wayland/wayland.git $(WAYLAND_SRC)
+	actual=$$(git -C $(WAYLAND_SRC) rev-parse HEAD); \
+	test "$$actual" = "$(WAYLAND_COMMIT)" || { echo "wayland commit mismatch: $$actual != $(WAYLAND_COMMIT)"; exit 1; }
 	touch $@
 
 $(CROSS_FILE): arch.mk wayland.mk

@@ -587,21 +587,38 @@ static bool nm_saved_profile(const char *ssid, char *uuid, size_t uuid_sz)
     return pf.best >= 0;
 }
 
+static void zeroize(void *p, size_t n)
+{
+    volatile unsigned char *v = (volatile unsigned char *)p;
+    while (n--) *v++ = 0;
+}
+
 /* Write the password for "nmcli connection up ... passwd-file" into a
  * new file readable only by us; its name goes into path. */
 static bool write_passwd_file(const char *password, char *path, size_t path_sz)
 {
+    if (!password || !password[0] || strchr(password, '\r') || strchr(password, '\n'))
+        return false;
     const char *dir = getenv("XDG_RUNTIME_DIR");
     if (!dir || !dir[0]) dir = "/tmp";
-    snprintf(path, path_sz, "%s/draftling-wifi-XXXXXX", dir);
+    int pn = snprintf(path, path_sz, "%s/draftling-wifi-XXXXXX", dir);
+    if (pn < 0 || (size_t)pn >= path_sz) return false;
     int fd = mkstemp(path);   /* mode 0600 */
     if (fd < 0) return false;
     char buf[160];
     int len = snprintf(buf, sizeof(buf), "802-11-wireless-security.psk:%s\n", password);
     bool ok = len > 0 && (size_t)len < sizeof(buf) && write(fd, buf, (size_t)len) == len;
+    zeroize(buf, sizeof(buf));
     close(fd);
     if (!ok) unlink(path);
     return ok;
+}
+
+static bool valid_ssid_arg(const char *ssid)
+{
+    if (!ssid || !ssid[0] || ssid[0] == '-') return false;
+    if (strchr(ssid, '\r') || strchr(ssid, '\n')) return false;
+    return true;
 }
 
 /* Connect to ssid (with password), or, with ssid NULL, connect the
@@ -646,32 +663,100 @@ static esp_err_t nm_connect(const char *ssid, const char *password, bool save)
     argv[n++] = "nmcli";
     argv[n++] = "--wait";
     argv[n++] = wait_s;
+    char out[2048] = "";
+    int rc = -1;
+    if (ssid && !valid_ssid_arg(ssid)) {
+        ESP_LOGW(TAG, "Refusing unsafe SSID value");
+        pthread_mutex_lock(&s_mu);
+        s_busy = false;
+        pthread_mutex_unlock(&s_mu);
+        set_state(WIFI_STATE_ERROR);
+        refresh(true);
+        pthread_mutex_unlock(&s_op_mu);
+        return ESP_ERR_INVALID_ARG;
+    }
     if (ssid && nm_saved_profile(ssid, uuid, sizeof(uuid))) {
         /* NetworkManager already has a profile for this network: bring
-         * that up, handing it the password through a file. "device wifi
-         * connect ... password" would rewrite the profile's security
-         * settings with the password alone, which NetworkManager
-         * refuses ("key-mgmt: property is missing"). */
+         * that up, handing it the password through a 0600 file. */
         argv[n++] = "connection";
         argv[n++] = "up";
         argv[n++] = "uuid";
         argv[n++] = uuid;
-        if (password && password[0] && write_passwd_file(password, pw_path, sizeof(pw_path))) {
+        if (password && password[0]) {
+            if (!write_passwd_file(password, pw_path, sizeof(pw_path))) {
+                ESP_LOGW(TAG, "Refusing invalid Wi-Fi password");
+                pthread_mutex_lock(&s_mu);
+                s_busy = false;
+                pthread_mutex_unlock(&s_mu);
+                set_state(WIFI_STATE_ERROR);
+                refresh(true);
+                pthread_mutex_unlock(&s_op_mu);
+                return ESP_ERR_INVALID_ARG;
+            }
             argv[n++] = "passwd-file";
             argv[n++] = pw_path;
         }
+        argv[n] = NULL;
+        rc = run(argv, out, sizeof(out), true, CONNECT_TIMEOUT_S + 5);
     } else if (ssid) {
-        /* A new network. The password is an argument of nmcli: other
-         * users of this computer could see it in the process list
-         * while nmcli runs. */
+        /* New network: create a profile first (never putting the password
+         * on argv where /proc/<pid>/cmdline or ps would expose it), then
+         * bring it up with a 0600 passwd-file. */
+        if (!nm_any_wifi_device(dev, sizeof(dev))) {
+            ESP_LOGW(TAG, "No WiFi device (or the WiFi is switched off)");
+            pthread_mutex_lock(&s_mu);
+            s_busy = false;
+            pthread_mutex_unlock(&s_mu);
+            set_state(WIFI_STATE_ERROR);
+            refresh(true);
+            pthread_mutex_unlock(&s_op_mu);
+            return ESP_FAIL;
+        }
+        if (password && password[0] && !write_passwd_file(password, pw_path, sizeof(pw_path))) {
+            ESP_LOGW(TAG, "Refusing invalid Wi-Fi password");
+            pthread_mutex_lock(&s_mu);
+            s_busy = false;
+            pthread_mutex_unlock(&s_mu);
+            set_state(WIFI_STATE_ERROR);
+            refresh(true);
+            pthread_mutex_unlock(&s_op_mu);
+            return ESP_ERR_INVALID_ARG;
+        }
         added = true;
-        argv[n++] = "device";
-        argv[n++] = "wifi";
-        argv[n++] = "connect";
-        argv[n++] = (char *)ssid;
-        if (password && password[0]) {
-            argv[n++] = "password";
-            argv[n++] = (char *)password;
+        char *add_argv[16];
+        int an = 0;
+        add_argv[an++] = "nmcli";
+        add_argv[an++] = "connection";
+        add_argv[an++] = "add";
+        add_argv[an++] = "type";
+        add_argv[an++] = "wifi";
+        add_argv[an++] = "ifname";
+        add_argv[an++] = dev;
+        add_argv[an++] = "con-name";
+        add_argv[an++] = (char *)ssid;
+        add_argv[an++] = "connection.autoconnect";
+        add_argv[an++] = "no";
+        add_argv[an++] = "ssid";
+        add_argv[an++] = (char *)ssid;
+        if (pw_path[0]) {
+            add_argv[an++] = "wifi-sec.key-mgmt";
+            add_argv[an++] = "wpa-psk";
+        }
+        add_argv[an] = NULL;
+        rc = run(add_argv, out, sizeof(out), true, 15);
+        if (rc == 0 && nm_saved_profile(ssid, uuid, sizeof(uuid))) {
+            argv[n++] = "connection";
+            argv[n++] = "up";
+            argv[n++] = "uuid";
+            argv[n++] = uuid;
+            if (pw_path[0]) {
+                argv[n++] = "passwd-file";
+                argv[n++] = pw_path;
+            }
+            argv[n] = NULL;
+            rc = run(argv, out, sizeof(out), true, CONNECT_TIMEOUT_S + 5);
+        } else {
+            rc = -1;
         }
     } else {
         if (!nm_any_wifi_device(dev, sizeof(dev))) {
@@ -687,10 +772,9 @@ static esp_err_t nm_connect(const char *ssid, const char *password, bool save)
         argv[n++] = "device";
         argv[n++] = "connect";
         argv[n++] = dev;
+        argv[n] = NULL;
+        rc = run(argv, out, sizeof(out), true, CONNECT_TIMEOUT_S + 5);
     }
-    argv[n] = NULL;
-    char out[2048];
-    int rc = run(argv, out, sizeof(out), true, CONNECT_TIMEOUT_S + 5);
     if (pw_path[0]) unlink(pw_path);
     bool ok = rc == 0;
     if (!ok) {

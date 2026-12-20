@@ -19,6 +19,7 @@
 #include <netinet/in.h>
 #include <netinet/tcp.h>
 #include <poll.h>
+#include <pthread.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -69,12 +70,20 @@ struct linux_http_client {
 };
 
 static SSL_CTX *s_ctx;
+static pthread_once_t s_ctx_once = PTHREAD_ONCE_INIT;
 
-static SSL_CTX *tls_ctx(void)
+static bool has_ctl_or_nl(const char *s)
 {
-    if (s_ctx) return s_ctx;
+    for (const unsigned char *p = (const unsigned char *)s; *p; p++) {
+        if (*p < 0x20 || *p == 0x7F) return true;
+    }
+    return false;
+}
+
+static void tls_ctx_init(void)
+{
     SSL_CTX *ctx = SSL_CTX_new(TLS_client_method());
-    if (!ctx) return NULL;
+    if (!ctx) return;
     SSL_CTX_set_min_proto_version(ctx, TLS1_2_VERSION);
     SSL_CTX_set_verify(ctx, SSL_VERIFY_PEER, NULL);
     /* OpenSSL's built-in default, then the usual bundle locations
@@ -95,7 +104,12 @@ static SSL_CTX *tls_ctx(void)
         SSL_CTX_load_verify_locations(ctx, NULL, "/etc/ssl/certs");
     ERR_clear_error();
     s_ctx = ctx;
-    return ctx;
+}
+
+static SSL_CTX *tls_ctx(void)
+{
+    pthread_once(&s_ctx_once, tls_ctx_init);
+    return s_ctx;
 }
 
 static void log_tls_error(const char *what)
@@ -109,6 +123,7 @@ static void log_tls_error(const char *what)
 
 static bool parse_url(struct linux_http_client *c, const char *url)
 {
+    if (!url || has_ctl_or_nl(url)) return false;
     const char *p;
     if (strncasecmp(url, "https://", 8) == 0) {
         c->tls = true;
@@ -189,7 +204,8 @@ static void set_hdr(hdr_t *list, int *n, const char *k, const char *v)
 
 esp_err_t esp_http_client_set_header(esp_http_client_handle_t c, const char *key, const char *value)
 {
-    if (!c || !key || !value) return ESP_ERR_INVALID_ARG;
+    if (!c || !key || !value || !*key) return ESP_ERR_INVALID_ARG;
+    if (has_ctl_or_nl(key) || has_ctl_or_nl(value) || strchr(key, ':')) return ESP_ERR_INVALID_ARG;
     set_hdr(c->req, &c->n_req, key, value);
     return ESP_OK;
 }
@@ -409,7 +425,15 @@ int64_t esp_http_client_fetch_headers(esp_http_client_handle_t c)
         return 0;
     }
     if (cl) {
-        c->remaining = strtoll(cl, NULL, 10);
+        while (*cl == ' ' || *cl == '\t') cl++;
+        if (*cl < '0' || *cl > '9') return -1;
+        errno = 0;
+        char *end = NULL;
+        long long v = strtoll(cl, &end, 10);
+        if (errno != 0 || v < 0) return -1;
+        while (*end == ' ' || *end == '\t') end++;
+        if (*end != '\0') return -1;
+        c->remaining = v;
         if (c->remaining == 0) c->body_done = true;
         return c->remaining;
     }

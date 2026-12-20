@@ -13,9 +13,19 @@ H=$(cd "$(dirname "$0")" && pwd)
 G=$(cd "$H/../.." && pwd)
 OUT=${OUT:-$H/out}
 mkdir -p "$OUT"
+MINIZ_SHA256="254342f2712562d9cd86a1c5a5d7a6875d1d9f87e56a7b39b86d847368f9bebe"
+sha256_check() {
+    if command -v sha256sum >/dev/null 2>&1; then
+        echo "$1  $2" | sha256sum -c -
+    else
+        echo "$1  $2" | shasum -a 256 -c -
+    fi
+}
 if [ ! -f "$OUT/miniz.c" ]; then
-    curl -sSfL -o "$OUT/miniz.c" \
+    curl -sSfL -o "$OUT/miniz.c.tmp" \
         https://raw.githubusercontent.com/richgel999/miniz/v114/miniz.c
+    sha256_check "$MINIZ_SHA256" "$OUT/miniz.c.tmp"
+    mv "$OUT/miniz.c.tmp" "$OUT/miniz.c"
 fi
 I="-I$H/stub -I$OUT -I$G -I$G/include"
 F="-g -O0 -fsanitize=address,undefined -fno-sanitize=alignment -Wno-deprecated-declarations"

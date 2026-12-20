@@ -22,8 +22,12 @@ DIST     := dist
 # "lvgl/lvgl ^9.2" (main/idf_component.yml) to; miniz v114 is the zlib
 # of the ESP32 ROM the Git client was written against.
 LVGL_VERSION       := v9.6.0
+LVGL_COMMIT        := 80ca777e37a2b176770726a02e07a6fb79ef0b39
 KCONFIGLIB_VERSION := v14.1.0
+KCONFIGLIB_SHA256  := d81c16ca77a451e52e93c99d39ad9451d645506450766c9a6b7193d55c439103
 MINIZ_VERSION      := v114
+MINIZ_SHA256       := 254342f2712562d9cd86a1c5a5d7a6875d1d9f87e56a7b39b86d847368f9bebe
+SHA256             := $(shell command -v sha256sum >/dev/null 2>&1 && echo sha256sum || echo 'shasum -a 256')
 
 LVGL_DIR   := $(BUILD)/lvgl
 LVGL_STAMP := $(LVGL_DIR)/.fetched-$(LVGL_VERSION)
@@ -47,18 +51,22 @@ $(LVGL_STAMP):
 	rm -rf $(LVGL_DIR)
 	git -c advice.detachedHead=false clone --quiet --depth 1 \
 		--branch $(LVGL_VERSION) https://github.com/lvgl/lvgl.git $(LVGL_DIR)
+	actual=$$(git -C $(LVGL_DIR) rev-parse HEAD); \
+	test "$$actual" = "$(LVGL_COMMIT)" || { echo "LVGL commit mismatch: $$actual != $(LVGL_COMMIT)"; exit 1; }
 	touch $@
 
 $(KCONFIGLIB):
 	mkdir -p $(dir $@)
 	curl -sSfL -o $@.tmp \
 		https://raw.githubusercontent.com/ulfalizer/Kconfiglib/$(KCONFIGLIB_VERSION)/kconfiglib.py
+	echo "$(KCONFIGLIB_SHA256)  $@.tmp" | $(SHA256) -c -
 	mv $@.tmp $@
 
 $(MINIZ):
 	mkdir -p $(dir $@)
 	curl -sSfL -o $@.tmp \
 		https://raw.githubusercontent.com/richgel999/miniz/$(MINIZ_VERSION)/miniz.c
+	echo "$(MINIZ_SHA256)  $@.tmp" | $(SHA256) -c -
 	mv $@.tmp $@
 
 lvgl: deps
@@ -79,7 +87,7 @@ web: program
 	@# The page loads every other file with ?v=<hash of the site's files>,
 	@# and the service worker keeps that build's files for offline use,
 	@# so a browser never mixes files of two builds.
-	@build=$$(cd $(DIST) && find . -type f | sort | xargs sha256sum | sha256sum | cut -c1-12); \
+	@build=$$(cd $(DIST) && find . -type f | sort | xargs $(SHA256) | $(SHA256) | cut -c1-12); \
 	 files=$$(cd $(DIST) && ls | sed 's/.*/"&"/' | paste -sd, -); \
 	 sed -e 's/@VERSION@/$(VERSION)/g' -e "s/@BUILD@/$$build/g" web/index.html > $(DIST)/index.html; \
 	 sed -e "s/@BUILD@/$$build/g" -e "s/@FILES@/$$files/" web/sw.js > $(DIST)/sw.js; \

@@ -487,11 +487,11 @@
       "evidenceFileSize": null,
       "evidenceImage": null,
       "id": "BL-033",
-      "impact": "Eliminate plaintext password in nmcli argv and guard SSID arg injection in wifi_linux.c; reject CRLF / negative Content-Length and use pthread_once in http_client_linux.c; create settings.nvs with 0600 perms; pin commit SHAs + SHA-256 digests with macOS shasum fallback in Makefiles and git_sync test script.",
+      "impact": "Removed plaintext password from nmcli argv (always using 0600 passwd-file + zeroize()) and guarded SSID args in wifi_linux.c; rejected CRLF/control chars/colon keys & negative Content-Length and added pthread_once TLS init in http_client_linux.c; created settings.nvs.tmp with 0600 + fchmod in nvs_linux.cpp; pinned commit SHAs (lvgl, wayland, wayland-protocols) & SHA-256 digests (kconfiglib, miniz) with shasum -a 256 fallback in web_client/Makefile, linux/Makefile, linux/wayland.mk, and git_sync/test/host/run.sh (US-072, Auditor APPROVED).",
       "linkedInitiative": "RD-024",
-      "resolution": "",
+      "resolution": "Done in RD-024 / US-072 (Auditor APPROVED).",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-04.1",
       "title": "linux/ & build supply-chain security (wifi_linux.c, http_client_linux.c, nvs_linux.cpp, Makefile pinning) (P-06, P-09, P-10, P-13)"
     },
@@ -3120,7 +3120,7 @@
       "id": "US-072",
       "initiativeId": "RD-024",
       "targetOKR": "OKR-04.1",
-      "status": "To Do",
+      "status": "Done",
       "title": "linux/ & Build Supply-Chain Security (wifi_linux.c, http_client_linux.c, nvs_linux.cpp, Makefile Pinning) (BL-033)",
       "persona": "Linux builder and contributor",
       "want": "plaintext Wi-Fi passwords removed from nmcli argv, CRLF/negative Content-Length rejected in http_client_linux.c, settings.nvs created with 0600 permissions, and downloaded build dependencies pinned by commit SHA + SHA-256 digest",
@@ -3219,13 +3219,13 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "4 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-032 complete in RD-024 / US-069..US-071; BL-033..BL-043 remaining)",
+          "current": "5 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 complete in RD-024 / US-069..US-072; BL-034..BL-043 remaining)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
           "linkedInitiative": "RD-023, RD-024, RD-025, RD-026",
           "metric": "pre-public licensing, privacy, security, and concurrency audit backlog items (BL-029..BL-043)",
-          "score": 0.27,
+          "score": 0.33,
           "target": "15 of 15 resolved (100%)",
           "verb": "Resolve"
         },
@@ -3254,7 +3254,7 @@
           "verb": "Eliminate"
         }
       ],
-      "score": 0.09,
+      "score": 0.11,
       "title": "Harden PocketScribe into a trustworthy, community-ready open-source daily driver on the Xteink X4",
       "type": "Committed"
     }
