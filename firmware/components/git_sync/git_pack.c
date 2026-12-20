@@ -203,6 +203,7 @@ static esp_err_t apply_delta(delta_base *base, zbuf *zb, uint8_t *scratch, git_o
     uint64_t src, dst;
     if (!zb_varint(zb, &src) || !zb_varint(zb, &dst)) return ESP_FAIL;
     if (src != base->size) return ESP_FAIL;
+    if (dst > SIZE_MAX || dst > GIT_MAX_OBJ_SIZE) return ESP_FAIL;
 
     git_odb_writer w;
     esp_err_t ret = git_odb_writer_open(&w, base->type, (size_t)dst);
@@ -247,8 +248,46 @@ static esp_err_t apply_delta(delta_base *base, zbuf *zb, uint8_t *scratch, git_o
 /* unpack                                                             */
 /* ------------------------------------------------------------------ */
 
+static esp_err_t verify_pack_trailer_sha1(FILE *fp, long *out_end)
+{
+    long start = ftell(fp);
+    if (start < 0 || fseek(fp, 0, SEEK_END) != 0) return ESP_FAIL;
+    long end = ftell(fp);
+    if (end < start + 12 + GIT_OID_RAWSZ) {
+        ESP_LOGE(TAG, "packfile truncated (%ld bytes)", end - start);
+        return ESP_FAIL;
+    }
+    long body_len = (end - start) - GIT_OID_RAWSZ;
+    if (fseek(fp, start, SEEK_SET) != 0) return ESP_FAIL;
+
+    git_sha1_ctx *sha = git_sha1_new();
+    uint8_t *buf = malloc(IO_CHUNK);
+    esp_err_t ret = (sha && buf) ? ESP_OK : ESP_ERR_NO_MEM;
+    long left = body_len;
+    while (ret == ESP_OK && left > 0) {
+        size_t want = (left < IO_CHUNK) ? (size_t)left : IO_CHUNK;
+        if (fread(buf, 1, want, fp) != want) { ret = ESP_FAIL; break; }
+        git_sha1_update(sha, buf, want);
+        left -= (long)want;
+    }
+    uint8_t expected[GIT_OID_RAWSZ], actual[GIT_OID_RAWSZ];
+    if (ret == ESP_OK && rd_exact(fp, expected, sizeof(expected)) != ESP_OK) ret = ESP_FAIL;
+    if (!git_sha1_final(sha, actual) && ret == ESP_OK) ret = ESP_FAIL;
+    free(buf);
+    if (ret == ESP_OK && memcmp(actual, expected, GIT_OID_RAWSZ) != 0) {
+        ESP_LOGE(TAG, "packfile trailing SHA-1 mismatch");
+        return ESP_FAIL;
+    }
+    if (fseek(fp, start, SEEK_SET) != 0) return ESP_FAIL;
+    if (out_end) *out_end = start + body_len;
+    return ret;
+}
+
 esp_err_t git_pack_unpack_file(FILE *fp)
 {
+    long pack_body_end = 0;
+    if (verify_pack_trailer_sha1(fp, &pack_body_end) != ESP_OK) return ESP_FAIL;
+
     uint8_t magic[4];
     if (rd_exact(fp, magic, 4) != ESP_OK || memcmp(magic, "PACK", 4) != 0) {
         ESP_LOGE(TAG, "not a packfile");
@@ -256,7 +295,7 @@ esp_err_t git_pack_unpack_file(FILE *fp)
     }
     uint32_t version = rd_be32(fp);
     uint32_t count = rd_be32(fp);
-    if (version != 2 && version != 3) {
+    if (version != 2) {
         ESP_LOGE(TAG, "unsupported pack version %u", version);
         return ESP_FAIL;
     }
@@ -272,6 +311,7 @@ esp_err_t git_pack_unpack_file(FILE *fp)
 
     for (uint32_t i = 0; i < count && ret == ESP_OK; i++) {
         long obj_off = ftell(fp);
+        if (obj_off < 0 || obj_off >= pack_body_end) { ret = ESP_FAIL; break; }
 
         int c = rd_u8(fp);
         if (c < 0) { ret = ESP_FAIL; break; }
@@ -286,7 +326,7 @@ esp_err_t git_pack_unpack_file(FILE *fp)
             shift += 7;
         }
         if (ret != ESP_OK) break;
-        if (size > SIZE_MAX) { ret = ESP_FAIL; break; }
+        if (size > SIZE_MAX || size > GIT_MAX_OBJ_SIZE) { ret = ESP_FAIL; break; }
 
         git_oid oid;
         if (type == GIT_OBJ_OFS_DELTA || type == GIT_OBJ_REF_DELTA) {
@@ -297,10 +337,10 @@ esp_err_t git_pack_unpack_file(FILE *fp)
                 uint64_t off = (uint64_t)(b & 0x7f);
                 while (b & 0x80) {
                     b = rd_u8(fp);
-                    if (b < 0 || off > ((uint64_t)LONG_MAX >> 7)) { ret = ESP_FAIL; break; }
+                    if (b < 0 || off >= ((uint64_t)LONG_MAX >> 7)) { ret = ESP_FAIL; break; }
                     off = ((off + 1) << 7) | (uint64_t)(b & 0x7f);
                 }
-                if (ret != ESP_OK) break;
+                if (ret != ESP_OK || off == 0 || off > (uint64_t)obj_off) { ret = ESP_FAIL; break; }
                 const off_ent *be = off_map_get(&omap, obj_off - (long)off);
                 if (!be) {
                     ESP_LOGE(TAG, "ofs-delta base %ld missing", obj_off - (long)off);

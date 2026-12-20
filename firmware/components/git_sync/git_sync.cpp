@@ -26,6 +26,7 @@
  *   author_email=jane@example.com (optional)
  */
 #include <cstdio>
+#include <cstdarg>
 #include <cerrno>
 #include <cstring>
 #include <cstdlib>
@@ -43,6 +44,7 @@
 #include <esp_netif_sntp.h>
 #include <esp_wifi.h>
 #include <mbedtls/base64.h>
+#include <mbedtls/platform_util.h>
 
 #include "git_sync.h"
 #include "git_core.h"
@@ -275,8 +277,9 @@ static void joinp(char *out, size_t osz, const char *dir, const char *name)
 }
 
 /* True if a Git tree (recursively) contains any synced *.md document. */
-static bool tree_has_synced_docs(const git_oid *tree_oid)
+static bool tree_has_synced_docs(const git_oid *tree_oid, int depth = 0)
 {
+    if (depth > GIT_MAX_TREE_DEPTH) return false;
     if (!tree_oid || git_oid_is_zero(tree_oid)) return false;
     git_tree t = {};
     if (git_tree_load(tree_oid, &t) != ESP_OK) return false;
@@ -284,7 +287,7 @@ static bool tree_has_synced_docs(const git_oid *tree_oid)
     for (int i = 0; i < t.count && !found; i++) {
         const git_tree_entry *e = &t.entries[i];
         if ((e->mode & 040000) == 040000) {
-            if (is_synced_dir(e->name)) found = tree_has_synced_docs(&e->oid);
+            if (is_synced_dir(e->name)) found = tree_has_synced_docs(&e->oid, depth + 1);
         } else if (synced_entry(e)) {
             found = true;
         }
@@ -295,9 +298,10 @@ static bool tree_has_synced_docs(const git_oid *tree_oid)
 
 /* Remove all synced *.md documents recursively from a Git tree whose
  * local directory was deleted, while keeping non-document files intact. */
-static esp_err_t prune_docs_from_tree(const git_oid *tree_oid, git_oid *out)
+static esp_err_t prune_docs_from_tree(const git_oid *tree_oid, git_oid *out, int depth = 0)
 {
     git_oid_clear(out);
+    if (depth > GIT_MAX_TREE_DEPTH) return ESP_FAIL;
     if (!tree_oid || git_oid_is_zero(tree_oid)) return ESP_OK;
     git_tree t = {};
     esp_err_t ret = git_tree_load(tree_oid, &t);
@@ -307,7 +311,7 @@ static esp_err_t prune_docs_from_tree(const git_oid *tree_oid, git_oid *out)
         if ((e->mode & 040000) == 040000) {
             if (!is_synced_dir(e->name)) continue;
             git_oid sub_out;
-            ret = prune_docs_from_tree(&e->oid, &sub_out);
+            ret = prune_docs_from_tree(&e->oid, &sub_out, depth + 1);
             if (ret != ESP_OK) break;
             if (git_oid_is_zero(&sub_out)) {
                 git_tree_set(&t, e->mode, e->name, NULL);
@@ -324,8 +328,9 @@ static esp_err_t prune_docs_from_tree(const git_oid *tree_oid, git_oid *out)
 }
 
 /* Whether a working directory (recursively) holds any document. */
-static esp_err_t worktree_has_docs_dir(const char *dir, bool *out)
+static esp_err_t worktree_has_docs_dir(const char *dir, bool *out, int depth = 0)
 {
+    if (depth > GIT_MAX_TREE_DEPTH) return ESP_FAIL;
     sd_card_file_entry_t *entries = NULL;
     int count = 0;
     esp_err_t ret = sd_card_list_dir(dir, &entries, &count);
@@ -336,7 +341,7 @@ static esp_err_t worktree_has_docs_dir(const char *dir, bool *out)
             char sub[400];
             joinp(sub, sizeof(sub), dir, entries[i].name);
             if (sub[0]) {
-                esp_err_t sr = worktree_has_docs_dir(sub, out);
+                esp_err_t sr = worktree_has_docs_dir(sub, out, depth + 1);
                 if (sr != ESP_OK) { ret = sr; break; }
             }
         } else if (is_doc(entries[i].name)) {
@@ -357,9 +362,10 @@ static esp_err_t worktree_has_docs(bool *out)
  * Non-document entries in base (images, PDFs, hidden config) are kept
  * untouched; nested Obsidian folders are mirrored 1:1. */
 static esp_err_t build_worktree_subtree_dir(const char *dir, const git_oid *base,
-                                            git_oid *out, int *out_nfiles)
+                                            git_oid *out, int *out_nfiles, int depth = 0)
 {
     git_oid_clear(out);
+    if (depth > GIT_MAX_TREE_DEPTH) return ESP_FAIL;
 
     git_tree t = {};
     esp_err_t ret = git_tree_load(base, &t);    /* zero oid = empty tree */
@@ -382,7 +388,7 @@ static esp_err_t build_worktree_subtree_dir(const char *dir, const git_oid *base
             if (old && (old->mode & 040000) == 040000) sub_base = old->oid;
 
             git_oid sub_oid = {};
-            ret = build_worktree_subtree_dir(sub_path, &sub_base, &sub_oid, out_nfiles);
+            ret = build_worktree_subtree_dir(sub_path, &sub_base, &sub_oid, out_nfiles, depth + 1);
             if (ret != ESP_OK) break;
 
             if (!git_oid_is_zero(&sub_oid)) {
@@ -425,7 +431,7 @@ static esp_err_t build_worktree_subtree_dir(const char *dir, const git_oid *base
                 on_card = entries[k].is_dir && strcmp(entries[k].name, e->name) == 0;
             if (!on_card) {
                 git_oid pruned;
-                ret = prune_docs_from_tree(&e->oid, &pruned);
+                ret = prune_docs_from_tree(&e->oid, &pruned, depth + 1);
                 if (ret != ESP_OK) break;
                 if (git_oid_is_zero(&pruned)) {
                     git_tree_set(&t, e->mode, e->name, NULL);
@@ -458,8 +464,9 @@ static esp_err_t build_worktree_subtree(const git_oid *base, git_oid *out, int *
 /* Recursively materialise a tree's Markdown documents into dir; delete
  * local document files not present in the tree. */
 static esp_err_t checkout_subtree_dir(const char *dir, const git_oid *tree_oid,
-                                      int *out_written, int *out_skipped)
+                                      int *out_written, int *out_skipped, int depth = 0)
 {
+    if (depth > GIT_MAX_TREE_DEPTH) return ESP_FAIL;
     git_tree t = {};
     esp_err_t ret = git_tree_load(tree_oid, &t);
     if (ret != ESP_OK) return ret;
@@ -477,7 +484,7 @@ static esp_err_t checkout_subtree_dir(const char *dir, const git_oid *tree_oid,
                 ret = ESP_FAIL;
                 continue;
             }
-            esp_err_t sr = checkout_subtree_dir(sub, &e->oid, out_written, out_skipped);
+            esp_err_t sr = checkout_subtree_dir(sub, &e->oid, out_written, out_skipped, depth + 1);
             if (sr != ESP_OK) ret = sr;
             continue;
         }
@@ -528,7 +535,7 @@ static esp_err_t checkout_subtree_dir(const char *dir, const git_oid *tree_oid,
                 joinp(sub, sizeof(sub), dir, entries[i].name);
                 if (sub[0]) {
                     git_oid zero = {};
-                    esp_err_t sr = checkout_subtree_dir(sub, &zero, out_written, out_skipped);
+                    esp_err_t sr = checkout_subtree_dir(sub, &zero, out_written, out_skipped, depth + 1);
                     if (sr != ESP_OK) ret = sr;
                     rmdir(sub); /* best effort: removes dir if now empty */
                 }
@@ -645,6 +652,11 @@ static esp_err_t do_sync(git_sync_direction_t dir, sync_stats *st)
     /* remote descriptor */
     git_remote remote;
     memset(&remote, 0, sizeof(remote));
+    struct RemoteAuthGuard {
+        char *buf;
+        size_t len;
+        ~RemoteAuthGuard() { mbedtls_platform_zeroize(buf, len); }
+    } auth_guard{remote.auth_basic, sizeof(remote.auth_basic)};
     {
         char url[400];
         snprintf(url, sizeof(url), "%s", s_cfg.repo_url);
@@ -671,10 +683,13 @@ static esp_err_t do_sync(git_sync_direction_t dir, sync_stats *st)
                 memcpy(remote.auth_basic, "Basic ", 6);
                 snprintf(remote.auth_basic + 6, sizeof(remote.auth_basic) - 6, "%s", (char *)b64);
             }
+            mbedtls_platform_zeroize(b64, sizeof(b64));
+            mbedtls_platform_zeroize(raw, sizeof(raw));
         }
     }
 
     if (git_repo_open(s_cfg.local_path) != ESP_OK) {
+        mbedtls_platform_zeroize(remote.auth_basic, sizeof(remote.auth_basic));
         set_error("Cannot create .git on SD card");
         return ESP_FAIL;
     }
@@ -733,8 +748,11 @@ static esp_err_t do_sync(git_sync_direction_t dir, sync_stats *st)
     if (!have_head && remote_has_branch) {
         snprintf(msg, sizeof(msg), "Cloning history from %s...", host);
         notify(GIT_SYNC_IN_PROGRESS, msg);
-        char pack[160];
-        snprintf(pack, sizeof(pack), "%s/tmp/fetch.pack", git_repo_gitdir());
+        char pack[320];
+        if (snprintf(pack, sizeof(pack), "%s/tmp/fetch.pack", git_repo_gitdir()) >= (int)sizeof(pack)) {
+            set_error("Pack path too long");
+            return ESP_FAIL;
+        }
         ret = git_http_fetch_pack(&remote, &remote_sha, 1, NULL, 0, pack);
         if (ret != ESP_OK) { set_error("Fetch failed"); return ret; }
         FILE *fp = fopen(pack, "rb");
@@ -841,8 +859,12 @@ static esp_err_t do_sync(git_sync_direction_t dir, sync_stats *st)
                 for (int i = nchain - 1; i >= 0 && nh < 16; i--) haves[nh++] = chain[i];
                 free(chain);
             }
-            char pack[160];
-            snprintf(pack, sizeof(pack), "%s/tmp/fetch.pack", git_repo_gitdir());
+            char pack[320];
+            int pk_len = snprintf(pack, sizeof(pack), "%s/tmp/fetch.pack", git_repo_gitdir());
+            if (pk_len < 0 || (size_t)pk_len >= sizeof(pack)) {
+                set_error("Pack path too long");
+                return ESP_FAIL;
+            }
             ret = git_http_fetch_pack(&remote, &remote_sha, 1, haves, nh, pack);
             if (ret != ESP_OK) { set_error("Fetch failed"); return ret; }
             FILE *fp = fopen(pack, "rb");
@@ -992,8 +1014,13 @@ static esp_err_t do_sync(git_sync_direction_t dir, sync_stats *st)
         ret = git_reachable_objects(&local_head, 1, haves, nh, &set);
         if (ret != ESP_OK) { git_oidset_free(&set); set_error("Cannot enumerate objects"); return ret; }
 
-        char pack[160];
-        snprintf(pack, sizeof(pack), "%s/tmp/push.pack", git_repo_gitdir());
+        char pack[320];
+        int pk_len = snprintf(pack, sizeof(pack), "%s/tmp/push.pack", git_repo_gitdir());
+        if (pk_len < 0 || (size_t)pk_len >= sizeof(pack)) {
+            git_oidset_free(&set);
+            set_error("Pack path too long");
+            return ESP_FAIL;
+        }
         ret = git_pack_write_file(pack, &set);
         git_oidset_free(&set);
         if (ret != ESP_OK) { remove(pack); set_error("Cannot build packfile"); return ret; }
@@ -1057,6 +1084,7 @@ static void run_sync(git_sync_direction_t dir)
 
     sync_stats st;
     esp_err_t ret = do_sync(dir, &st);
+    mbedtls_platform_zeroize(s_cfg.token, sizeof(s_cfg.token));
 
     if (ps_saved) esp_wifi_set_ps(old_ps);
 
@@ -1065,9 +1093,19 @@ static void run_sync(git_sync_direction_t dir)
     if (ret == ESP_OK) {
         char summary[128];
         size_t pos = 0;
-        pos += snprintf(summary + pos, sizeof(summary) - pos,
-                        st.nconflicts ? "Sync done, %d conflict(s)" : "Sync complete",
-                        st.nconflicts);
+        auto append_fmt = [&](const char *fmt, ...) __attribute__((format(printf, 2, 3))) {
+            if (pos >= sizeof(summary) - 1) return;
+            va_list ap;
+            va_start(ap, fmt);
+            int n = vsnprintf(summary + pos, sizeof(summary) - pos, fmt, ap);
+            va_end(ap);
+            if (n > 0) {
+                size_t left = sizeof(summary) - 1 - pos;
+                pos += ((size_t)n < left) ? (size_t)n : left;
+            }
+        };
+        if (st.nconflicts) append_fmt("Sync done, %d conflict(s)", st.nconflicts);
+        else append_fmt("Sync complete");
         const char *parts[6];
         int np = 0;
         char b1[24], b2[24], b3[32];
@@ -1081,11 +1119,10 @@ static void run_sync(git_sync_direction_t dir)
         }
         if (st.pushed) { snprintf(b2, sizeof(b2), "pushed"); parts[np++] = b2; }
         if (np) {
-            pos += snprintf(summary + pos, sizeof(summary) - pos, " (");
-            for (int i = 0; i < np && pos < sizeof(summary); i++)
-                pos += snprintf(summary + pos, sizeof(summary) - pos, "%s%s",
-                                i ? ", " : "", parts[i]);
-            snprintf(summary + pos, sizeof(summary) - pos, ")");
+            append_fmt(" (");
+            for (int i = 0; i < np && pos < sizeof(summary) - 1; i++)
+                append_fmt("%s%s", i ? ", " : "", parts[i]);
+            append_fmt(")");
         }
         notify(GIT_SYNC_SUCCESS, summary);
     } else if (s_state != GIT_SYNC_ERROR) {
@@ -1185,6 +1222,18 @@ static void parse_config(git_cfg_t *c, const char *data, const char *dir)
     /* The branch name becomes a path under .git/refs: refuse one that
      * is not a valid name (and would reach elsewhere). */
     if (!git_branch_name_ok(c->branch)) c->bad_branch = true;
+    bool url_https = (strncasecmp(c->repo_url, "https://", 8) == 0);
+    bool url_has_userinfo = false;
+    if (url_https) {
+        const char *auth = c->repo_url + 8;
+        const char *slash = strchr(auth, '/');
+        const char *at = strchr(auth, '@');
+        if (at && (!slash || at < slash)) url_has_userinfo = true;
+    }
+    if (c->repo_url[0] != '\0' && (!url_https || url_has_userinfo || strpbrk(c->repo_url, "\r\n"))) {
+        ESP_LOGW(TAG, "git.cfg: repo_url must use https:// without embedded credentials");
+        c->repo_url[0] = '\0';
+    }
     c->configured = (c->repo_url[0] != '\0') && !c->bad_branch && !c->too_long;
 }
 
@@ -1230,8 +1279,12 @@ extern "C" esp_err_t git_sync_start(const char *project_dir, git_sync_direction_
                   : "Not configured");
         return ESP_ERR_INVALID_STATE;
     }
-    ESP_LOGI(TAG, "Sync %s: %s branch=%s path=%s", project_dir, s_cfg.repo_url,
-             s_cfg.branch, s_cfg.remote_path[0] ? s_cfg.remote_path : "(root)");
+    {
+        char host[96];
+        remote_host(host, sizeof(host));
+        ESP_LOGI(TAG, "Sync %s: https://%s/... branch=%s path=%s", project_dir, host,
+                 s_cfg.branch, s_cfg.remote_path[0] ? s_cfg.remote_path : "(root)");
+    }
 
     s_state = GIT_SYNC_IN_PROGRESS;
 
@@ -1401,8 +1454,9 @@ static git_sync_file_status_t file_diff_cfg(git_cfg_t *c, const char *project_di
     return result;
 }
 
-static int count_tree_docs_rec(const git_oid *tree_oid)
+static int count_tree_docs_rec(const git_oid *tree_oid, int depth = 0)
 {
+    if (depth > GIT_MAX_TREE_DEPTH) return 0;
     if (!tree_oid || git_oid_is_zero(tree_oid)) return 0;
     git_tree t = {};
     if (git_tree_load(tree_oid, &t) != ESP_OK) return 0;
@@ -1410,7 +1464,7 @@ static int count_tree_docs_rec(const git_oid *tree_oid)
     for (int i = 0; i < t.count; i++) {
         const git_tree_entry *e = &t.entries[i];
         if ((e->mode & 040000) == 040000) {
-            if (is_synced_dir(e->name)) total += count_tree_docs_rec(&e->oid);
+            if (is_synced_dir(e->name)) total += count_tree_docs_rec(&e->oid, depth + 1);
         } else if (is_doc(e->name)) {
             total++;
         }
@@ -1420,8 +1474,9 @@ static int count_tree_docs_rec(const git_oid *tree_oid)
 }
 
 static void project_status_dir(const char *dir, bool have_tree, const git_oid *tree_oid,
-                               git_sync_project_status_t *st, int *seen_on_server)
+                               git_sync_project_status_t *st, int *seen_on_server, int depth = 0)
 {
+    if (depth > GIT_MAX_TREE_DEPTH) { st->error = true; return; }
     sd_card_file_entry_t *entries = NULL;
     int count = 0;
     if (sd_card_list_dir(dir, &entries, &count) != ESP_OK) { st->error = true; return; }
@@ -1441,7 +1496,7 @@ static void project_status_dir(const char *dir, bool have_tree, const git_oid *t
             if (!sub[0]) continue;
             const git_tree_entry *se = loaded ? git_tree_get(&t, entries[i].name) : NULL;
             git_oid sub_oid = (se && (se->mode & 040000) == 040000) ? se->oid : (git_oid){};
-            project_status_dir(sub, have_tree, &sub_oid, st, seen_on_server);
+            project_status_dir(sub, have_tree, &sub_oid, st, seen_on_server, depth + 1);
             continue;
         }
         if (!is_doc(entries[i].name)) continue;

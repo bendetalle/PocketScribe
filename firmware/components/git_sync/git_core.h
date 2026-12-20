@@ -37,6 +37,12 @@ extern "C" {
 #define GIT_OID_RAWSZ 20
 #define GIT_OID_HEXSZ 40
 
+/* Recursion & object-size limits guarding untrusted Git data against
+ * task-stack exhaustion, integer overflows, and zlib bombs. */
+#define GIT_MAX_TREE_DEPTH    16
+#define GIT_MAX_OBJ_SIZE      (64U * 1024U * 1024U)
+#define GIT_MAX_RAM_OBJ_SIZE  (4U * 1024U * 1024U)
+
 typedef struct {
     char hex[GIT_OID_HEXSZ + 1];
 } git_oid;

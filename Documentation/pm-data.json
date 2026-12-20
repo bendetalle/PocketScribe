@@ -504,9 +504,9 @@
       "id": "BL-034",
       "impact": "Validate 40-byte OIDs & symref targets (F-02); fix git_buf/git_odb overflows & strtoul(-1) (F-03), run_sync/git_http_push snprintf overflows (F-04, F-14), tree depth cap (F-05), https:// + URL userinfo redaction (F-06), resp_path buffer sizes (F-15), git_pack.c OFS_DELTA/v2/SHA-1/zlib cap (F-16), zero-OID NULL deref (F-27), submodule 0160000, slash-branch mkdir_p, remote_path, task mutex, unchecked ftell/fread/git_oidset_add.",
       "linkedInitiative": "RD-025",
-      "resolution": "",
+      "resolution": "Validated OIDs & symref targets (F-02); fixed git_buf/git_odb overflows & strtoul(-1) (F-03), run_sync/git_http_push snprintf bounds (F-04, F-14), GIT_MAX_TREE_DEPTH caps (F-05), https:// + URL userinfo rejection/redaction + mbedtls_platform_zeroize() (F-06, F-13), pack[320]/resp_path[336] truncation checks (F-15), git_pack.c v2/OFS_DELTA/size/SHA-1/body-bounds hardening (F-16), and zero-OID equality + git_merge.c NULL guards (F-27) (US-074, Auditor APPROVED).",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-04.1",
       "title": "git_sync untrusted input, overflow, HTTPS & edge-case hardening (F-02..F-06, F-13..F-16, F-27 + Med/Low)"
     },
@@ -3143,7 +3143,7 @@
       "id": "US-074",
       "initiativeId": "RD-025",
       "targetOKR": "OKR-04.1",
-      "status": "To Do",
+      "status": "Done",
       "title": "Harden git_sync Against Untrusted OIDs, Overflows, HTTP Creds & Packfile Edge Cases (BL-034)",
       "persona": "writer syncing Obsidian vaults over GitHub HTTPS",
       "want": "git_sync to validate OIDs and symrefs, prevent integer/stack/buffer overflows and recursion exhaustion, enforce https:// with redacted URL logging, and safely handle packfile deltas and zero-OIDs",
@@ -3292,13 +3292,13 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "5 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 complete in RD-024 / US-069..US-072; BL-034..BL-043 remaining)",
+          "current": "6 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 complete in RD-024; BL-034 complete in RD-025 / US-074; BL-035..BL-043 remaining)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
           "linkedInitiative": "RD-023, RD-024, RD-025, RD-026",
           "metric": "pre-public licensing, privacy, security, and concurrency audit backlog items (BL-029..BL-043)",
-          "score": 0.33,
+          "score": 0.4,
           "target": "15 of 15 resolved (100%)",
           "verb": "Resolve"
         },

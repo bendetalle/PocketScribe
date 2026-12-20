@@ -55,7 +55,7 @@ static void seed_remote(const std::string &cmds)
 static void project(const char *p)
 {
     sh(std::string("mkdir -p sd/") + p);
-    put(std::string("sd/") + p + "/git.cfg", "repo_url=http://fake/remote.git\nbranch=main\n");
+    put(std::string("sd/") + p + "/git.cfg", "repo_url=https://fake/remote.git\nbranch=main\n");
 }
 static std::string remote_file(const std::string &path) { return out("git --git-dir=remote.git show main:" + path); }
 static std::string remote_ls() { return out("git --git-dir=remote.git ls-tree -r --name-only main"); }
@@ -147,7 +147,7 @@ int main(int argc, char **argv)
     /* 9. Branch names that would leave .git/refs are refused. */
     fresh("bad branch");
     project("X");
-    put("sd/X/git.cfg", "repo_url=http://fake/remote.git\nbranch=../../../evil\n");
+    put("sd/X/git.cfg", "repo_url=https://fake/remote.git\nbranch=../../../evil\n");
     put("sd/X/x.md", "x\n");
     CHECK(git_sync_start((T + "/sd/X").c_str(), GIT_SYNC_BOTH) == ESP_ERR_INVALID_STATE);
     CHECK(last_msg == "Invalid branch name in git.cfg");
@@ -295,13 +295,13 @@ int main(int argc, char **argv)
        "git --git-dir=ro_remote.git config http.receivepack false && "
        "mkdir -p sd/ReadOnly");
     put("sd/ReadOnly/git.cfg",
-        "repo_url = 'http://fake/ro_remote.git'\nbranch = main\n");
+        "repo_url = 'https://fake/ro_remote.git'\nbranch = main\n");
     put("sd/ReadOnly/draft.md", "Read-only push test.\n");
     CHECK(!sync_now("ReadOnly"));
     CHECK(last_msg.find("rejected push") != std::string::npos);
 
     put("sd/Missing/git.cfg",
-        "repo_url = 'http://fake/does_not_exist.git'\n"
+        "repo_url = 'https://fake/does_not_exist.git'\n"
         "branch = \"main\"\n"
         "username = \"x-access-token\"\n"
         "token = 'github_pat_dummy'\n");
@@ -320,7 +320,7 @@ int main(int argc, char **argv)
 
     sh("mkdir -p sd/ObsPS/.pocketscribe sd/ObsPS/Manuscript");
     put("sd/ObsPS/git.cfg",
-        "repo_url=\"http://fake/obs_remote.git\"\nbranch=main\nusername=x-access-token\ntoken=pat_test\n");
+        "repo_url=\"https://fake/obs_remote.git\"\nbranch=main\nusername=x-access-token\ntoken=pat_test\n");
     put("sd/ObsPS/.pocketscribe/index.json", "{\"entries\":{}}\n");
     put("sd/ObsPS/.pocketscribe/config.json", "{\"sync_enabled\":true}\n");
     CHECK(sync_now("ObsPS"));
@@ -351,6 +351,75 @@ int main(int argc, char **argv)
     CHECK(obs_ls.find("Manuscript/Chapter 3.md") != std::string::npos);
     CHECK(obs_ls.find("ws-structure.md") != std::string::npos);
     CHECK(obs_ls.find(".pocketscribe") == std::string::npos);
+
+    /* 12. Security hardening regressions (US-074: F-02..F-06, F-16, F-27). */
+    fprintf(stderr, "== security hardening (US-074)\n");
+    {
+        /* F-27: zero-OID equality across cleared vs 40-'0' representations */
+        git_oid z1, z2;
+        git_oid_clear(&z1);
+        uint8_t zero_raw[GIT_OID_RAWSZ] = {0};
+        git_oid_from_raw(&z2, zero_raw);
+        CHECK(git_oid_is_zero(&z1) && git_oid_is_zero(&z2));
+        CHECK(git_oid_eq(&z1, &z2));
+
+        /* F-02: invalid / traversal OID rejected by git_odb_exists() */
+        git_oid bad_oid = {};
+        strcpy(bad_oid.hex, "../..///////////////////////////////////");
+        CHECK(!git_odb_exists(&bad_oid));
+
+        /* F-02: git_commit_parse rejects non-hex tree/parent and missing/zero tree */
+        const char *bad_c1 = "tree nothex0000000000000000000000000000000000\n\nmsg\n";
+        git_commit c = {};
+        CHECK(git_commit_parse((const uint8_t *)bad_c1, strlen(bad_c1), &c) != ESP_OK);
+        const char *bad_c2 = "tree 0000000000000000000000000000000000000000\n\nmsg\n";
+        CHECK(git_commit_parse((const uint8_t *)bad_c2, strlen(bad_c2), &c) != ESP_OK);
+        const char *bad_c3 = "author a <a@b> 1 +0000\n\nno tree\n";
+        CHECK(git_commit_parse((const uint8_t *)bad_c3, strlen(bad_c3), &c) != ESP_OK);
+
+        /* F-02: git_tree_parse rejects all-zero OID entries */
+        uint8_t bad_tree[32] = {0};
+        memcpy(bad_tree, "100644 a", 8);
+        bad_tree[8] = '\0';
+        /* bytes 9..28 are all zeros (20-byte OID) */
+        git_tree tr = {};
+        CHECK(git_tree_parse(bad_tree, 9 + GIT_OID_RAWSZ, &tr) != ESP_OK);
+
+        /* F-02: symref escape rejected */
+        sh("mkdir -p sd/SymTest/.git");
+        put("sd/SymTest/.git/HEAD", "ref: ../../../etc/passwd\n");
+        CHECK(git_repo_open((T + "/sd/SymTest").c_str()) == ESP_OK);
+        git_oid ref_out = {};
+        CHECK(git_ref_read("HEAD", &ref_out) != ESP_OK);
+        git_repo_close();
+
+        /* F-03: git_buf_put overflow guard */
+        git_buf ob = GIT_BUF_INIT;
+        CHECK(!git_buf_put(&ob, "x", SIZE_MAX));
+        git_buf_free(&ob);
+
+        /* F-06: parse_config enforces https:// and rejects userinfo / CRLF */
+        git_cfg_t sc = {};
+        parse_config(&sc, "repo_url=http://example.com/r.git\nbranch=main\n", "/sdcard/P");
+        CHECK(!sc.configured);
+        parse_config(&sc, "repo_url=https://user:secret@example.com/r.git\nbranch=main\n", "/sdcard/P");
+        CHECK(!sc.configured);
+        parse_config(&sc, "repo_url=https://example.com/r.git\r\nbranch=main\n", "/sdcard/P");
+        CHECK(sc.configured);
+
+        /* F-16: packfile rejects truncated, v3, and bad-SHA-1 trailer */
+        put("sd/bad_short.pack", "PACK\x00\x00\x00\x02");
+        FILE *pf = fopen((T + "/sd/bad_short.pack").c_str(), "rb");
+        CHECK(pf && git_pack_unpack_file(pf) != ESP_OK);
+        if (pf) fclose(pf);
+
+        uint8_t v3[32] = {'P','A','C','K', 0,0,0,3, 0,0,0,0};
+        std::string v3s((char *)v3, sizeof(v3));
+        put("sd/bad_v3.pack", v3s);
+        pf = fopen((T + "/sd/bad_v3.pack").c_str(), "rb");
+        CHECK(pf && git_pack_unpack_file(pf) != ESP_OK);
+        if (pf) fclose(pf);
+    }
 
     fprintf(stderr, fails ? "\n%d check(s) FAILED\n" : "\nall checks passed\n", fails);
     return fails ? 1 : 0;

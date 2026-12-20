@@ -623,17 +623,22 @@ static bool name_seen(char (*names)[256], int n, const char *name)
     return false;
 }
 
-esp_err_t git_merge_trees_flat(const git_oid *base_oid,
-                               const git_oid *ours_oid,
-                               const git_oid *theirs_oid,
-                               const char *ours_label,
-                               const char *theirs_label,
-                               git_merge_path_result **out, int *out_count,
-                               int *out_nconflicts)
+static esp_err_t merge_trees_flat_depth(const git_oid *base_oid,
+                                          const git_oid *ours_oid,
+                                          const git_oid *theirs_oid,
+                                          const char *ours_label,
+                                          const char *theirs_label,
+                                          git_merge_path_result **out, int *out_count,
+                                          int *out_nconflicts, int depth)
 {
     *out = NULL;
     *out_count = 0;
     *out_nconflicts = 0;
+
+    if (depth > GIT_MAX_TREE_DEPTH) {
+        ESP_LOGE(TAG, "merge tree depth limit exceeded (%d)", depth);
+        return ESP_FAIL;
+    }
 
     git_tree base = {0}, ours = {0}, theirs = {0};
     esp_err_t ret;
@@ -688,8 +693,8 @@ esp_err_t git_merge_trees_flat(const git_oid *base_oid,
             } else if (both_dirs) {
                 git_merge_path_result *sub_res = NULL;
                 int sub_n = 0, sub_conf = 0;
-                ret = git_merge_trees_flat(&bo, &oo, &to, ours_label, theirs_label,
-                                           &sub_res, &sub_n, &sub_conf);
+                ret = merge_trees_flat_depth(&bo, &oo, &to, ours_label, theirs_label,
+                                             &sub_res, &sub_n, &sub_conf, depth + 1);
                 if (ret != ESP_OK) goto done_res;
                 git_tree sub_t = {0};
                 for (int k = 0; k < sub_n; k++) {
@@ -714,9 +719,9 @@ esp_err_t git_merge_trees_flat(const git_oid *base_oid,
                 /* delete/modify conflict: keep the surviving content;
                  * both sides changed a folder or other non-file entry:
                  * keep ours */
-                bool take_ours = !git_oid_is_zero(&oo);
+                bool take_ours = oe && !git_oid_is_zero(&oo);
                 r->oid = take_ours ? oo : to;
-                r->mode = take_ours ? oe->mode : te->mode;
+                r->mode = take_ours ? oe->mode : (te ? te->mode : 0);
                 r->conflict = true;
                 (*out_nconflicts)++;
             } else {
@@ -775,4 +780,17 @@ done:
     git_tree_free(&ours);
     git_tree_free(&theirs);
     return ret;
+}
+
+esp_err_t git_merge_trees_flat(const git_oid *base_oid,
+                               const git_oid *ours_oid,
+                               const git_oid *theirs_oid,
+                               const char *ours_label,
+                               const char *theirs_label,
+                               git_merge_path_result **out, int *out_count,
+                               int *out_nconflicts)
+{
+    return merge_trees_flat_depth(base_oid, ours_oid, theirs_oid,
+                                  ours_label, theirs_label,
+                                  out, out_count, out_nconflicts, 0);
 }

@@ -2,6 +2,7 @@
  * commits and history walking. */
 #include "git_core.h"
 
+#include <ctype.h>
 #include <dirent.h>
 #include <errno.h>
 #include <stdlib.h>
@@ -149,16 +150,22 @@ void git_repo_close(void)
 /* loose object store                                                 */
 /* ------------------------------------------------------------------ */
 
-static void object_path(const git_oid *oid, char *out, size_t outsz)
+static bool object_path(const git_oid *oid, char *out, size_t outsz)
 {
-    snprintf(out, outsz, "%s/objects/%c%c/%s", s_gitdir,
-             oid->hex[0], oid->hex[1], oid->hex + 2);
+    uint8_t raw[GIT_OID_RAWSZ];
+    if (!oid || !git_oid_to_raw(raw, oid) || git_oid_is_zero(oid)) {
+        if (out && outsz) out[0] = '\0';
+        return false;
+    }
+    int n = snprintf(out, outsz, "%s/objects/%c%c/%s", s_gitdir,
+                     oid->hex[0], oid->hex[1], oid->hex + 2);
+    return n > 0 && (size_t)n < outsz;
 }
 
 bool git_odb_exists(const git_oid *oid)
 {
     char p[352];
-    object_path(oid, p, sizeof(p));
+    if (!object_path(oid, p, sizeof(p))) return false;
     return file_exists(p);
 }
 
@@ -285,7 +292,7 @@ esp_err_t git_odb_writer_finish(git_odb_writer *w, git_oid *out_oid)
     char dir[352], p[352];
     snprintf(dir, sizeof(dir), "%s/objects/%c%c", s_gitdir, oid.hex[0], oid.hex[1]);
     mkdir(dir, 0777);
-    object_path(&oid, p, sizeof(p));
+    if (!object_path(&oid, p, sizeof(p))) { remove(w->tmp); return ESP_FAIL; }
     if (rename(w->tmp, p) != 0) { remove(w->tmp); return ESP_FAIL; }
     return ESP_OK;
 }
@@ -341,7 +348,7 @@ esp_err_t git_odb_stream_open(git_odb_stream *s, const git_oid *oid)
 {
     memset(s, 0, sizeof(*s));
     char p[352];
-    object_path(oid, p, sizeof(p));
+    if (!object_path(oid, p, sizeof(p))) return ESP_ERR_INVALID_ARG;
     s->fp = fopen(p, "rb");
     if (!s->fp) return ESP_ERR_NOT_FOUND;
     s->z = git_zreader_new();
@@ -363,9 +370,14 @@ esp_err_t git_odb_stream_open(git_odb_stream *s, const git_oid *oid)
     if (!sp) { git_odb_stream_close(s); return ESP_FAIL; }
     *sp = '\0';
     s->type = git_obj_type_from_name(hdr);
+    if (!isdigit((unsigned char)sp[1])) { git_odb_stream_close(s); return ESP_FAIL; }
     char *end = NULL;
+    errno = 0;
     unsigned long sz = strtoul(sp + 1, &end, 10);
-    if (s->type == GIT_OBJ_BAD || !end || *end) { git_odb_stream_close(s); return ESP_FAIL; }
+    if (s->type == GIT_OBJ_BAD || errno != 0 || !end || *end || sz > GIT_MAX_OBJ_SIZE) {
+        git_odb_stream_close(s);
+        return ESP_FAIL;
+    }
     s->size = s->left = (size_t)sz;
     return ESP_OK;
 }
@@ -402,6 +414,10 @@ esp_err_t git_odb_read(const git_oid *oid, git_obj_type *type, git_buf *out)
     git_odb_stream s;
     esp_err_t ret = git_odb_stream_open(&s, oid);
     if (ret != ESP_OK) return ret;
+    if (s.size > GIT_MAX_RAM_OBJ_SIZE || out->len > SIZE_MAX - 1 - s.size) {
+        git_odb_stream_close(&s);
+        return ESP_ERR_NO_MEM;
+    }
     if (!git_buf_reserve(out, out->len + s.size + 1)) {
         git_odb_stream_close(&s);
         return ESP_ERR_NO_MEM;
@@ -487,6 +503,10 @@ static esp_err_t ref_read_depth(const char *name, git_oid *out, int depth)
         char target[128];
         snprintf(target, sizeof(target), "%s", (char *)b.data + 5);
         git_buf_free(&b);
+        if (strncmp(target, "refs/", 5) != 0 || !git_branch_name_ok(target + 5)) {
+            ESP_LOGE(TAG, "ref %s points to invalid symbolic target", name);
+            return ESP_FAIL;
+        }
         return ref_read_depth(target, out, depth + 1);
     }
 
@@ -625,6 +645,11 @@ esp_err_t git_tree_parse(const uint8_t *data, size_t len, git_tree *out)
         e->mode = (uint32_t)strtoul((const char *)data + i, NULL, 8);
         memcpy(e->name, data + sp + 1, nlen);
         git_oid_from_raw(&e->oid, data + nul + 1);
+        if (git_oid_is_zero(&e->oid)) {
+            ESP_LOGE(TAG, "tree entry with zero oid");
+            ret = ESP_FAIL;
+            break;
+        }
         i = nul + 1 + GIT_OID_RAWSZ;
     }
     /* Callers only free the tree on success. */
@@ -802,14 +827,21 @@ esp_err_t git_commit_parse(const uint8_t *data, size_t len, git_commit *out)
         size_t linelen = (size_t)(nl - p);
         if (linelen == 0) { p = nl + 1; break; }   /* header/body separator */
 
-        if (linelen > 5 && memcmp(p, "tree ", 5) == 0 && linelen >= 5 + GIT_OID_HEXSZ) {
-            memcpy(out->tree.hex, p + 5, GIT_OID_HEXSZ);
-            out->tree.hex[GIT_OID_HEXSZ] = '\0';
-        } else if (linelen > 7 && memcmp(p, "parent ", 7) == 0 &&
-                   out->nparents < GIT_MAX_PARENTS && linelen >= 7 + GIT_OID_HEXSZ) {
-            memcpy(out->parents[out->nparents].hex, p + 7, GIT_OID_HEXSZ);
-            out->parents[out->nparents].hex[GIT_OID_HEXSZ] = '\0';
-            out->nparents++;
+        if (linelen == 5 + GIT_OID_HEXSZ && memcmp(p, "tree ", 5) == 0) {
+            git_oid tmp;
+            uint8_t raw[GIT_OID_RAWSZ];
+            memcpy(tmp.hex, p + 5, GIT_OID_HEXSZ);
+            tmp.hex[GIT_OID_HEXSZ] = '\0';
+            if (!git_oid_to_raw(raw, &tmp) || git_oid_is_zero(&tmp)) return ESP_FAIL;
+            out->tree = tmp;
+        } else if (linelen == 7 + GIT_OID_HEXSZ && memcmp(p, "parent ", 7) == 0 &&
+                   out->nparents < GIT_MAX_PARENTS) {
+            git_oid tmp;
+            uint8_t raw[GIT_OID_RAWSZ];
+            memcpy(tmp.hex, p + 7, GIT_OID_HEXSZ);
+            tmp.hex[GIT_OID_HEXSZ] = '\0';
+            if (!git_oid_to_raw(raw, &tmp) || git_oid_is_zero(&tmp)) return ESP_FAIL;
+            out->parents[out->nparents++] = tmp;
         } else if (linelen > 7 && memcmp(p, "author ", 7) == 0) {
             size_t n = linelen - 7;
             if (n >= sizeof(out->author)) n = sizeof(out->author) - 1;
@@ -823,6 +855,8 @@ esp_err_t git_commit_parse(const uint8_t *data, size_t len, git_commit *out)
         }
         p = nl + 1;
     }
+
+    if (git_oid_is_zero(&out->tree)) return ESP_FAIL;
 
     size_t mlen = (size_t)(end - p);
     out->message = malloc(mlen + 1);
@@ -1019,8 +1053,12 @@ esp_err_t git_commit_list_linear(const git_oid *base, const git_oid *head, int m
 }
 
 static esp_err_t walk_tree_objects(const git_oid *tree_oid, const git_oidset *exclude,
-                                   git_oidset *out)
+                                   git_oidset *out, int depth)
 {
+    if (depth > GIT_MAX_TREE_DEPTH) {
+        ESP_LOGE(TAG, "tree depth limit exceeded (%d)", depth);
+        return ESP_FAIL;
+    }
     if (git_oid_is_zero(tree_oid)) return ESP_OK;
     if (exclude && git_oidset_has(exclude, tree_oid)) return ESP_OK;
     if (!git_oidset_add(out, tree_oid)) return ESP_ERR_NO_MEM;
@@ -1031,7 +1069,7 @@ static esp_err_t walk_tree_objects(const git_oid *tree_oid, const git_oidset *ex
     for (int i = 0; i < t.count; i++) {
         const git_tree_entry *e = &t.entries[i];
         if ((e->mode & 040000) == 040000 && !(e->mode & 0100000)) {
-            ret = walk_tree_objects(&e->oid, exclude, out);
+            ret = walk_tree_objects(&e->oid, exclude, out, depth + 1);
             if (ret != ESP_OK) break;
         } else {
             if (exclude && git_oidset_has(exclude, &e->oid)) continue;
@@ -1059,7 +1097,7 @@ esp_err_t git_reachable_objects(const git_oid *heads, int nheads,
          * "already on the server" exclusion set -- walking their whole
          * ancestry would touch every blob the repo ever had. Sending a
          * few objects the server already has is harmless. */
-        walk_tree_objects(&c.tree, NULL, &have_objs);
+        walk_tree_objects(&c.tree, NULL, &have_objs, 0);
         git_commit_free(&c);
     }
     git_oidset_free(&q);
@@ -1076,7 +1114,7 @@ esp_err_t git_reachable_objects(const git_oid *heads, int nheads,
         git_commit c;
         if (git_commit_load(&cur, &c) != ESP_OK) { ret = ESP_FAIL; break; }
         if (!git_oidset_add(out, &cur)) ret = ESP_ERR_NO_MEM;
-        if (ret == ESP_OK) ret = walk_tree_objects(&c.tree, &have_objs, out);
+        if (ret == ESP_OK) ret = walk_tree_objects(&c.tree, &have_objs, out, 0);
         for (int p = 0; p < c.nparents; p++) git_oidset_add(&q, &c.parents[p]);
         git_commit_free(&c);
     }

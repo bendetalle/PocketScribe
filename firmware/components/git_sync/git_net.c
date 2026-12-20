@@ -4,6 +4,7 @@
 
 #include <stdlib.h>
 #include <string.h>
+#include <strings.h>
 
 #include <esp_log.h>
 #include <esp_heap_caps.h>
@@ -16,8 +17,10 @@
 
 static const char *TAG = "git.net";
 
-#define GIT_AGENT "agent=draftling/1.0"
+#define GIT_AGENT "agent=pocketscribe/1.0"
 #define HTTP_TIMEOUT_MS 40000
+#define MAX_INFO_REFS_BYTES (256U * 1024U)
+#define MAX_PUSH_REPORT_BYTES (64U * 1024U)
 
 /* ------------------------------------------------------------------ */
 /* pkt-line                                                           */
@@ -51,10 +54,32 @@ static int hex4(const char *p)
 /* shared HTTP helpers                                                */
 /* ------------------------------------------------------------------ */
 
+static void redact_url(const char *url, char *out, size_t outsz)
+{
+    if (!url || !out || !outsz) return;
+    const char *sep = strstr(url, "://");
+    if (!sep) { snprintf(out, outsz, "%s", url); return; }
+    const char *auth_start = sep + 3;
+    const char *slash = strchr(auth_start, '/');
+    const char *at = strchr(auth_start, '@');
+    if (at && (!slash || at < slash)) {
+        size_t pfx = (size_t)(auth_start - url);
+        if (pfx >= outsz) pfx = outsz - 1;
+        memcpy(out, url, pfx);
+        snprintf(out + pfx, outsz - pfx, "***@%s", at + 1);
+    } else {
+        snprintf(out, outsz, "%s", url);
+    }
+}
+
 static esp_http_client_handle_t http_begin(const git_remote *r, const char *url,
                                            esp_http_client_method_t method,
                                            esp_http_client_addr_type_t addr_type)
 {
+    if (!url || strncasecmp(url, "https://", 8) != 0 || strpbrk(url, "\r\n")) {
+        ESP_LOGE(TAG, "refusing non-HTTPS or malformed remote URL");
+        return NULL;
+    }
     esp_http_client_config_t cfg = {0};
     cfg.url = url;
     cfg.method = method;
@@ -67,7 +92,7 @@ static esp_http_client_handle_t http_begin(const git_remote *r, const char *url,
 
     esp_http_client_handle_t c = esp_http_client_init(&cfg);
     if (!c) return NULL;
-    esp_http_client_set_header(c, "User-Agent", "git/draftling-1.0");
+    esp_http_client_set_header(c, "User-Agent", "git/pocketscribe-1.0");
     /* We do not implement HTTP content decompression -- make sure the
      * server never gzips the packfile response. */
     esp_http_client_set_header(c, "Accept-Encoding", "identity");
@@ -99,7 +124,9 @@ static esp_err_t http_open(esp_http_client_handle_t *out, const git_remote *r,
         if (extra) extra(c);
         esp_err_t err = esp_http_client_open(c, write_len);
         if (err == ESP_OK) { *out = c; return ESP_OK; }
-        ESP_LOGW(TAG, "%s: connect via %s failed (%s)%s", url,
+        char safe_url[380];
+        redact_url(url, safe_url, sizeof(safe_url));
+        ESP_LOGW(TAG, "%s: connect via %s failed (%s)%s", safe_url,
                  at == HTTP_ADDR_TYPE_INET6 ? "AAAA" : "default resolution",
                  esp_err_to_name(err),
                  (attempt == 0 && try_v6) ? ", retrying via A" : "");
@@ -154,8 +181,10 @@ esp_err_t git_http_find_ref(const git_remote *r, const char *service,
     char rb[1024];
     int n;
     bool oom = false;
-    while ((n = esp_http_client_read(c, rb, sizeof(rb))) > 0)
+    while ((n = esp_http_client_read(c, rb, sizeof(rb))) > 0) {
+        if (body.len + (size_t)n > MAX_INFO_REFS_BYTES) { oom = true; break; }
         if (!git_buf_put(&body, rb, n)) { oom = true; break; }
+    }
     esp_http_client_close(c);
     esp_http_client_cleanup(c);
     /* A cut-off advertisement would make a present branch look absent. */
@@ -186,8 +215,10 @@ esp_err_t git_http_find_ref(const git_remote *r, const char *service,
         if (line[GIT_OID_HEXSZ] != ' ') continue;
 
         git_oid oid;
+        uint8_t raw[GIT_OID_RAWSZ];
         memcpy(oid.hex, line, GIT_OID_HEXSZ);
         oid.hex[GIT_OID_HEXSZ] = '\0';
+        if (!git_oid_to_raw(raw, &oid)) continue;
 
         /* The name ends at '\n', at the NUL before the capability
          * list, or at the end of the line. */
@@ -252,8 +283,12 @@ esp_err_t git_http_fetch_pack(const git_remote *r,
 
     /* The response goes to a scratch file on the SD card, then the
      * packfile is demultiplexed out of it: neither is held in RAM. */
-    char resp_path[160];
-    snprintf(resp_path, sizeof(resp_path), "%s.resp", out_pack_path);
+    char resp_path[336];
+    int rp_len = snprintf(resp_path, sizeof(resp_path), "%s.resp", out_pack_path);
+    if (rp_len < 0 || (size_t)rp_len >= sizeof(resp_path)) {
+        git_buf_free(&req);
+        return ESP_FAIL;
+    }
     FILE *rf = NULL, *fp = NULL;
     uint8_t *pkt = NULL;
 
@@ -331,6 +366,7 @@ esp_err_t git_http_fetch_pack(const git_remote *r,
 
             const uint8_t *pl = pkt;
             int pll = plen - 4;
+            if (pll > 65536) { err = true; break; }
             if (fread(pkt, 1, (size_t)pll, rf) != (size_t)pll) break;
 
             if (sec != SEC_PACKFILE) {
@@ -443,8 +479,17 @@ esp_err_t git_http_push(const git_remote *r, const char *refname,
     git_buf cmds = GIT_BUF_INIT;
     char line[256];
     int l = snprintf(line, sizeof(line), "%s %s %s", old_hex, new_oid->hex, refname);
+    if (l < 0 || (size_t)l >= sizeof(line) - 2) {
+        git_buf_free(&cmds);
+        return ESP_FAIL;
+    }
     line[l++] = '\0';
-    l += snprintf(line + l, sizeof(line) - l, "report-status %s\n", GIT_AGENT);
+    int tail = snprintf(line + l, sizeof(line) - (size_t)l, "report-status %s\n", GIT_AGENT);
+    if (tail < 0 || (size_t)tail >= sizeof(line) - (size_t)l) {
+        git_buf_free(&cmds);
+        return ESP_FAIL;
+    }
+    l += tail;
     pkt_write(&cmds, line, (size_t)l);
     pkt_flush(&cmds);
 
@@ -516,8 +561,10 @@ esp_err_t git_http_push(const git_remote *r, const char *refname,
         char rb[512];
         int n;
         bool oom = false;
-        while ((n = esp_http_client_read(c, rb, sizeof(rb))) > 0)
+        while ((n = esp_http_client_read(c, rb, sizeof(rb))) > 0) {
+            if (raw.len + (size_t)n > MAX_PUSH_REPORT_BYTES) { oom = true; break; }
             if (!git_buf_put(&raw, rb, n)) { oom = true; break; }
+        }
         if (oom || n < 0) {
             /* The push may or may not have been applied: report it like
              * a lost connection, so the caller retries and the next

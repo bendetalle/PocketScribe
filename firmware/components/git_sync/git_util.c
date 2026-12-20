@@ -35,6 +35,7 @@ bool git_oid_is_zero(const git_oid *o)
 
 bool git_oid_eq(const git_oid *a, const git_oid *b)
 {
+    if (git_oid_is_zero(a) && git_oid_is_zero(b)) return true;
     return strncmp(a->hex, b->hex, GIT_OID_HEXSZ) == 0;
 }
 
@@ -82,7 +83,14 @@ bool git_buf_reserve(git_buf *b, size_t need)
 {
     if (need <= b->cap) return true;
     size_t nc = b->cap ? b->cap : 256;
-    while (nc < need) nc += nc / 2 + 64;
+    while (nc < need) {
+        size_t grow = nc / 2 + 64;
+        if (nc > SIZE_MAX - grow) {
+            nc = need;
+            break;
+        }
+        nc += grow;
+    }
     uint8_t *nd = heap_caps_realloc(b->data, nc, MALLOC_CAP_SPIRAM);
     if (!nd) nd = heap_caps_realloc(b->data, nc, MALLOC_CAP_DEFAULT);
     if (!nd) return false;
@@ -93,6 +101,7 @@ bool git_buf_reserve(git_buf *b, size_t need)
 
 bool git_buf_put(git_buf *b, const void *p, size_t n)
 {
+    if (n > SIZE_MAX - 1 || b->len > SIZE_MAX - 1 - n) return false;
     if (!git_buf_reserve(b, b->len + n + 1)) return false;
     if (n) memcpy(b->data + b->len, p, n);
     b->len += n;
