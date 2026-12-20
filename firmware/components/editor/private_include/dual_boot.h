@@ -3,7 +3,7 @@
 /* dual_boot.h -- Safe direct BootRecord otadata slot switcher (US-014 / BL-004).
  *
  * Ports CrossPoint Reader / XType's direct otadata switching method
- * (reference/XType/src/Hw.cpp:2280-2398) so PocketScribe and CrossPoint/CrossInk
+ * (https://github.com/arussellturner/XType, src/Hw.cpp) so PocketScribe and CrossPoint/CrossInk
  * switch cleanly between ota_0 (0x10000) and ota_1 (0x650000) on the 16 MB
  * dual-boot table (otadata at 0xE000) without triggering ESP-IDF rollback loops
  * or image verification failures.

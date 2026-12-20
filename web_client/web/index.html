@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, interactive-widget=resizes-content">
-<title>Draftling</title>
-<meta name="description" content="Draftling, the distraction-free Markdown, Fountain and plain-text editor, in the browser.">
+<title>PocketScribe</title>
+<meta name="description" content="PocketScribe, the distraction-free Markdown writerdeck simulator for the Xteink X4 v2, in the browser.">
 <meta name="theme-color" content="#202020">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -17,7 +17,7 @@
 <div id="turn">
 <div id="app">
   <div id="screen">
-    <canvas id="canvas" tabindex="0" aria-label="Draftling editor"></canvas>
+    <canvas id="canvas" tabindex="0" aria-label="PocketScribe editor"></canvas>
     <!-- Phones and tablets: a focused text field is what brings up the
          on-screen keyboard (and what Android hands Bluetooth keyboard
          input to); client.js turns what is typed into it into keys.
@@ -29,7 +29,7 @@
            enterkeyhint="enter" autocapitalize="off" autocomplete="off"
            autocorrect="off" spellcheck="false" data-lpignore="true"
            data-1p-ignore="true" data-bwignore="true" data-form-type="other"
-           aria-label="Keyboard input for Draftling">
+           aria-label="Keyboard input for PocketScribe">
   </div>
   <!-- Touch devices: the keys a phone keyboard lacks. -->
   <div id="keybar" role="toolbar" aria-label="Keys" hidden>
@@ -48,14 +48,14 @@
 
 <div id="toast" role="status" hidden></div>
 
-<div id="toolbar" role="toolbar" aria-label="Draftling">
+<div id="toolbar" role="toolbar" aria-label="PocketScribe">
   <button type="button" id="btn-files" title="Download and upload documents (F9)">Files</button>
   <button type="button" id="btn-fullscreen" title="Full screen (F11)">Full screen</button>
 </div>
 
 <div id="message" class="panel-backdrop">
   <div class="panel message-panel" role="alertdialog" aria-labelledby="message-title">
-    <h1 id="message-title">Draftling</h1>
+    <h1 id="message-title">PocketScribe</h1>
     <div id="message-body"><p>Starting...</p></div>
     <div id="message-actions" class="actions"></div>
     <p class="version">Version @VERSION@</p>

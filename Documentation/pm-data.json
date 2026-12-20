@@ -457,11 +457,11 @@
       "evidenceFileSize": null,
       "evidenceImage": null,
       "id": "BL-031",
-      "impact": "Scrub owner/sample-novel and Sample Novel from tracked docs/comments/tests; add git.cfg/wifi.cfg/settings.nvs/.env/.pm-backup/*.dSYM to .gitignore; replace internal studio AGENTS.md/governance.md and remove duplicate verify-story.{js,cjs} + .githooks/commit-msg; rebrand web_client/linux metadata and expand README.md.",
+      "impact": "Scrubbed all private repo/project names across 10 tracked docs, comments, and test files; hardened .gitignore (git.cfg, wifi.cfg, settings.nvs, .env, .pm-backup/, *.dSYM/, __pycache__/, compile_commands.json); added CONTRIBUTING.md and replaced internal studio boilerplate in AGENTS.md, Documentation/governance.md, docs/ARCHITECTURE.md, and code comments; removed duplicate scripts/verify-story.{js,cjs} and .githooks/commit-msg; rebranded web_client & linux packaging metadata and expanded README.md (US-070, Auditor APPROVED).",
       "linkedInitiative": "RD-024",
-      "resolution": "",
+      "resolution": "Done in RD-024 / US-070 (Auditor APPROVED).",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-04.1",
       "title": "Private repo/project name leaks, .gitignore credential guards, internal studio hooks & public README.md (P-03, P-07, P-11, P-14, P-15)"
     },
@@ -637,7 +637,7 @@
       "evidenceFileSize": null,
       "evidenceImage": null,
       "id": "BL-043",
-      "impact": "Split editor_ui.cpp into 6-7 modules and main.cpp + power_sleep.cpp; move git_merge_trees_flat() to PSRAM; binary-search off_map_get() & optimize git_oidset_has(); single-stat dir walk + dirty index.json; controller-specific EPD PSRAM buffers; allocation-free QuickPinPickerModel / fast try_fast_selection_update / sleep_stats dedup; execute Option B1 git-filter-repo history scrub before public launch.",
+      "impact": "Split editor_ui.cpp into 6-7 modules and main.cpp + power_sleep.cpp; move git_merge_trees_flat() to PSRAM; binary-search off_map_get() & optimize git_oidset_has(); single-stat dir walk + dirty index.json; controller-specific EPD PSRAM buffers; allocation-free QuickPinPickerModel / fast try_fast_selection_update / sleep_stats dedup; execute Option B1 (git-filter-repo) history scrub (private names + historical AGENTS.md / Documentation/governance.md) before public launch.",
       "linkedInitiative": "RD-026",
       "resolution": "",
       "severity": "Medium",
@@ -1927,7 +1927,7 @@
       "priority": "Medium",
       "problem": "Writers drafting long chapters offline on the Xteink X4 have no quick way to catch or fix spelling mistakes without waiting until they sync back to desktop Obsidian. Traditional spellcheckers burn RAM and slow down typing if they run on every keypress.",
       "outcome": "Writers can optionally enable subtle offline US/UK English spellchecking and on-demand correction suggestions (Ctrl+J) during drafting while preserving PocketScribe sub-100 ms keystroke-to-glass speed and PSRAM headroom.",
-      "hypothesis": "Embed a compact, pre-sorted English word list (en_words.dat, flash-mapped binary search with 0 bytes of PSRAM) inside the 49%-free 6.25 MB OTA slot, run checks strictly on deferred idle outside editor.cpp, and persist custom fiction/worldbuilding words in .pocketscribe/.",
+      "hypothesis": "Embed a compact, pre-sorted English word list (en_words.dat, flash-mapped binary search with 0 bytes of PSRAM) inside the 52%-free 6.25 MB OTA slot, run checks strictly on deferred idle outside editor.cpp, and persist custom fiction/worldbuilding words in .pocketscribe/. License guardrail: if porting code or bundling a word list such as en_words.dat from MicroSlate or another upstream source, verify license compatibility first and add attribution to THIRD_PARTY_LICENSES.md.",
       "userStories": [],
       "backlogIds": [],
       "release": null,
@@ -3100,7 +3100,7 @@
       "id": "US-070",
       "initiativeId": "RD-024",
       "targetOKR": "OKR-04.1",
-      "status": "To Do",
+      "status": "Done",
       "title": "Private Repo/Project Scrub, .gitignore Credential Guards, Studio Hook Cleanup & Public README.md (BL-031)",
       "persona": "maintainer preparing to make PocketScribe public",
       "want": "private repo/project references scrubbed from tracked files, sensitive credential/local files added to .gitignore, internal studio boilerplate/duplicate hooks cleaned up, and README.md/packaging metadata updated for PocketScribe",
@@ -3219,13 +3219,13 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "2 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030 licensing & notices complete in RD-024 / US-069; BL-031..BL-043 remaining)",
+          "current": "3 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030 & BL-031 complete in RD-024 / US-069, US-070; BL-032..BL-043 remaining)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
           "linkedInitiative": "RD-023, RD-024, RD-025, RD-026",
           "metric": "pre-public licensing, privacy, security, and concurrency audit backlog items (BL-029..BL-043)",
-          "score": 0.13,
+          "score": 0.2,
           "target": "15 of 15 resolved (100%)",
           "verb": "Resolve"
         },
@@ -3254,7 +3254,7 @@
           "verb": "Eliminate"
         }
       ],
-      "score": 0.04,
+      "score": 0.07,
       "title": "Harden PocketScribe into a trustworthy, community-ready open-source daily driver on the Xteink X4",
       "type": "Committed"
     }

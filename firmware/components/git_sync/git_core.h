@@ -13,11 +13,11 @@
  *   - merge-base, three-way tree merge and diff3 line merge with
  *     conflict markers
  *
- * Scope limits (documented in AGENTS.md / README.md):
+ * Scope limits (documented in docs/ARCHITECTURE.md / README.md):
  *   - a single branch, no tags, no submodules, no signed objects
- *   - the working tree is the flat set of "*.md", "*.fountain" and
- *     "*.txt" files in <workdir>; an optional remote sub-directory prefix
- *     ("path=") maps that flat set onto a sub-tree of the repository
+ *   - the working tree tracks recursive "*.md" files in <workdir> (excluding
+ *     ".pocketscribe/"); an optional remote sub-directory prefix ("path=")
+ *     maps that tree onto a sub-tree of the repository
  *   - full history is fetched on the first sync (no shallow clone)
  */
 #pragma once

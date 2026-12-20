@@ -27,8 +27,8 @@
 #
 # Usage: gen_latina.sh <lv_font_conv.js> <greybeard ttf dir/> \
 #                      <Hack-Regular.ttf> <NotoSansMono-Regular.ttf> <out dir>
-# lv_font_conv must be commit 1f44ab4 (see AGENTS.md, "Reproducing the
-# committed fonts"); Greybeard v1.0.0, Hack v3.003, Noto Sans Mono
+# lv_font_conv must be commit 1f44ab4 (upstream clackups/draftling font build
+# convention); Greybeard v1.0.0, Hack v3.003, Noto Sans Mono
 # v2.014 (hinted/ttf).
 set -e
 CONV="node $1"; GB="$2"; HACK="$3"; NOTO="$4"; OUT="$5"
@@ -40,8 +40,7 @@ NOHACK=0x18F,0x1B7,0x259,0x292,0x1E04-0x1E05,0x1E0C-0x1E0D,0x1E24-0x1E25,0x1E32-
 RANGE=$EXTA,$NOHACK,$GREEK,$PUNCT
 
 fixup() {
-    # Replace lv_font_conv's include block with a plain #include "lvgl.h"
-    # (see AGENTS.md, "Post-generation Fix-up").
+    # Replace lv_font_conv's include block with a plain #include "lvgl.h".
     python3 - "$1" <<'PY'
 import re, sys
 p = sys.argv[1]

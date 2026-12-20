@@ -3,20 +3,19 @@
   <id>art.draftling.Draftling</id>
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>MIT</project_license>
-  <name>Draftling</name>
-  <summary>Distraction-free Markdown and Fountain editor with Git sync</summary>
+  <name>PocketScribe</name>
+  <summary>Distraction-free Markdown writerdeck with Obsidian &amp; Git sync</summary>
   <description>
     <p>
-      Draftling is the editor of the Draftling writing devices as a
-      program for Linux: a full-screen, keyboard-driven editor for
-      Markdown, Fountain screenplays and plain text, organised in
-      projects, with a built-in Git client that synchronises each
-      project with a repository on any Git hosting service.
+      PocketScribe (forked from Draftling) as a Linux desktop simulator: a
+      full-screen, keyboard-driven Markdown writerdeck with Obsidian and
+      Word-Smith compatibility, nested project folders, Binder/Outliner views,
+      and a built-in smart-HTTP Git client.
     </p>
   </description>
   <launchable type="desktop-id">draftling.desktop</launchable>
-  <url type="homepage">https://draftling.art/</url>
-  <url type="vcs-browser">https://github.com/clackups/draftling</url>
+  <url type="homepage">https://github.com/bendetalle/PocketScribe</url>
+  <url type="vcs-browser">https://github.com/bendetalle/PocketScribe</url>
   <provides>
     <binary>draftling</binary>
   </provides>

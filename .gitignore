@@ -1,5 +1,15 @@
+# Local reference repos & backups
 reference/
-.DS_Store
+.pm-backup/
+
+# Credentials & local secrets (never commit!)
+git.cfg
+wifi.cfg
+settings.nvs
+.env
+.env.*
+
+# Build outputs & tool artifacts
 build/
 dist/
 out/
@@ -7,5 +17,16 @@ sdkconfig
 sdkconfig.old
 managed_components/
 dependencies.lock
+compile_commands.json
+*.dSYM/
+__pycache__/
+*.pyc
+
+# Editor / OS metadata
+.DS_Store
 .vscode/
 .pocketscribe/
+
+# Internal agent / workflow docs (kept locally, not published)
+AGENTS.md
+Documentation/governance.md

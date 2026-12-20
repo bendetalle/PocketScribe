@@ -42,7 +42,7 @@ make --no-print-directory install DESTDIR="$STAGE" PREFIX=/usr PACKS="$PACKS" \
 DOC=$STAGE/usr/share/doc/draftling
 install -m 0644 packaging/deb/copyright "$DOC/copyright"
 rm -f "$DOC/LICENSE"   # copyright carries it
-printf 'draftling (%s) unstable; urgency=medium\n\n  * Release %s, see https://github.com/clackups/draftling/blob/main/CHANGELOG.md\n\n -- Draftling <clackups@gmail.com>  %s\n' \
+printf 'pocketscribe (%s) unstable; urgency=medium\n\n  * Release %s, see https://github.com/bendetalle/PocketScribe/blob/main/Documentation/releases.md\n\n -- PocketScribe <https://github.com/bendetalle/PocketScribe>  %s\n' \
     "$VERSION" "$VERSION" "$(date -R)" | gzip -9n > "$DOC/changelog.Debian.gz"
 
 # libc6 (>= newest GLIBC_x.y any program needs)
@@ -60,22 +60,21 @@ fi
 SIZE_KB=$(du -sk "$STAGE/usr" | cut -f1)
 mkdir -p "$STAGE/DEBIAN"
 cat > "$STAGE/DEBIAN/control" <<CTRL
-Package: draftling
+Package: pocketscribe
 Version: $VERSION
 Architecture: $ARCH
-Maintainer: Draftling <clackups@gmail.com>
+Maintainer: PocketScribe <https://github.com/bendetalle/PocketScribe>
 Installed-Size: $SIZE_KB
 Depends: $DEPENDS
 Recommends: network-manager
 Section: editors
 Priority: optional
-Homepage: https://draftling.art/
-Description: distraction-free Markdown and Fountain editor with Git sync
- The editor of the Draftling writing devices as a Linux program: a
- full-screen, keyboard-driven editor for Markdown, Fountain screenplays
- and plain text, organised in projects, with a built-in Git client that
- synchronises each project with a Git repository. Runs in a Wayland or
- X11 window.
+Homepage: https://github.com/bendetalle/PocketScribe
+Description: distraction-free Markdown writerdeck editor with Obsidian & Git sync
+ Desktop simulator build of PocketScribe (forked from Draftling): a
+ full-screen, keyboard-driven Markdown writerdeck with Obsidian + Word-Smith
+ compatibility, nested project folders, and a built-in Git client. Runs in a
+ Wayland or X11 window.
  .
  $PACK_TEXT
 CTRL

@@ -1,7 +1,7 @@
 {
-  "name": "Draftling",
-  "short_name": "Draftling",
-  "description": "Distraction-free Markdown, Fountain and plain-text editor.",
+  "name": "PocketScribe",
+  "short_name": "PocketScribe",
+  "description": "Distraction-free Markdown writerdeck simulator for the Xteink X4 v2 with Obsidian + Word-Smith support.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

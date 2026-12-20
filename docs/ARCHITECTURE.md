@@ -120,7 +120,7 @@ The folder names above are **examples only**. The X4 does not hard-code any fold
 - Adding, renaming or reorganising folders is done in Obsidian; the X4 picks the change up on the next sync.
 
 > [!IMPORTANT]
-> **Verified against `reference/word-smith` (`src/plugin/stores.ts:1460-1601`, `src/core/settings.ts:254`):**
+> **Verified against upstream [`Sadsnake1/word-smith`](https://github.com/Sadsnake1/word-smith) (`src/plugin/stores.ts:1460-1601`, `src/core/settings.ts:254`):**
 > - Word-Smith keeps **one `ws-structure.md` per vault** (default `Word-Smith/ws-structure.md`, using vault-relative POSIX paths) rather than one per project folder, and has no hardcoded `manuscriptRoots` setting.
 > - **Write-back safety rules:** Any X4 edit to `ws-structure.md` must write atomically, preserve both `<!-- wordsmith:structure:start -->` and `<!-- wordsmith:structure:end -->` markers (missing `end` triggers Word-Smith to silently overwrite from backup, `stores.ts:1003-1022`), preserve all untouched sections verbatim, and never leave an empty section header (treated as explicit deletion, `stores.ts:316-317`).
 > - **Frontmatter word-count rule:** Word-Smith's `scanNonProseLines` (`src/core/text-engine.ts:1506-1507`) only closes YAML frontmatter on `---` — **never `...`** (using `...` causes the entire prose body to count as 0 words).
@@ -352,7 +352,7 @@ stateDiagram-v2
 ## 6. Deep-Dive: `clackups/draftling` Codebase & Fork Architecture
 
 > [!NOTE]
-> **Verified against local clones (2026-12-11):** All findings in Sections 3, 6, 7, and 8 have been verified directly against `reference/draftling`, `reference/XType`, and `reference/word-smith` with exact `file:line` citations.
+> **Verified against upstream source repositories (2026-12-11):** All findings in Sections 3, 6, 7, and 8 have been verified directly against [`clackups/draftling`](https://github.com/clackups/draftling), [`arussellturner/XType`](https://github.com/arussellturner/XType), and [`Sadsnake1/word-smith`](https://github.com/Sadsnake1/word-smith) with exact `file:line` citations.
 
 An inspection of the `clackups/draftling` repository (MIT License) reveals a clean, multi-platform C/C++ codebase built on **ESP-IDF v6.1+** and **LVGL v9**, with a few critical constraints that directly shape how our fork should be built.
 
@@ -402,7 +402,7 @@ Because Obsidian + Word-Smith projects use nested, **user-defined** folders (any
 - **Markdown only & Binary Size Budget:** Restrict `is_doc()` (`git_sync.cpp:229-235`) to `*.md` (including `ws-structure.md`). Removing `.fountain` and `.txt` touches only 10 lines in `editor_ui.cpp` and 2 lines in `editor.cpp`; removing `epub`/`book_image` touches 33 lines in `editor_ui.cpp` and 16 in `editor.cpp`.
   - *Actual binary savings:* Removing `.fountain` + `epub`/`book_jpeg` trims roughly a few tens to ~100 KB of `.text`/`.rodata` (and removes menu clutter).
   - *Does it need to be reduced further?* Probably not—an English/Latin ESP32-S3 Draftling build typically sits well under the **6.25 MB** dual-boot `ota_1` slot budget (to be verified with `idf.py size` on first build).
-  - *Bigger levers if ever needed:* The largest binary contributors in `reference/draftling/firmware/components/` are unused **language font subsets** (`components/fonts/CMakeLists.txt:53-120`: Cyrillic, Hebrew, CJK, Tamil/Indic, extra font sizes), **`wifi_file_server`** (120 KB src), **`kermit`** (72 KB src), and **`usb_msc`** (if Git sync is your only transfer method), plus `-Os` (`CONFIG_COMPILER_OPTIMIZATION_SIZE=y`).
+  - *Bigger levers (later executed in `RD-023` / `v0.17.0`):* The largest binary contributors in upstream [`clackups/draftling`](https://github.com/clackups/draftling) (`firmware/components/`) were unused **language font subsets** (`components/fonts/CMakeLists.txt`: Cyrillic, Hebrew, CJK, Tamil/Indic, extra font sizes), **`wifi_file_server`** (120 KB src), **`kermit`** (72 KB src), and **`usb_msc`**, plus `-Os` (`CONFIG_COMPILER_OPTIMIZATION_SIZE=y`).
 
 #### 2. `editor_ui.cpp` Is a 19,153-Line Monolith (~768 KB)
 All screens, panes (`s_panes[2]`), overlays, file browser, and key handlers currently live inside `components/editor/editor_ui.cpp`.
@@ -488,7 +488,7 @@ flowchart LR
 
 ## 7. Firmware Base Comparison: `Draftling` vs. `XType` (Verified Audit Summary)
 
-A verified audit of `reference/draftling` (ESP-IDF v6.1+ / LVGL 9.6, ESP32-S3) and `reference/XType` (PlatformIO / Arduino / `xcore::Canvas`, ESP32-C3 & ESP32-S3) resolved the base-repo decision:
+A verified audit of [`clackups/draftling`](https://github.com/clackups/draftling) (ESP-IDF v6.1+ / LVGL 9.6, ESP32-S3) and [`arussellturner/XType`](https://github.com/arussellturner/XType) (PlatformIO / Arduino / `xcore::Canvas`, ESP32-C3 & ESP32-S3) resolved the base-repo decision:
 
 ### 7.1. Display Driver & Typing Speed (Verified)
 Upstream Draftling **already ported XType's quick-refresh driver** (`epd_ssd1677_quick.cpp`, 510 L; `epd_uc8179_quick.cpp`, 321 L) and enables it **by default** (`Kconfig.projbuild:1319-1378`, `display_xteink_epd.cpp:995-1014`).
@@ -535,9 +535,9 @@ Upstream Draftling **already ported XType's quick-refresh driver** (`epd_ssd1677
 - **Works Well:** Asymmetric 2-pane splits (e.g., 65/35 Landscape, 2/3 + 1/3 Vertical), modal Binder tree (`Alt+B`), Outliner (`Alt+O`), 2-column index-card grid in Landscape, fuzzy quick-switcher, X4 Classic keyboard/button focus groups + X4 Pro touch parity, and single-image reference viewing (`book_image.cpp`).
 - **Avoid:** 3+ permanent columns, smooth/kinetic scrolling or animations (use instant snaps and stepped pagination), pan-and-zoom canvases, and >2–3 simultaneous open text buffers.
 
-### 8.3. Studio Governance & Spec Decisions
-- **Conflict-Free Spec Lock-In:** Sections 1–4 illustrate the conceptual UX; implementation follows Section 6 (**Word-Smith native `ws-structure.md` + YAML frontmatter + nested Obsidian folders**, recursive `git_sync`, and conflict-free keybindings `Alt+B`, `Alt+O`, `Alt+P`, `Ctrl+I` / `Alt+N`).
-- **Repository Prep:** Initialized with Antigravity Studio protocols (`AGENTS.md`, `Documentation/governance.md`, `.githooks/commit-msg`, `scripts/verify-story.cjs`) and registered in `PM dashboard/projects.json`.
+### 8.3. Governance & Spec Decisions
+- **Conflict-Free Spec Lock-In:** Sections 1–4 illustrate the conceptual UX; implementation follows Section 6 (**Word-Smith native `ws-structure.md` + YAML frontmatter + nested Obsidian folders**, recursive `git_sync`, and conflict-free keybindings).
+- **SSOT Documentation:** Product strategy, roadmap, active user stories, backlog, and release history are maintained under `Documentation/` (`strategy.md`, `roadmap.md`, `backlog.md`, `releases.md`, `pm-data.json`) alongside contributor guidelines in `CONTRIBUTING.md`.
 
 ---
 

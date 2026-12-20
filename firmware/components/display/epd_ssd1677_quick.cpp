@@ -28,7 +28,7 @@
  *   - a large change (a new screen, scrolling) uses the panel's own
  *     partial waveform from OTP, which is crisper on large areas, and
  *     after QUICK_BEFORE_CLEAN updates the next large change is a
- *     clean full refresh (the standard method of AGENTS.md: RED RAM
+ *     clean full refresh (standard SSD1677 full-refresh sequence: RED RAM
  *     loaded with the inverse of the frame and the 0xFC sequence).
  *
  * The controller compares its two RAM planes to pick a waveform row:

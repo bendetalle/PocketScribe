@@ -39,7 +39,7 @@
 - **Candidate Scope:**
   - Offload inactivity sleep & `ble_keyboard_forget_all()` from `esp_timer` with single-lock teardown and USB MSC guard; fix `s_repeat_*`, `wifi_state_cb` AB-BA deadlock, BLE `send_leds` UAF/RPA bonds/boot-ext, EPD SPI-DMA semaphore, `wifi_manager_disconnect` mutex, `fmt_task`/`git_sync_cb` `lv_async_call`, `editor_ui` safety/modal leaks, and `battery`/`lvgl_port`/`sd_card` hygiene (`F-20`–`F-24` + Med/Low).
   - Modularize `editor_ui.cpp` and `main.cpp` + `power_sleep.cpp`; apply PSRAM (`git_merge` + controller-specific EPD buffers), binary-search (`off_map_get` / `git_oidset_has`), single-stat/dirty `index.json`, and `QuickPinPicker`/`nav`/`sleep_stats` efficiency wins (`Section 5C/5D`).
-  - Execute Option B1 (`git-filter-repo`) history scrub prior to public launch.
+  - Execute Option B1 (`git-filter-repo`) history scrub prior to public launch (scrubbing private repo/project names and removing historical `AGENTS.md` / `Documentation/governance.md`).
 
 ---
 
@@ -83,7 +83,7 @@
 - **Themes:** Cable-Free Companion E-Reader OTA · Power-Loss-Safe Slot Flashing · Automatic SD-Card NVS Recovery
 
 ### `RD-017` — Offline Spelling Check & Gentle Typo Suggestions
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: zero added keystroke latency on `editor.cpp`)*
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: zero added keystroke latency on `editor.cpp`; if porting code or bundling a word list such as `en_words.dat` from MicroSlate or another upstream source, verify license compatibility first and add attribution to `THIRD_PARTY_LICENSES.md`)*
 - **Domain:** Pocket Writing UX | **Priority:** Medium | **Value / Effort:** High / Medium
 - **Problem:** Writers drafting long chapters offline on the Xteink X4 have no quick way to catch or fix typos without waiting until they sync back to desktop Obsidian, while naive spellcheckers burn PSRAM and slow down typing.
 - **Outcome:** Writers can optionally enable subtle offline US/UK English spellchecking and on-demand correction suggestions (`Ctrl+J`) while preserving `≤ 100 ms` typing speed and PSRAM headroom.
