@@ -3130,7 +3130,7 @@
       "id": "US-073",
       "initiativeId": "RD-024",
       "targetOKR": "OKR-04.1",
-      "status": "To Do",
+      "status": "Done",
       "title": "Zero editor.cpp Diff & Full Host/WASM/Linux/ESP-IDF Verification Gate",
       "persona": "maintainer",
       "want": "RD-024 verified with zero changes to editor.cpp, all host ASan/UBSan test suites passing, clean web_client WASM build, clean linux config/check, and clean ESP-IDF xteink_x4_classic build",

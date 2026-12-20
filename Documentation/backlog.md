@@ -45,7 +45,7 @@
     - **Then** passwords never appear in process `argv` and SSIDs cannot inject `nmcli` flags, CRLF and negative `Content-Length` are rejected with `pthread_once` TLS init, `settings.nvs` uses `0600` perms, and external downloads verify pinned commit SHAs / SHA-256 digests with macOS `shasum -a 256` fallback.
 
 ### `US-073` — Zero `editor.cpp` Diff & Full Host/WASM/Linux/ESP-IDF Verification Gate
-- **Initiative:** `RD-024` | **Target KR:** `OKR-04.1` | **Status:** `To Do`
+- **Initiative:** `RD-024` | **Target KR:** `OKR-04.1` | **Status:** `Done`
 - **Narrative:** As a maintainer, I want `RD-024` verified with zero changes to `editor.cpp`, all host ASan/UBSan test suites passing, clean `web_client` WASM build, clean `linux` config/check, and clean ESP-IDF `xteink_x4_classic` build.
 - **Acceptance Criteria:**
   - **Scenario 1: Full Verification Gate**
