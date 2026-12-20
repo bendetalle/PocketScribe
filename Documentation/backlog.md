@@ -4,7 +4,68 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*(Empty — ready to promote `RD-025` from **⚡ NEXT**.)*
+### `US-074` — Harden `git_sync` Against Untrusted OIDs, Overflows, HTTP Creds & Packfile Edge Cases (`BL-034`)
+- **Initiative:** `RD-025` | **Target KR:** `OKR-04.1` | **Status:** `To Do`
+- **Narrative:** As a writer syncing Obsidian vaults over GitHub HTTPS, I want `git_sync` to validate OIDs and symrefs, prevent integer/stack/buffer overflows and recursion exhaustion, enforce `https://` with redacted URL logging, and safely handle packfile deltas and zero-OIDs, so that malformed or malicious remote Git data cannot crash, traverse paths, or leak my token.
+- **Acceptance Criteria:**
+  - **Scenario 1: Untrusted Remote & Packfile Defense (`F-02`–`F-06`, `F-13`–`F-16`, `F-27`)**
+    - **Given** `git_net.c`, `git_odb.c`, `git_pack.c`, `git_merge.c`, `git_util.c`, and `git_sync.cpp`
+    - **When** sync encounters invalid/non-hex OIDs, `..` symrefs, `strtoul("-1")`/size overflows, long summaries/`resp_path`, deeply nested trees (`> MAX_TREE_DEPTH`), `http://` URLs with userinfo, truncated/corrupt/bomb packfiles, or zero-OID tree entries
+    - **Then** invalid inputs are rejected cleanly without UB, overflow, NULL deref, or cleartext credential exposure, and all `git_sync` host ASan/UBSan tests pass.
+
+### `US-075` — Harden BLE Keyboard Pairing, Reconnect Authentication & PIN Log Hygiene (`BL-035`)
+- **Initiative:** `RD-025` | **Target KR:** `OKR-04.1` | **Status:** `To Do`
+- **Narrative:** As a PocketScribe writer using a BLE keyboard in public spaces, I want automatic reconnect restricted to bonded keyboards, explicit Pairing Mode for new devices, enforced MITM/encryption authentication with physical Numeric Comparison confirmation, and no PINs logged at `ESP_LOGI`, so that nearby attackers cannot inject unauthorized keystrokes or read pairing passkeys.
+- **Acceptance Criteria:**
+  - **Scenario 1: Authenticated Bond-Only Reconnect & Pairing (`F-08`, `F-18`)**
+    - **Given** `firmware/components/ble_keyboard/ble_keyboard.cpp`
+    - **When** disconnected, receiving a pairing request, handling `auth_cmpl`, or receiving HID input reports
+    - **Then** only `is_bonded_addr()` auto-reconnects, unknown keyboards require explicit Pairing Mode, `ESP_BLE_SM_ONLY_ACCEPT_SPECIFIED_SEC_AUTH` is enabled, failed auth disconnects immediately, HID input requires `s_link_authenticated`, and PINs are never logged at `ESP_LOGI`.
+
+### `US-076` — Wipe Plaintext `wifi.cfg`/`git.cfg` on Forget/Reset, Enforce WPA2/PMF & Zeroize Secrets (`BL-036`)
+- **Initiative:** `RD-025` | **Target KR:** `OKR-04.1` | **Status:** `To Do`
+- **Narrative:** As a device owner lending, retiring, or resetting my Xteink X4, I want forgetting Wi-Fi or running Factory Reset to wipe SD-stored credentials cleanly (skipping unsaved draft writes on reset), passworded Wi-Fi networks to enforce WPA2-PSK + PMF, secret RAM buffers wiped with `mbedtls_platform_zeroize()`, and release logs downgraded to `WARN`, so that credentials do not linger or downgrade unexpectedly.
+- **Acceptance Criteria:**
+  - **Scenario 1: Credential Wipe, WPA2/PMF & Secret Zeroization (`F-09`, `F-12`, `F-13`, `F-18`)**
+    - **Given** `wifi_manager.cpp`, `git_sync.cpp`, `editor_ui.cpp`, and `sdkconfig.defaults.xteink_x4_classic`
+    - **When** `wifi_manager_forget()` or `factory_reset_now()` runs, a passworded AP connects, or secret buffers leave scope
+    - **Then** `/sdcard/wifi.cfg` is removed on forget/reset (with `git.cfg` wiped or explicitly warned and `editor_ui_save_all_docs()` skipped on reset), `WIFI_AUTH_WPA2_PSK` + PMF is set when password is non-empty, secret buffers call `mbedtls_platform_zeroize()`, release logs default to `WARN`, and dual-boot Secure Boot/Flash Encryption trade-offs are documented.
+
+### `US-077` — Enforce Safe `.md`-Only Path Containment on `@` Pins, `last_rel` & `Save As` (`BL-037`)
+- **Initiative:** `RD-025` | **Target KR:** `OKR-04.1` | **Status:** `To Do`
+- **Narrative:** As a writer opening projects and pinning research notes across folders, I want `@` pin resolution, project `last_rel` restore, and `Save As` to share a strict `.md`-only path validator blocking traversal and dotfiles, so that crafted configs or filenames cannot read or overwrite `wifi.cfg`, `git.cfg`, or `.project.meta`.
+- **Acceptance Criteria:**
+  - **Scenario 1: Shared `join_safe_path()` Guard (`F-10`, `F-11`)**
+    - **Given** `inspector_ui.cpp` (`resolve_pin_abs_path()`) and `editor_ui.cpp` (`on_proj` `last_rel`, `save_prompt_confirm()`)
+    - **When** a path contains `.`, `..`, leading `.`, `\`, non-`.md` extension, or targets `wifi.cfg`/`git.cfg`/`.project.meta`
+    - **Then** the path is rejected safely without opening or overwriting credential/metadata files.
+
+### `US-078` — Verify Alternate Dual-Boot App Image & Safe Teardown Before Switching (`BL-038`)
+- **Initiative:** `RD-025` | **Target KR:** `OKR-04.1` | **Status:** `To Do`
+- **Narrative:** As an Xteink X4 dual-boot owner switching between PocketScribe and CrossPoint/CrossInk, I want `dual_boot.cpp` to run full `esp_image_verify()` and `chip_id` validation, query the real partition count, check save errors, and shut down USB MSC/BLE cleanly before rebooting, so that switching to a corrupt alternate image can never boot-loop my device.
+- **Acceptance Criteria:**
+  - **Scenario 1: Verified Dual-Boot Slot Switch (`F-25`)**
+    - **Given** `firmware/components/editor/dual_boot.cpp` and its switch caller in `editor_ui.cpp`
+    - **When** switching to the alternate OTA slot
+    - **Then** `esp_image_verify(ESP_IMAGE_VERIFY, ...)` + `chip_id` check passes before writing `otadata`, slot count comes from `esp_ota_get_app_partition_count()`, save errors abort the switch cleanly, and `usb_msc`/`ble_keyboard` stop before `esp_restart()`.
+
+### `US-079` — Consolidate Crash-Safe `ps_fs`/`ps_json` Helpers & Bounded Recursion (`BL-039`)
+- **Initiative:** `RD-025` | **Target KR:** `OKR-04.1` | **Status:** `To Do`
+- **Narrative:** As a writer relying on PocketScribe's SD card for drafts and project metadata, I want all six duplicated `write_file_atomic()` implementations, file readers, and JSON parsers consolidated into shared crash-safe `ps_fs.h`/`ps_json.h` helpers with depth/size limits, so that power loss or malformed JSON never destroys my files or overflows the task stack.
+- **Acceptance Criteria:**
+  - **Scenario 1: Crash-Safe Atomic Writes & Bounded Parsing (`F-19`, `F-05`, `§5C-4`)**
+    - **Given** `ws_structure.cpp`, `project_config.cpp`, `inspector_ui.cpp`, `outliner_ui.cpp`, `keymap.cpp`, and `sleep_stats.cpp`
+    - **When** files are written atomically, directories walked, or JSON parsed
+    - **Then** all 6 writers route through one shared `ps_fs` helper backed by `sd_card_replace_with()` / `.bak` rollback (never deleting the original before replacement is safe), with explicit `MAX_TREE_DEPTH`/`MAX_JSON_DEPTH`, file read caps, UTF-16 surrogate pair handling, and `uint32_t` range clamping.
+
+### `US-080` — Fix Editor Module Correctness & Data-Integrity Bugs (`BL-040`)
+- **Initiative:** `RD-025` | **Target KR:** `OKR-04.1` | **Status:** `To Do`
+- **Narrative:** As a daily writer using Homescreen, Binder, Outliner, Inspector, Keymap, Markdown auto-bullets, and Sleep Stats, I want the audited high/medium correctness bugs across those modules fixed cleanly, so that navigation, keybindings, deletion, frontmatter, and Sleep Stats behave reliably without crashes or data corruption.
+- **Acceptance Criteria:**
+  - **Scenario 1: Audited Module Bug Fixes (`F-28`–`F-32` + Med/Low)**
+    - **Given** `pocketscribe_nav.cpp`, `inspector_ui.cpp`, `keymap.cpp`, `md_editor.cpp`, `sleep_stats.cpp`, `binder_ui.cpp`, `outliner_ui.cpp`, `frontmatter.cpp`, `ws_structure.cpp`, and `projects.cpp`
+    - **When** exercising modal teardown (`LV_EVENT_DELETE`), transient state resets, `Ctrl+Up/Down`, delete-card taps, rebound `NavCycleFlag` flush, `vault_wide`/picker rotation, keymap staged load/`Space`/`Tab`/`skip_json_value`, `md_enter()`/`md_line_info_t`, and `sleep_stats` 512 B buffer/`ferror()`/`INT64_MIN`/`HISTORY_MARK_END`
+    - **Then** each audited bug is fixed and covered by host ASan/UBSan tests with `0` changes to `editor.cpp`.
 
 ---
 

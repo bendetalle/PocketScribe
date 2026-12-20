@@ -1767,8 +1767,8 @@
     {
       "id": "RD-025",
       "title": "Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening",
-      "horizon": "next",
-      "status": "Next",
+      "horizon": "now",
+      "status": "Now",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.1",
       "domain": "Firmware Security & Reliability",
@@ -1776,12 +1776,15 @@
       "problem": "Untrusted Git sync parsing (OID path traversal/symref injection, git_odb/git_buf/run_sync overflows, HTTP creds), unauthenticated BLE auto-connect/pairing, plaintext wifi.cfg/git.cfg surviving forget/factory reset, @ pin/last_rel/Save As path exposure, 6 non-crash-safe atomic writers, and shallow dual-boot verification create security and data-loss risks.",
       "outcome": "PocketScribe firmware resists untrusted Git/BLE/path inputs, wipes secrets properly, uses one crash-safe atomic write layer, and verifies alternate dual-boot images before switching.",
       "hypothesis": "Harden git_sync parsers/network layer, BLE/Wi-Fi/Factory Reset secret handling, path traversal guards, dual_boot esp_image_verify(), and consolidate crash-safe atomic fs/JSON helpers across editor modules.",
-      "scope": [
-        "Harden git_sync (git_net.c, git_odb.c, git_pack.c, git_merge.c, git_sync.cpp) (F-02..F-06, F-13..F-16, F-27)",
-        "Harden BLE pairing/reconnect, Wi-Fi WIFI_AUTH_WPA2_PSK + forget, Factory Reset credential wipe, @ pin/last_rel/Save As guards, mbedtls_platform_zeroize(), release WARN logs, and dual_boot.cpp esp_image_verify() (F-08..F-13, F-18, F-25)",
-        "Consolidate crash-safe ps_fs/ps_json and fix high/medium bugs in pocketscribe_nav, inspector_ui, keymap, md_editor, sleep_stats, binder_ui, outliner_ui, frontmatter, ws_structure, projects (F-19, F-28..F-32)"
+      "userStories": [
+        "US-074",
+        "US-075",
+        "US-076",
+        "US-077",
+        "US-078",
+        "US-079",
+        "US-080"
       ],
-      "userStories": [],
       "backlogIds": [
         "BL-034",
         "BL-035",
@@ -1792,7 +1795,7 @@
         "BL-040"
       ],
       "release": null,
-      "column": "next"
+      "column": "now"
     },
     {
       "id": "RD-026",
@@ -3135,6 +3138,76 @@
       "persona": "maintainer",
       "want": "RD-024 verified with zero changes to editor.cpp, all host ASan/UBSan test suites passing, clean web_client WASM build, clean linux config/check, and clean ESP-IDF xteink_x4_classic build",
       "soThat": "public release readiness ships with zero regressions"
+    },
+    {
+      "id": "US-074",
+      "initiativeId": "RD-025",
+      "targetOKR": "OKR-04.1",
+      "status": "To Do",
+      "title": "Harden git_sync Against Untrusted OIDs, Overflows, HTTP Creds & Packfile Edge Cases (BL-034)",
+      "persona": "writer syncing Obsidian vaults over GitHub HTTPS",
+      "want": "git_sync to validate OIDs and symrefs, prevent integer/stack/buffer overflows and recursion exhaustion, enforce https:// with redacted URL logging, and safely handle packfile deltas and zero-OIDs",
+      "soThat": "malformed or malicious remote Git data cannot crash, traverse paths, or leak my token"
+    },
+    {
+      "id": "US-075",
+      "initiativeId": "RD-025",
+      "targetOKR": "OKR-04.1",
+      "status": "To Do",
+      "title": "Harden BLE Keyboard Pairing, Reconnect Authentication & PIN Log Hygiene (BL-035)",
+      "persona": "PocketScribe writer using a BLE keyboard in public spaces",
+      "want": "automatic reconnect restricted to bonded keyboards, explicit Pairing Mode for new devices, enforced MITM/encryption authentication with physical Numeric Comparison confirmation, and no PINs logged at ESP_LOGI",
+      "soThat": "nearby attackers cannot inject unauthorized keystrokes or read pairing passkeys"
+    },
+    {
+      "id": "US-076",
+      "initiativeId": "RD-025",
+      "targetOKR": "OKR-04.1",
+      "status": "To Do",
+      "title": "Wipe Plaintext wifi.cfg/git.cfg on Forget/Reset, Enforce WPA2/PMF & Zeroize Secrets (BL-036)",
+      "persona": "device owner lending, retiring, or resetting my Xteink X4",
+      "want": "forgetting Wi-Fi or running Factory Reset to wipe SD-stored credentials cleanly (skipping unsaved draft writes on reset), passworded Wi-Fi networks to enforce WPA2-PSK + PMF, secret RAM buffers wiped with mbedtls_platform_zeroize(), and release logs downgraded to WARN",
+      "soThat": "credentials do not linger or downgrade unexpectedly"
+    },
+    {
+      "id": "US-077",
+      "initiativeId": "RD-025",
+      "targetOKR": "OKR-04.1",
+      "status": "To Do",
+      "title": "Enforce Safe .md-Only Path Containment on @ Pins, last_rel & Save As (BL-037)",
+      "persona": "writer opening projects and pinning research notes across folders",
+      "want": "@ pin resolution, project last_rel restore, and Save As to share a strict .md-only path validator blocking traversal and dotfiles",
+      "soThat": "crafted configs or filenames cannot read or overwrite wifi.cfg, git.cfg, or .project.meta"
+    },
+    {
+      "id": "US-078",
+      "initiativeId": "RD-025",
+      "targetOKR": "OKR-04.1",
+      "status": "To Do",
+      "title": "Verify Alternate Dual-Boot App Image & Safe Teardown Before Switching (BL-038)",
+      "persona": "Xteink X4 dual-boot owner switching between PocketScribe and CrossPoint/CrossInk",
+      "want": "dual_boot.cpp to run full esp_image_verify() and chip_id validation, query the real partition count, check save errors, and shut down USB MSC/BLE cleanly before rebooting",
+      "soThat": "switching to a corrupt alternate image can never boot-loop my device"
+    },
+    {
+      "id": "US-079",
+      "initiativeId": "RD-025",
+      "targetOKR": "OKR-04.1",
+      "status": "To Do",
+      "title": "Consolidate Crash-Safe ps_fs/ps_json Helpers & Bounded Recursion (BL-039)",
+      "persona": "writer relying on PocketScribe SD card for drafts and project metadata",
+      "want": "all six duplicated write_file_atomic() implementations, file readers, and JSON parsers consolidated into shared crash-safe ps_fs.h/ps_json.h helpers with depth/size limits",
+      "soThat": "power loss or malformed JSON never destroys my files or overflows the task stack"
+    },
+    {
+      "id": "US-080",
+      "initiativeId": "RD-025",
+      "targetOKR": "OKR-04.1",
+      "status": "To Do",
+      "title": "Fix Editor Module Correctness & Data-Integrity Bugs (BL-040)",
+      "persona": "daily writer using Homescreen, Binder, Outliner, Inspector, Keymap, Markdown auto-bullets, and Sleep Stats",
+      "want": "the audited high/medium correctness bugs across those modules fixed cleanly",
+      "soThat": "navigation, keybindings, deletion, frontmatter, and Sleep Stats behave reliably without crashes or data corruption"
     }
   ],
   "strategy": [

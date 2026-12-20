@@ -6,22 +6,18 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-*(Empty — ready to promote `RD-025` from **⚡ NEXT**.)*
-
----
-
-## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
-
 ### `RD-025` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`, `OKR-01.2` & `OKR-03.1`)*
 - **Domain:** Firmware Security & Reliability | **Priority:** High | **Value / Effort:** High / Large
 - **Traceability:** `BL-034`, `BL-035`, `BL-036`, `BL-037`, `BL-038`, `BL-039`, `BL-040`
 - **Problem:** Untrusted Git sync parsing (`OID` path traversal/symref injection, `git_odb`/`git_buf`/`run_sync` overflows, HTTP creds), unauthenticated BLE auto-connect/pairing, plaintext `wifi.cfg`/`git.cfg` surviving forget/factory reset, `@` pin/`last_rel`/`Save As` path exposure, 6 non-crash-safe atomic writers, and shallow dual-boot verification create security and data-loss risks.
 - **Outcome:** PocketScribe firmware resists untrusted Git/BLE/path inputs, wipes secrets properly, uses one crash-safe atomic write layer, and verifies alternate dual-boot images before switching.
-- **Candidate Scope:**
-  - Harden `git_sync` (`git_net.c`, `git_odb.c`, `git_pack.c`, `git_merge.c`, `git_sync.cpp`) (`F-02`–`F-06`, `F-13`–`F-16`, `F-27`).
-  - Harden BLE pairing/reconnect, Wi-Fi `WIFI_AUTH_WPA2_PSK` + forget, Factory Reset credential wipe, `@` pin/`last_rel`/`Save As` guards, `mbedtls_platform_zeroize()`, release `WARN` logs, and `dual_boot.cpp` `esp_image_verify()` (`F-08`–`F-13`, `F-18`, `F-25`).
-  - Consolidate crash-safe `ps_fs`/`ps_json` and fix high/medium bugs in `pocketscribe_nav`, `inspector_ui`, `keymap`, `md_editor`, `sleep_stats`, `binder_ui`, `outliner_ui`, `frontmatter`, `ws_structure`, `projects` (`F-19`, `F-28`–`F-32`).
+- **Candidate Solution / Hypothesis:** Harden `git_sync` (`US-074`), BLE pairing/reconnect (`US-075`), Wi-Fi/Factory Reset secret handling & logging (`US-076`), editor path guards (`US-077`), and `dual_boot.cpp` image verification (`US-078`); consolidate crash-safe `ps_fs`/`ps_json` (`US-079`); and fix editor module correctness bugs (`US-080`). Initiative-level Definition of Done: `0` diff on `editor.cpp`, all host ASan/UBSan + WASM + Linux + ESP-IDF builds green, and independent audit `APPROVED`.
+- **Active Stories:** `US-074`, `US-075`, `US-076`, `US-077`, `US-078`, `US-079`, `US-080`
+
+---
+
+## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
 ### `RD-026` — Sleep/Driver Concurrency, Modularization, Runtime Efficiency & History Cleanup
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-01.1` & `OKR-03.1`)*
