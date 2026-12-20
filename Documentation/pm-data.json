@@ -442,11 +442,11 @@
       "evidenceFileSize": null,
       "evidenceImage": null,
       "id": "BL-030",
-      "impact": "Add root THIRD_PARTY_LICENSES.md + NOTICE covering Lexend Deca & Montserrat (SIL OFL 1.1) and all retained third-party libs, fix linux/packaging/deb/copyright, and add XType attribution header to dual_boot.cpp.",
+      "impact": "Added root THIRD_PARTY_LICENSES.md (verbatim SIL OFL 1.1 for Lexend Deca, Montserrat, Noto Sans Mono; Bitstream Vera + MIT for Hack; MIT/ISC/Apache-2.0 for all retained libs) and NOTICE (linked from LICENSE & README.md), updated linux/packaging/deb/copyright to post-RD-023 paths, and added XType MIT attribution header to dual_boot.cpp (US-069, Auditor APPROVED).",
       "linkedInitiative": "RD-024",
-      "resolution": "",
+      "resolution": "Done in RD-024 / US-069 (Auditor APPROVED).",
       "severity": "Critical",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-04.1",
       "title": "Missing SIL OFL 1.1 notices (Lexend Deca / Montserrat) & incomplete third-party attribution (P-01, P-02)"
     },
@@ -1271,7 +1271,8 @@
         "BL-009",
         "BL-010"
       ],
-      "release": "v0.11.0"
+      "release": "v0.11.0",
+      "column": "done"
     },
     {
       "id": "RD-013",
@@ -1306,7 +1307,8 @@
         "US-047",
         "US-048"
       ],
-      "release": "v0.12.0"
+      "release": "v0.12.0",
+      "column": "done"
     },
     {
       "id": "RD-014",
@@ -1333,7 +1335,8 @@
         "US-055",
         "US-056"
       ],
-      "release": "v0.14.0"
+      "release": "v0.14.0",
+      "column": "done"
     },
     {
       "id": "RD-016",
@@ -1358,7 +1361,8 @@
         "US-058",
         "US-059"
       ],
-      "release": "v0.15.0"
+      "release": "v0.15.0",
+      "column": "done"
     },
     {
       "id": "RD-015",
@@ -1393,7 +1397,8 @@
         "US-052",
         "US-053"
       ],
-      "release": "v0.13.0"
+      "release": "v0.13.0",
+      "column": "done"
     },
     {
       "id": "RD-011",
@@ -1411,7 +1416,8 @@
         "US-038",
         "US-039"
       ],
-      "release": "v0.10.0"
+      "release": "v0.10.0",
+      "column": "done"
     },
     {
       "backlogIds": [
@@ -1442,7 +1448,8 @@
       ],
       "targetKR": "OKR-02.1",
       "themes": [],
-      "title": "Seamless Obsidian Word-Smith Data Model & Nested Git Sync (Phase 1)"
+      "title": "Seamless Obsidian Word-Smith Data Model & Nested Git Sync (Phase 1)",
+      "horizon": "done"
     },
     {
       "backlogIds": [],
@@ -1469,7 +1476,8 @@
       ],
       "targetKR": "OKR-01.2",
       "themes": [],
-      "title": "Minimalist Project Homescreen, Folder Binder & Scene Outliner (Phase 2)"
+      "title": "Minimalist Project Homescreen, Folder Binder & Scene Outliner (Phase 2)",
+      "horizon": "done"
     },
     {
       "backlogIds": [],
@@ -1496,7 +1504,8 @@
       ],
       "targetKR": "OKR-01.2",
       "themes": [],
-      "title": "Split-Pane Frontmatter Inspector & Pinned Research Reference (Phase 3)"
+      "title": "Split-Pane Frontmatter Inspector & Pinned Research Reference (Phase 3)",
+      "horizon": "done"
     },
     {
       "backlogIds": [
@@ -1525,7 +1534,8 @@
       ],
       "targetKR": "OKR-03.1",
       "themes": [],
-      "title": "Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen (Phase 4)"
+      "title": "Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen (Phase 4)",
+      "horizon": "done"
     },
     {
       "backlogIds": [],
@@ -1554,7 +1564,8 @@
       ],
       "targetKR": "OKR-01.2",
       "themes": [],
-      "title": "X4-Native E-Ink Homescreen, Card UI & Guided User Flows (Phase 5)"
+      "title": "X4-Native E-Ink Homescreen, Card UI & Guided User Flows (Phase 5)",
+      "horizon": "done"
     },
     {
       "backlogIds": [],
@@ -1580,7 +1591,8 @@
       ],
       "targetKR": "OKR-01.1",
       "themes": [],
-      "title": "Physical Xteink X4 v2 Hardware Bring-Up, Latency Bench & Dual-Boot Verification (Phase 6)"
+      "title": "Physical Xteink X4 v2 Hardware Bring-Up, Latency Bench & Dual-Boot Verification (Phase 6)",
+      "horizon": "done"
     },
     {
       "backlogIds": [],
@@ -1606,7 +1618,8 @@
       ],
       "targetKR": "OKR-02.1",
       "themes": [],
-      "title": "Live GitHub + Obsidian Word-Smith Two-Way Vault Sync"
+      "title": "Live GitHub + Obsidian Word-Smith Two-Way Vault Sync",
+      "horizon": "done"
     },
     {
       "backlogIds": [],
@@ -1663,7 +1676,8 @@
       ],
       "targetOKR": "OKR-01.2",
       "themes": [],
-      "title": "Custom PocketScribe Boot Loading Screen & Brand Identity"
+      "title": "Custom PocketScribe Boot Loading Screen & Brand Identity",
+      "horizon": "done"
     },
     {
       "backlogIds": [
@@ -1694,7 +1708,8 @@
       ],
       "targetOKR": "OKR-01.2",
       "themes": [],
-      "title": "X4-Native Typography, 1-Bit Iconography, Card Hierarchy & Editor Feel (Option A)"
+      "title": "X4-Native Typography, 1-Bit Iconography, Card Hierarchy & Editor Feel (Option A)",
+      "horizon": "done"
     },
     {
       "id": "RD-023",
@@ -1718,13 +1733,14 @@
       "backlogIds": [
         "BL-029"
       ],
-      "release": "v0.17.0"
+      "release": "v0.17.0",
+      "column": "done"
     },
     {
       "id": "RD-024",
       "title": "Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening)",
-      "horizon": "next",
-      "status": "Next",
+      "horizon": "now",
+      "status": "Now",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.1",
       "domain": "Open-Source Readiness & Security",
@@ -1732,19 +1748,21 @@
       "problem": "Missing SIL OFL 1.1 notices for Lexend Deca and Montserrat derivatives, incomplete third-party attribution, private repo references, and web/Linux security issues (OP_READ git.cfg, ?keylog persistence, wifi_linux.c argv passwords) block publishing the source code safely.",
       "outcome": "PocketScribe passes full open-source licensing, privacy, and web/Linux security verification ready for public release.",
       "hypothesis": "Add complete THIRD_PARTY_LICENSES.md + NOTICE (SIL OFL 1.1 + retained libs), scrub private repo/project references, harden .gitignore and README.md, and fix web_client and linux security findings.",
-      "scope": [
-        "Root THIRD_PARTY_LICENSES.md + NOTICE (SIL OFL 1.1 for Lexend Deca & Montserrat + retained third-party libs), deb/copyright & dual_boot.cpp attribution (P-01, P-02)",
-        "Scrub private repo/project names from tracked files; harden .gitignore, README.md, and contributor docs; remove duplicate verify-story.{js,cjs} / .githooks/commit-msg (P-03, P-07, P-11, P-14, P-15)",
-        "Harden web_client (OP_READ git.cfg block, remove ?keylog, CSP, serve.py 127.0.0.1, http_client_web.c) and linux/ (wifi_linux.c, http_client_linux.c, nvs_linux.cpp, Makefile SHA-256 pinning) (P-04..P-06, P-08..P-10, P-12, P-13)"
+      "userStories": [
+        "US-069",
+        "US-070",
+        "US-071",
+        "US-072",
+        "US-073"
       ],
-      "userStories": [],
       "backlogIds": [
         "BL-030",
         "BL-031",
         "BL-032",
         "BL-033"
       ],
-      "release": null
+      "release": null,
+      "column": "now"
     },
     {
       "id": "RD-025",
@@ -1773,7 +1791,8 @@
         "BL-039",
         "BL-040"
       ],
-      "release": null
+      "release": null,
+      "column": "next"
     },
     {
       "id": "RD-026",
@@ -1798,7 +1817,8 @@
         "BL-042",
         "BL-043"
       ],
-      "release": null
+      "release": null,
+      "column": "next"
     },
     {
       "id": "RD-019",
@@ -1822,7 +1842,8 @@
         "Active Power Management (PM / Tickless Idle / BLE Modem Sleep)",
         "Desk-Range BLE TX Tuning",
         "Instant Cached-GATT Wake-to-Type"
-      ]
+      ],
+      "column": "later"
     },
     {
       "id": "RD-018",
@@ -1843,7 +1864,8 @@
         "Zero-PAT Phone QR Onboarding",
         "Native RFC 8628 Device Flow",
         "On-Device Repo & Word-Smith/ Picker"
-      ]
+      ],
+      "column": "later"
     },
     {
       "id": "RD-021",
@@ -1867,7 +1889,8 @@
         "On-Demand Proofreading Contrast (Ctrl+E)",
         "X4 Panel-Lottery Self-Tuning",
         "Zero-Overhead Debug Latency Profiling"
-      ]
+      ],
+      "column": "later"
     },
     {
       "id": "RD-020",
@@ -1890,7 +1913,8 @@
         "Cable-Free Companion E-Reader OTA",
         "Power-Loss-Safe Slot Flashing",
         "Automatic SD-Card NVS Recovery"
-      ]
+      ],
+      "column": "later"
     },
     {
       "id": "RD-017",
@@ -1911,7 +1935,8 @@
         "Zero-PSRAM Flash Dictionary",
         "Deferred Idle Checking (Ctrl+J)",
         "Custom Fiction & Worldbuilding Glossary"
-      ]
+      ],
+      "column": "later"
     },
     {
       "id": "RD-022",
@@ -1934,7 +1959,8 @@
         "Centered Typewriter Flow",
         "E-Ink Full-Page Flip Pagination",
         "Composable Focus Mode (Ctrl+H)"
-      ]
+      ],
+      "column": "later"
     }
   ],
   "stories": [
@@ -3059,6 +3085,56 @@
           "then": "editor.cpp has 0 changes, every test and build passes cleanly, and pocketscribe.bin is measurably smaller than 0x3bf200 bytes"
         }
       ]
+    },
+    {
+      "id": "US-069",
+      "initiativeId": "RD-024",
+      "targetOKR": "OKR-04.1",
+      "status": "Done",
+      "title": "Root THIRD_PARTY_LICENSES.md, NOTICE, SIL OFL 1.1 Compliance, deb/copyright & dual_boot.cpp Attribution (BL-030)",
+      "persona": "maintainer preparing PocketScribe for public open-source release",
+      "want": "root THIRD_PARTY_LICENSES.md and NOTICE files reproducing full SIL OFL 1.1 notices (Lexend Deca, Montserrat, Noto Sans Mono), Bitstream Vera + MIT (Hack), MIT, ISC, and Apache-2.0 notices linked from LICENSE and README.md, plus an accurate linux/packaging/deb/copyright and an XType attribution header in dual_boot.cpp",
+      "soThat": "PocketScribe complies 100% with every retained upstream font and library license"
+    },
+    {
+      "id": "US-070",
+      "initiativeId": "RD-024",
+      "targetOKR": "OKR-04.1",
+      "status": "To Do",
+      "title": "Private Repo/Project Scrub, .gitignore Credential Guards, Studio Hook Cleanup & Public README.md (BL-031)",
+      "persona": "maintainer preparing to make PocketScribe public",
+      "want": "private repo/project references scrubbed from tracked files, sensitive credential/local files added to .gitignore, internal studio boilerplate/duplicate hooks cleaned up, and README.md/packaging metadata updated for PocketScribe",
+      "soThat": "external contributors have clean docs and cannot accidentally commit secrets"
+    },
+    {
+      "id": "US-071",
+      "initiativeId": "RD-024",
+      "targetOKR": "OKR-04.1",
+      "status": "To Do",
+      "title": "web_client Security Hardening (OP_READ git.cfg, ?keylog, CSP/innerHTML, serve.py, http_client_web.c) (BL-032)",
+      "persona": "writer testing PocketScribe in the browser simulator",
+      "want": "git.cfg unreadable via OP_READ, ?keylog localStorage persistence removed, strict CSP without inline script or innerHTML, serve.py bound to 127.0.0.1, and https:// + header validation in http_client_web.c",
+      "soThat": "credentials and drafts are protected in web builds"
+    },
+    {
+      "id": "US-072",
+      "initiativeId": "RD-024",
+      "targetOKR": "OKR-04.1",
+      "status": "To Do",
+      "title": "linux/ & Build Supply-Chain Security (wifi_linux.c, http_client_linux.c, nvs_linux.cpp, Makefile Pinning) (BL-033)",
+      "persona": "Linux builder and contributor",
+      "want": "plaintext Wi-Fi passwords removed from nmcli argv, CRLF/negative Content-Length rejected in http_client_linux.c, settings.nvs created with 0600 permissions, and downloaded build dependencies pinned by commit SHA + SHA-256 digest",
+      "soThat": "Linux builds and local tests are safe against credential leaks and supply-chain tampering"
+    },
+    {
+      "id": "US-073",
+      "initiativeId": "RD-024",
+      "targetOKR": "OKR-04.1",
+      "status": "To Do",
+      "title": "Zero editor.cpp Diff & Full Host/WASM/Linux/ESP-IDF Verification Gate",
+      "persona": "maintainer",
+      "want": "RD-024 verified with zero changes to editor.cpp, all host ASan/UBSan test suites passing, clean web_client WASM build, clean linux config/check, and clean ESP-IDF xteink_x4_classic build",
+      "soThat": "public release readiness ships with zero regressions"
     }
   ],
   "strategy": [
@@ -3143,13 +3219,13 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "1 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0 after X4 v2 burn-in; BL-030..BL-043 queued in RD-024..RD-026)",
+          "current": "2 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030 licensing & notices complete in RD-024 / US-069; BL-031..BL-043 remaining)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
           "linkedInitiative": "RD-023, RD-024, RD-025, RD-026",
           "metric": "pre-public licensing, privacy, security, and concurrency audit backlog items (BL-029..BL-043)",
-          "score": 0.07,
+          "score": 0.13,
           "target": "15 of 15 resolved (100%)",
           "verb": "Resolve"
         },
@@ -3178,7 +3254,7 @@
           "verb": "Eliminate"
         }
       ],
-      "score": 0.02,
+      "score": 0.04,
       "title": "Harden PocketScribe into a trustworthy, community-ready open-source daily driver on the Xteink X4",
       "type": "Committed"
     }

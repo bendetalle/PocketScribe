@@ -4,7 +4,54 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-*(Empty — ready to promote `RD-024` from **⚡ NEXT**.)*
+### `US-069` — Root `THIRD_PARTY_LICENSES.md`, `NOTICE`, SIL OFL 1.1 Compliance, `deb/copyright` & `dual_boot.cpp` Attribution (`BL-030`)
+- **Initiative:** `RD-024` | **Target KR:** `OKR-04.1` | **Status:** `Done`
+- **Narrative:** As a maintainer preparing PocketScribe for public open-source release, I want root `THIRD_PARTY_LICENSES.md` and `NOTICE` files reproducing full SIL OFL 1.1 notices (Lexend Deca, Montserrat, Noto Sans Mono), Bitstream Vera + MIT (Hack), MIT (Draftling, XType, FreeInk, Greybeard, LVGL, TinyUSB, miniz), ISC (Kconfiglib), and Apache-2.0 (`esp_tinyusb`, ESP-IDF, OpenSSL) notices—linked from `LICENSE` and `README.md`—plus an accurate `linux/packaging/deb/copyright` and an XType attribution header in `dual_boot.cpp`, so that PocketScribe complies 100% with every retained upstream font and library license.
+- **Acceptance Criteria:**
+  - **Scenario 1: Full SIL OFL 1.1 & Third-Party License Compliance (`P-01`, `P-02`)**
+    - **Given** all retained fonts (`ps_font_lexend_*.c`, `ps_sleep_font.h`, `ps_motif_data.h`, `hires_*.c`) and retained libraries/dependencies in the post-`RD-023` repository
+    - **When** `THIRD_PARTY_LICENSES.md`, `NOTICE`, `LICENSE`, and `README.md` are inspected
+    - **Then** `THIRD_PARTY_LICENSES.md` contains the complete verbatim SIL OFL 1.1 text, upstream copyright lines for Lexend Deca, Montserrat, and Noto Sans Mono (explicitly clarifying Modified Versions are under OFL-1.1, not MIT, and do not use Reserved Font Names), full Bitstream Vera + MIT + ISC + Apache-2.0 references for all retained components, root `NOTICE` covers Apache-2.0 components, and both `LICENSE` and `README.md` link to `THIRD_PARTY_LICENSES.md` and `NOTICE`.
+  - **Scenario 2: Accurate `deb/copyright` & `dual_boot.cpp` Attribution Header**
+    - **Given** `linux/packaging/deb/copyright` and `firmware/components/editor/dual_boot.cpp`
+    - **When** both files are checked against actual retained paths and upstream sources
+    - **Then** `linux/packaging/deb/copyright` references only existing post-`RD-023` paths (zero references to deleted `harfbuzz/src/COPYING`, `cjk/*`, `ime/dict/*`, or `lowres_*`), `dual_boot.cpp` carries a clear XType MIT attribution header, and `editor.cpp` has `0` changes.
+
+### `US-070` — Private Repo/Project Scrub, `.gitignore` Credential Guards, Studio Hook Cleanup & Public `README.md` (`BL-031`)
+- **Initiative:** `RD-024` | **Target KR:** `OKR-04.1` | **Status:** `To Do`
+- **Narrative:** As a maintainer preparing to make PocketScribe public, I want private repo/project references scrubbed from tracked files, sensitive credential/local files added to `.gitignore`, internal studio boilerplate/duplicate hooks cleaned up, and `README.md`/packaging metadata updated for PocketScribe, so that external contributors have clean docs and cannot accidentally commit secrets.
+- **Acceptance Criteria:**
+  - **Scenario 1: Clean Tracked Files, `.gitignore` & Public Docs (`P-03`, `P-07`, `P-11`, `P-14`, `P-15`)**
+    - **Given** tracked docs, comments, tests, `.gitignore`, `scripts/`, `.githooks/`, packaging metadata, and `README.md`
+    - **When** private names are replaced with generic placeholders, `.gitignore` adds credential/build guards, duplicate `verify-story` / internal hooks are cleaned up, and `README.md` includes build/flash/test instructions
+    - **Then** zero private repo/project names remain in tracked files, credential filenames are ignored by git, and all host tests still pass.
+
+### `US-071` — `web_client` Security Hardening (`OP_READ` `git.cfg`, `?keylog`, CSP/`innerHTML`, `serve.py`, `http_client_web.c`) (`BL-032`)
+- **Initiative:** `RD-024` | **Target KR:** `OKR-04.1` | **Status:** `To Do`
+- **Narrative:** As a writer testing PocketScribe in the browser simulator, I want `git.cfg` unreadable via `OP_READ`, `?keylog` `localStorage` persistence removed, strict CSP without inline `<script>` or `innerHTML`, `serve.py` bound to `127.0.0.1`, and `https://`/header validation in `http_client_web.c`, so that credentials and drafts are protected in web builds.
+- **Acceptance Criteria:**
+  - **Scenario 1: Hardened Web Client Boundary (`P-04`, `P-05`, `P-08`, `P-12`)**
+    - **Given** `web_client/src/files_web.c`, `web_client/src/http_client_web.c`, `web_client/web/client.js`, `web_client/web/index.html`, and `web_client/tools/serve.py`
+    - **When** `OP_READ` targets `git.cfg`, `?keylog` is passed in URL, or `http_client_web.c` receives `http://` or CRLF headers
+    - **Then** `OP_READ` rejects `git.cfg` while `OP_WRITE` still accepts it, `?keylog` does not persist keystrokes to `localStorage`, CSP + safe DOM construction are active, `serve.py` defaults to `127.0.0.1`, and `http_client_web.c` enforces `https://` and rejects header newlines.
+
+### `US-072` — `linux/` & Build Supply-Chain Security (`wifi_linux.c`, `http_client_linux.c`, `nvs_linux.cpp`, Makefile Pinning) (`BL-033`)
+- **Initiative:** `RD-024` | **Target KR:** `OKR-04.1` | **Status:** `To Do`
+- **Narrative:** As a Linux builder and contributor, I want plaintext Wi-Fi passwords removed from `nmcli` `argv`, CRLF/negative `Content-Length` rejected in `http_client_linux.c`, `settings.nvs` created with `0600` permissions, and downloaded build dependencies pinned by commit SHA + SHA-256 digest, so that Linux builds and local tests are safe against credential leaks and supply-chain tampering.
+- **Acceptance Criteria:**
+  - **Scenario 1: Hardened Linux Shims & Pinned Downloads (`P-06`, `P-09`, `P-10`, `P-13`)**
+    - **Given** `linux/src/wifi_linux.c`, `linux/src/http_client_linux.c`, `linux/src/nvs_linux.cpp`, `web_client/Makefile`, `linux/Makefile`, and `firmware/components/git_sync/test/host/run.sh`
+    - **When** Wi-Fi connects, HTTP headers/lengths are parsed, `settings.nvs` is created, or external dependencies are fetched
+    - **Then** passwords never appear in process `argv` and SSIDs cannot inject `nmcli` flags, CRLF and negative `Content-Length` are rejected with `pthread_once` TLS init, `settings.nvs` uses `0600` perms, and external downloads verify pinned commit SHAs / SHA-256 digests with macOS `shasum -a 256` fallback.
+
+### `US-073` — Zero `editor.cpp` Diff & Full Host/WASM/Linux/ESP-IDF Verification Gate
+- **Initiative:** `RD-024` | **Target KR:** `OKR-04.1` | **Status:** `To Do`
+- **Narrative:** As a maintainer, I want `RD-024` verified with zero changes to `editor.cpp`, all host ASan/UBSan test suites passing, clean `web_client` WASM build, clean `linux` config/check, and clean ESP-IDF `xteink_x4_classic` build.
+- **Acceptance Criteria:**
+  - **Scenario 1: Full Verification Gate**
+    - **Given** all completed `RD-024` changes (`US-069`–`US-072`)
+    - **When** `git diff firmware/components/editor/editor.cpp`, host ASan/UBSan suites, `web_client` WASM, `linux/tools/gen_sdkconfig.py`, and ESP-IDF `xteink_x4_classic` run
+    - **Then** `editor.cpp` has `0` changes and every test and build passes cleanly.
 
 ---
 
@@ -797,7 +844,7 @@
 | **BL-027** | Explicit `Ctrl+E` Clean vs. Fast E-Ink refresh mode toggle | E-Ink Performance | Low | Open | `RD-021` | `OKR-01.1` | PocketScribe's `UC8279` driver runs fast `0x90 PARTIAL_WINDOW` + `600 ms` `Settle` with `Ctrl+R` manual full clear (`display_xteink_epd.cpp:694-777`). Exposing an explicit `Ctrl+E` toggle between **Fast** (drafting) and **Clean** (razor-sharp proofreading) lets writers choose contrast vs. speed on demand. |
 | **BL-028** | Active battery optimization audit: Tickless Idle, BLE Modem Sleep & configurable BLE TX power | Hardware / Power | High | Open | `RD-019` | `OKR-04.2` | Code audit confirmed `sdkconfig.defaults` and `sdkconfig.defaults.xteink_x4_classic` do not enable `CONFIG_PM_ENABLE`, `CONFIG_FREERTOS_USE_TICKLESS_IDLE`, or `CONFIG_BT_CTRL_MODEM_SLEEP`, and `ble_keyboard.cpp` never calls `esp_ble_tx_power_set()` (leaving radio at default `+3 dBm` instead of `-9 dBm`). Enabling power management & low-power BLE TX could extend active typing battery life by ~2×–3× on the X4 cell. |
 | **BL-029** | Prune dormant upstream components, dead `editor_ui.cpp` features, multi-script bloat & non-X4 boards (`F-01`, `F-07`, `F-17`, `F-26`, §5A–5C) | Firmware & Codebase Hygiene | Critical | Done | `RD-023` | `OKR-04.1` | Removed `fw_update` (`F-01`, `F-07`, FWU UI bugs), `wifi_file_server`/`kermit` (`F-17`), `draftbox`, `usb_kbd` (Med race), dead EPUB/Fountain/`newfmt` (`F-26`), multi-script fonts/`harfbuzz`/`ime`/LVGL widgets, and ~25 non-X4 boards (`v0.17.0`, `-18.80 MB` repo, `~760 KB` flash, provenance logged in `docs/ARCHITECTURE.md` §10). |
-| **BL-030** | Missing SIL OFL 1.1 notices (Lexend Deca / Montserrat) & incomplete third-party attribution (`P-01`, `P-02`) | Open-Source Licensing | Critical | Open | `RD-024` | `OKR-04.1` | Add root `THIRD_PARTY_LICENSES.md` + `NOTICE` covering Lexend Deca & Montserrat (SIL OFL 1.1) and all retained third-party libs (Hack, LVGL, miniz, Kconfiglib, TinyUSB, ESP-IDF, FreeInk), fix broken `linux/packaging/deb/copyright` path, and add XType attribution header to `dual_boot.cpp`. |
+| **BL-030** | Missing SIL OFL 1.1 notices (Lexend Deca / Montserrat) & incomplete third-party attribution (`P-01`, `P-02`) | Open-Source Licensing | Critical | Done | `RD-024` | `OKR-04.1` | Added root `THIRD_PARTY_LICENSES.md` (verbatim SIL OFL 1.1 for Lexend Deca, Montserrat, Noto Sans Mono; Bitstream Vera + MIT for Hack; MIT/ISC/Apache-2.0 for all retained libs) and `NOTICE` (linked from `LICENSE` & `README.md`), updated `linux/packaging/deb/copyright` to post-`RD-023` paths, and added XType MIT attribution header to `dual_boot.cpp` (`US-069`, Auditor `APPROVED`). |
 | **BL-031** | Private repo/project name leaks, `.gitignore` credential guards, internal studio hooks & public `README.md` (`P-03`, `P-07`, `P-11`, `P-14`, `P-15`) | Public Release Hygiene | High | Open | `RD-024` | `OKR-04.1` | Scrub `owner/sample-novel`/`Sample Novel` from tracked docs/comments/tests; add `git.cfg`/`wifi.cfg`/`settings.nvs`/`.env`/`.pm-backup/`/`*.dSYM/` to `.gitignore`; replace internal studio `AGENTS.md`/`governance.md` and remove duplicate `verify-story.{js,cjs}` + `.githooks/commit-msg`; rebrand `web_client`/`linux` metadata and expand `README.md`. |
 | **BL-032** | `web_client` security hardening (`OP_READ` `git.cfg`, `?keylog`, CSP/`innerHTML`, `serve.py`, `http_client_web.c`) (`P-04`, `P-05`, `P-08`, `P-12`) | Web Security | High | Open | `RD-024` | `OKR-04.1` | Block `op_read()` on `git.cfg` in `files_web.c`; remove `?keylog` `localStorage` persistence in `client.js`; add strict CSP, remove inline `<script>`, and replace `innerHTML` in `showMessage()`; bind `serve.py` to `127.0.0.1`; enforce `https://` & header newline validation in `http_client_web.c`. |
 | **BL-033** | `linux/` & build supply-chain security (`wifi_linux.c`, `http_client_linux.c`, `nvs_linux.cpp`, Makefile pinning) (`P-06`, `P-09`, `P-10`, `P-13`) | Linux & Build Security | High | Open | `RD-024` | `OKR-04.1` | Eliminate plaintext password in `nmcli` `argv` and guard SSID arg injection in `wifi_linux.c`; reject CRLF / negative `Content-Length` and use `pthread_once` in `http_client_linux.c`; create `settings.nvs` with `0600` perms in `nvs_linux.cpp`; pin commit SHAs + SHA-256 digests (with macOS `shasum -a 256` fallback) in Makefiles and `git_sync/test/host/run.sh`. |

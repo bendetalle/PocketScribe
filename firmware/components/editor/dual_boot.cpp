@@ -1,3 +1,13 @@
+/*
+ * CrossPoint-compatible dual-boot otadata slot switcher (BootRecord).
+ *
+ * Dual-boot partition layout and direct two-sector otadata BootRecord
+ * switching method (writing state = 0xFFFFFFFF / ESP_OTA_IMG_UNDEFINED to
+ * the inactive 4 KB otadata sector with esp_rom_crc32_le) adapted from
+ * XType (https://github.com/arussellturner/XType), MIT License,
+ * Copyright (c) 2026 Russell Turner.
+ */
+
 #include "dual_boot.h"
 
 #include <cstdio>

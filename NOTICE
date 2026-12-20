@@ -1,0 +1,54 @@
+PocketScribe
+Copyright (c) 2026 Ben Detalle
+
+This product is licensed under the MIT License (see LICENSE).
+Bundled font derivatives (SIL Open Font License 1.1 and Bitstream Vera Font
+License) and third-party libraries remain governed by their respective
+upstream licenses as documented in THIRD_PARTY_LICENSES.md.
+
+===============================================================================
+Apache License 2.0 Third-Party Notices
+===============================================================================
+
+This product includes or links against software licensed under the Apache
+License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0):
+
+1. ESP-IDF (Espressif IoT Development Framework)
+   Copyright (c) Espressif Systems (Shanghai) Co., Ltd.
+   https://github.com/espressif/esp-idf
+   Licensed under the Apache License, Version 2.0.
+
+2. espressif/esp_tinyusb (v2.3.0)
+   Copyright (c) Espressif Systems (Shanghai) Co., Ltd.
+   https://github.com/espressif/esp-usb
+   Licensed under the Apache License, Version 2.0.
+
+3. OpenSSL (Linux desktop and host test builds only)
+   Copyright (c) The OpenSSL Project Authors
+   https://www.openssl.org/
+   Licensed under the Apache License, Version 2.0.
+
+===============================================================================
+Non-MIT Bundled Font Derivative Notices
+===============================================================================
+
+- Lexend Deca (firmware/components/editor/ps_font_lexend_*.c):
+  Copyright 2018 The Lexend Project Authors (https://github.com/googlefonts/lexend)
+  Licensed under the SIL Open Font License 1.1 (see THIRD_PARTY_LICENSES.md).
+
+- Montserrat (firmware/components/editor/private_include/ps_sleep_font.h,
+  ps_motif_data.h, and LVGL built-in Montserrat fonts):
+  Copyright 2011 The Montserrat Project Authors (https://github.com/JulietaUla/Montserrat)
+  With Reserved Font Name "Montserrat". Modified Versions do not use the
+  Reserved Font Name. Licensed under the SIL Open Font License 1.1.
+
+- Noto Sans Mono (extended Latin subsets in firmware/components/fonts/hires_latin*.c):
+  Copyright 2015 Google LLC (https://github.com/notofonts/latin-greek-cyrillic)
+  With Reserved Font Name "Noto". Modified Versions do not use the Reserved
+  Font Name. Licensed under the SIL Open Font License 1.1.
+
+- Hack v3.003 (firmware/components/fonts/hires_*.c):
+  Copyright (c) 2018 Source Foundry Authors (MIT License)
+  Copyright (c) 2003 by Bitstream, Inc. All Rights Reserved. Bitstream Vera is
+  a trademark of Bitstream, Inc. (Bitstream Vera Font License).
+  See THIRD_PARTY_LICENSES.md for full license texts.

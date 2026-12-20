@@ -6,22 +6,18 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-*(Empty — ready to promote `RD-024` from **⚡ NEXT**.)*
-
----
-
-## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
-
 ### `RD-024` — Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening)
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`)*
 - **Domain:** Open-Source Readiness & Security | **Priority:** Critical | **Value / Effort:** High / Medium
 - **Traceability:** `BL-030`, `BL-031`, `BL-032`, `BL-033`
 - **Problem:** Missing SIL OFL 1.1 notices for Lexend Deca and Montserrat derivatives, incomplete third-party attribution, private repo references, and web/Linux security issues (`OP_READ` `git.cfg`, `?keylog` persistence, `wifi_linux.c` `argv` passwords) block publishing the source code safely.
 - **Outcome:** PocketScribe passes full open-source licensing, privacy, and web/Linux security verification ready for public release.
-- **Candidate Scope:**
-  - Root `THIRD_PARTY_LICENSES.md` + `NOTICE` (SIL OFL 1.1 for Lexend Deca & Montserrat + retained third-party libs), `deb/copyright` & `dual_boot.cpp` attribution (`P-01`, `P-02`).
-  - Scrub private repo/project names from tracked files; harden `.gitignore`, `README.md`, and contributor docs; remove duplicate `verify-story.{js,cjs}` / `.githooks/commit-msg` (`P-03`, `P-07`, `P-11`, `P-14`, `P-15`).
-  - Harden `web_client` (`OP_READ` `git.cfg` block, remove `?keylog`, CSP, `serve.py` `127.0.0.1`, `http_client_web.c`) and `linux/` (`wifi_linux.c`, `http_client_linux.c`, `nvs_linux.cpp`, Makefile SHA-256 pinning) (`P-04`–`P-06`, `P-08`–`P-10`, `P-12`, `P-13`).
+- **Candidate Solution / Hypothesis:** Add complete `THIRD_PARTY_LICENSES.md` + `NOTICE` (SIL OFL 1.1 + retained libs) and fix `deb/copyright`/`dual_boot.cpp` attribution (`US-069`), scrub private repo/project references and harden `.gitignore`/`README.md`/hooks (`US-070`), harden `web_client` (`US-071`) and `linux/` + build supply chain (`US-072`), and verify with zero `editor.cpp` diff across host/WASM/Linux/ESP-IDF builds (`US-073`).
+- **Active Stories:** `US-069`, `US-070`, `US-071`, `US-072`, `US-073`
+
+---
+
+## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
 ### `RD-025` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`, `OKR-01.2` & `OKR-03.1`)*

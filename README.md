@@ -22,4 +22,4 @@ PocketScribe stands on the shoulders of the open-source writerdeck and Obsidian 
 
 ## License
 
-Released under the **MIT License**. See [LICENSE](LICENSE) for full license text and preserved upstream copyright notices.
+PocketScribe's source code is released under the **MIT License** — see [LICENSE](LICENSE). Bundled font derivatives (SIL Open Font License 1.1 and Bitstream Vera) and third-party libraries remain under their respective upstream licenses — see [THIRD_PARTY_LICENSES.md](THIRD_PARTY_LICENSES.md) and [NOTICE](NOTICE).
