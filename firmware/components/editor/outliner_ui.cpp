@@ -4,6 +4,7 @@
 #include "frontmatter.h"
 #include "project_config.h"
 #include "keymap.h"
+#include "ps_fs.h"
 
 #include <algorithm>
 #include <cctype>
@@ -393,37 +394,15 @@ bool OutlinerModel::set_selected_synopsis(const std::string &new_synopsis)
     OutlinerItem &item = items_[cursor_];
     std::string abs_path = project_root_ + "/" + item.rel_path;
 
-    FILE *f = fopen(abs_path.c_str(), "rb");
-    if (!f) return false;
-    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return false; }
-    long sz = ftell(f);
-    if (sz < 0) { fclose(f); return false; }
-    rewind(f);
-    std::string raw((size_t)sz, '\0');
-    size_t nr = sz > 0 ? fread(&raw[0], 1, (size_t)sz, f) : 0;
-    fclose(f);
-    raw.resize(nr);
+    std::string raw;
+    if (!ps_fs::read_file(abs_path, raw)) return false;
 
     FrontmatterDoc fm = fm_parse(raw.data(), raw.size());
     fm_set(fm, "synopsis", new_synopsis);
     std::string out = fm_write_document(fm, raw.data(), raw.size());
 
-    std::string tmp = abs_path + ".tmp";
-    FILE *wf = fopen(tmp.c_str(), "wb");
-    if (!wf) return false;
-    bool ok = out.empty() || fwrite(out.data(), 1, out.size(), wf) == out.size();
-    if (ok && fflush(wf) != 0) ok = false;
-    if (fclose(wf) != 0) ok = false;
-    if (!ok) {
-        remove(tmp.c_str());
+    if (!ps_fs::write_atomic(abs_path, out)) {
         return false;
-    }
-    if (rename(tmp.c_str(), abs_path.c_str()) != 0) {
-        remove(abs_path.c_str());
-        if (rename(tmp.c_str(), abs_path.c_str()) != 0) {
-            remove(tmp.c_str());
-            return false;
-        }
     }
 
     item.synopsis = new_synopsis;

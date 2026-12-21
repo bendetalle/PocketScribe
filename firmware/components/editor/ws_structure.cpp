@@ -2,6 +2,8 @@
 
 #include "ws_structure.h"
 #include "frontmatter.h"
+#include "ps_fs.h"
+#include "ps_json.h"
 
 #include <algorithm>
 #include <cctype>
@@ -134,48 +136,12 @@ static WsNoteGoal parse_goal_note(const std::string &note)
 
 static bool read_file_to_string(const std::string &path, std::string &out)
 {
-    FILE *f = fopen(path.c_str(), "rb");
-    if (!f) return false;
-    fseek(f, 0, SEEK_END);
-    long sz = ftell(f);
-    fseek(f, 0, SEEK_SET);
-    if (sz < 0) {
-        fclose(f);
-        return false;
-    }
-    out.resize((size_t)sz);
-    if (sz > 0) {
-        size_t n = fread(&out[0], 1, (size_t)sz, f);
-        out.resize(n);
-    }
-    fclose(f);
-    return true;
+    return ps_fs::read_file(path, out);
 }
 
 static bool write_file_atomic(const std::string &path, const std::string &data)
 {
-    std::string tmp = path + ".tmp";
-    FILE *f = fopen(tmp.c_str(), "wb");
-    if (!f) return false;
-    bool ok = true;
-    if (!data.empty()) {
-        ok = (fwrite(data.data(), 1, data.size(), f) == data.size());
-    }
-    if (fflush(f) != 0) ok = false;
-    if (fclose(f) != 0) ok = false;
-    if (!ok) {
-        unlink(tmp.c_str());
-        return false;
-    }
-    if (rename(tmp.c_str(), path.c_str()) != 0) {
-        /* ESP-IDF FATFS does not overwrite an existing destination on rename(). */
-        unlink(path.c_str());
-        if (rename(tmp.c_str(), path.c_str()) != 0) {
-            unlink(tmp.c_str());
-            return false;
-        }
-    }
-    return true;
+    return ps_fs::write_atomic(path, data);
 }
 
 static std::string json_escape(const std::string &s)
@@ -223,56 +189,7 @@ struct JsonReader {
 
     bool parse_string(std::string &out)
     {
-        skip_ws();
-        if (p >= end || *p != '"') return false;
-        p++;
-        out.clear();
-        while (p < end && *p != '"') {
-            if (*p == '\\') {
-                p++;
-                if (p >= end) return false;
-                char c = *p++;
-                switch (c) {
-                case '"':  out.push_back('"');  break;
-                case '\\': out.push_back('\\'); break;
-                case '/':  out.push_back('/');  break;
-                case 'b':  out.push_back('\b'); break;
-                case 'f':  out.push_back('\f'); break;
-                case 'n':  out.push_back('\n'); break;
-                case 'r':  out.push_back('\r'); break;
-                case 't':  out.push_back('\t'); break;
-                case 'u': {
-                    if (p + 4 > end) return false;
-                    unsigned int cp = 0;
-                    for (int i = 0; i < 4; i++) {
-                        char h = p[i];
-                        cp <<= 4;
-                        if (h >= '0' && h <= '9') cp |= (unsigned int)(h - '0');
-                        else if (h >= 'a' && h <= 'f') cp |= (unsigned int)(h - 'a' + 10);
-                        else if (h >= 'A' && h <= 'F') cp |= (unsigned int)(h - 'A' + 10);
-                        else return false;
-                    }
-                    p += 4;
-                    if (cp < 0x80) out.push_back((char)cp);
-                    else if (cp < 0x800) {
-                        out.push_back((char)(0xC0 | (cp >> 6)));
-                        out.push_back((char)(0x80 | (cp & 0x3F)));
-                    } else {
-                        out.push_back((char)(0xE0 | (cp >> 12)));
-                        out.push_back((char)(0x80 | ((cp >> 6) & 0x3F)));
-                        out.push_back((char)(0x80 | (cp & 0x3F)));
-                    }
-                    break;
-                }
-                default: out.push_back(c); break;
-                }
-            } else {
-                out.push_back(*p++);
-            }
-        }
-        if (p >= end || *p != '"') return false;
-        p++;
-        return true;
+        return ps_json::parse_string(p, end, out);
     }
 
     bool parse_int64(int64_t &out)
@@ -287,33 +204,14 @@ struct JsonReader {
         return true;
     }
 
+    bool parse_uint32(uint32_t &out)
+    {
+        return ps_json::parse_uint32(p, end, out);
+    }
+
     bool skip_value()
     {
-        skip_ws();
-        if (p >= end) return false;
-        if (*p == '"') { std::string dummy; return parse_string(dummy); }
-        if (*p == '{') {
-            p++;
-            if (consume('}')) return true;
-            while (true) {
-                std::string k;
-                if (!parse_string(k) || !consume(':') || !skip_value()) return false;
-                if (consume(',')) continue;
-                return consume('}');
-            }
-        }
-        if (*p == '[') {
-            p++;
-            if (consume(']')) return true;
-            while (true) {
-                if (!skip_value()) return false;
-                if (consume(',')) continue;
-                return consume(']');
-            }
-        }
-        while (p < end && *p != ',' && *p != '}' && *p != ']' &&
-               *p != ' ' && *p != '\t' && *p != '\r' && *p != '\n') p++;
-        return true;
+        return ps_json::skip_value(p, end);
     }
 };
 
@@ -326,8 +224,9 @@ static std::string title_from_rel_path(const std::string &rel_path)
 }
 
 static void walk_md_files(const std::string &root, const std::string &rel_dir,
-                          std::vector<std::string> &out)
+                          std::vector<std::string> &out, int depth = 0)
 {
+    if (depth > ps_fs::kMaxTreeDepth) return;
     std::string dir_path = rel_dir.empty() ? root : (root + "/" + rel_dir);
     DIR *d = opendir(dir_path.c_str());
     if (!d) return;
@@ -340,7 +239,7 @@ static void walk_md_files(const std::string &root, const std::string &rel_dir,
         struct stat st;
         if (stat(full.c_str(), &st) != 0) continue;
         if (S_ISDIR(st.st_mode)) {
-            walk_md_files(root, rel, out);
+            walk_md_files(root, rel, out, depth + 1);
         } else if (S_ISREG(st.st_mode)) {
             if (strcmp(name, "ws-structure.md") == 0) continue;
             if (ends_with_ci(rel, ".md")) {
@@ -776,17 +675,11 @@ ProjectIndex index_load(const std::string &project_root)
                 } else if (k == "status") {
                     if (!r.parse_string(e.status)) { idx.entries.clear(); return idx; }
                 } else if (k == "target") {
-                    int64_t v = 0;
-                    if (!r.parse_int64(v) || v < 0) { idx.entries.clear(); return idx; }
-                    e.target = (uint32_t)v;
+                    if (!r.parse_uint32(e.target)) { idx.entries.clear(); return idx; }
                 } else if (k == "words") {
-                    int64_t v = 0;
-                    if (!r.parse_int64(v) || v < 0) { idx.entries.clear(); return idx; }
-                    e.words = (uint32_t)v;
+                    if (!r.parse_uint32(e.words)) { idx.entries.clear(); return idx; }
                 } else if (k == "body_offset") {
-                    int64_t v = 0;
-                    if (!r.parse_int64(v) || v < 0) { idx.entries.clear(); return idx; }
-                    e.body_offset = (uint32_t)v;
+                    if (!r.parse_uint32(e.body_offset)) { idx.entries.clear(); return idx; }
                 } else {
                     if (!r.skip_value()) { idx.entries.clear(); return idx; }
                 }

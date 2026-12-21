@@ -1,6 +1,7 @@
 #include "sleep_stats.h"
 #include "project_config.h"
 #include "ws_structure.h"
+#include "ps_fs.h"
 #include "ps_motif_data.h"
 #include "ps_sleep_font.h"
 
@@ -44,37 +45,12 @@ static bool is_reg_file(const std::string &p)
 
 static bool read_file_str(const std::string &p, std::string &out)
 {
-    FILE *f = fopen(p.c_str(), "rb");
-    if (!f) return false;
-    out.clear();
-    char buf[4096];
-    size_t n = 0;
-    while ((n = fread(buf, 1, sizeof(buf), f)) > 0) {
-        out.append(buf, n);
-    }
-    fclose(f);
-    return true;
+    return ps_fs::read_file(p, out);
 }
 
 static bool write_file_atomic(const std::string &path, const std::string &data)
 {
-    std::string tmp = path + ".tmp";
-    FILE *f = fopen(tmp.c_str(), "wb");
-    if (!f) return false;
-    size_t wr = fwrite(data.data(), 1, data.size(), f);
-    if (fflush(f) != 0 || wr != data.size()) {
-        fclose(f);
-        unlink(tmp.c_str());
-        return false;
-    }
-    fclose(f);
-    /* FATFS rename fails if target already exists; unlink first. */
-    unlink(path.c_str());
-    if (rename(tmp.c_str(), path.c_str()) != 0) {
-        unlink(tmp.c_str());
-        return false;
-    }
-    return true;
+    return ps_fs::write_atomic(path, data);
 }
 
 static bool ensure_dir_exists(const std::string &dir)

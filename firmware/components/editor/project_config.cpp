@@ -2,6 +2,8 @@
 #include "project_config.h"
 #include "ws_structure.h"
 #include "keymap.h"
+#include "ps_fs.h"
+#include "ps_json.h"
 
 #include <algorithm>
 #include <cctype>
@@ -18,41 +20,12 @@ namespace pocketscribe {
 
 static bool read_file_bytes(const std::string &path, std::string &out)
 {
-    FILE *f = fopen(path.c_str(), "rb");
-    if (!f) return false;
-    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return false; }
-    long sz = ftell(f);
-    if (sz < 0 || sz > 256 * 1024) { fclose(f); return false; }
-    rewind(f);
-    out.resize((size_t)sz);
-    size_t n = sz > 0 ? fread(&out[0], 1, (size_t)sz, f) : 0;
-    fclose(f);
-    out.resize(n);
-    return true;
+    return ps_fs::read_file(path, out, 256u * 1024u);
 }
 
 static bool write_file_atomic(const std::string &path, const std::string &content)
 {
-    std::string tmp = path + ".tmp";
-    FILE *f = fopen(tmp.c_str(), "wb");
-    if (!f) return false;
-    bool ok = content.empty() ||
-              fwrite(content.data(), 1, content.size(), f) == content.size();
-    if (ok && fflush(f) != 0) ok = false;
-    if (fclose(f) != 0) ok = false;
-    if (!ok) {
-        remove(tmp.c_str());
-        return false;
-    }
-    if (rename(tmp.c_str(), path.c_str()) != 0) {
-        /* ESP-IDF FATFS does not overwrite an existing destination on rename(). */
-        remove(path.c_str());
-        if (rename(tmp.c_str(), path.c_str()) != 0) {
-            remove(tmp.c_str());
-            return false;
-        }
-    }
-    return true;
+    return ps_fs::write_atomic(path, content);
 }
 
 static std::string json_escape(const std::string &s)
@@ -88,67 +61,20 @@ static void skip_ws(const std::string &s, size_t &i)
 
 static bool parse_json_string(const std::string &s, size_t &i, std::string &out)
 {
-    skip_ws(s, i);
-    if (i >= s.size() || s[i] != '"') return false;
-    i++;
-    out.clear();
-    while (i < s.size()) {
-        char c = s[i++];
-        if (c == '"') return true;
-        if (c == '\\') {
-            if (i >= s.size()) return false;
-            char e = s[i++];
-            switch (e) {
-            case '"':  out.push_back('"');  break;
-            case '\\': out.push_back('\\'); break;
-            case '/':  out.push_back('/');  break;
-            case 'n':  out.push_back('\n'); break;
-            case 'r':  out.push_back('\r'); break;
-            case 't':  out.push_back('\t'); break;
-            default:   out.push_back(e);    break;
-            }
-        } else {
-            out.push_back(c);
-        }
-    }
-    return false;
+    const char *p = s.data() + i;
+    const char *end = s.data() + s.size();
+    bool ok = ps_json::parse_string(p, end, out);
+    i = (size_t)(p - s.data());
+    return ok;
 }
 
 static bool skip_json_value(const std::string &s, size_t &i)
 {
-    skip_ws(s, i);
-    if (i >= s.size()) return false;
-    if (s[i] == '"') {
-        std::string tmp;
-        return parse_json_string(s, i, tmp);
-    }
-    if (s[i] == '{' || s[i] == '[') {
-        char open = s[i];
-        char close = (open == '{') ? '}' : ']';
-        int depth = 0;
-        bool in_str = false;
-        while (i < s.size()) {
-            char c = s[i++];
-            if (in_str) {
-                if (c == '\\' && i < s.size()) { i++; continue; }
-                if (c == '"') in_str = false;
-            } else {
-                if (c == '"') in_str = true;
-                else if (c == open) depth++;
-                else if (c == close) {
-                    depth--;
-                    if (depth == 0) return true;
-                }
-            }
-        }
-        return false;
-    }
-    size_t start = i;
-    while (i < s.size() && s[i] != ',' && s[i] != '}' && s[i] != ']' &&
-           !std::isspace((unsigned char)s[i])) {
-        i++;
-    }
-    return i > start;
+    const char *p = s.data() + i;
+    const char *end = s.data() + s.size();
+    bool ok = ps_json::skip_value(p, end);
+    i = (size_t)(p - s.data());
+    return ok;
 }
 
 static std::string config_path_for(const std::string &project_root)

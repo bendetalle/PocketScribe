@@ -579,9 +579,9 @@
       "id": "BL-039",
       "impact": "Consolidate 6 atomic writers, file readers, and 3 JSON parsers into shared ps_fs.h/ps_json.h backed by sd_card_replace_with() / .bak rollback, with MAX_TREE_DEPTH/MAX_JSON_DEPTH, file read caps, UTF-16 surrogate pairs, and uint32_t range clamping.",
       "linkedInitiative": "RD-025",
-      "resolution": "",
+      "resolution": "Added shared ps_fs.h (write_atomic via .dtmp + fflush/fsync + sd_card_replace_with() on ESP32 / .bak rollback on host, read_file with size cap + ferror()/short-read checks, kMaxTreeDepth=16) and ps_json.h (kMaxDepth=32, UTF-16 surrogate pair decoding, clamped parse_uint32); routed all 6 modules (ws_structure, project_config, inspector_ui, outliner_ui, keymap, sleep_stats) + binder_ui collect_dirs_rec through them (~7.5 KB flash saved, US-079, Auditor APPROVED).",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-04.1",
       "title": "Six non-crash-safe write_file_atomic() copies, unbounded SD/JSON recursion & duplicated FS/JSON helpers (F-19, F-05, §5C-4)"
     },
@@ -3193,7 +3193,7 @@
       "id": "US-079",
       "initiativeId": "RD-025",
       "targetOKR": "OKR-04.1",
-      "status": "To Do",
+      "status": "Done",
       "title": "Consolidate Crash-Safe ps_fs/ps_json Helpers & Bounded Recursion (BL-039)",
       "persona": "writer relying on PocketScribe SD card for drafts and project metadata",
       "want": "all six duplicated write_file_atomic() implementations, file readers, and JSON parsers consolidated into shared crash-safe ps_fs.h/ps_json.h helpers with depth/size limits",
@@ -3292,13 +3292,13 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "10 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 complete in RD-024; BL-034..BL-038 complete in RD-025 / US-074..US-078; BL-039..BL-043 remaining)",
+          "current": "11 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 complete in RD-024; BL-034..BL-039 complete in RD-025 / US-074..US-079; BL-040..BL-043 remaining)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
           "linkedInitiative": "RD-023, RD-024, RD-025, RD-026",
           "metric": "pre-public licensing, privacy, security, and concurrency audit backlog items (BL-029..BL-043)",
-          "score": 0.67,
+          "score": 0.73,
           "target": "15 of 15 resolved (100%)",
           "verb": "Resolve"
         },

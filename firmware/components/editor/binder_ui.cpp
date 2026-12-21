@@ -2,6 +2,7 @@
 #include "binder_ui.h"
 #include "project_config.h"
 #include "keymap.h"
+#include "ps_fs.h"
 
 #include <algorithm>
 #include <cctype>
@@ -526,8 +527,10 @@ bool BinderModel::create_folder(const std::string &name)
 
 static void collect_dirs_rec(const std::string &abs_dir,
                              const std::string &rel_dir,
-                             std::vector<std::string> &out)
+                             std::vector<std::string> &out,
+                             int depth = 0)
 {
+    if (depth > ps_fs::kMaxTreeDepth) return;
     DIR *dp = opendir(abs_dir.c_str());
     if (!dp) return;
     std::vector<std::string> subdirs;
@@ -549,7 +552,7 @@ static void collect_dirs_rec(const std::string &abs_dir,
     for (const std::string &sub : subdirs) {
         std::string rel_child = rel_dir.empty() ? sub : (rel_dir + "/" + sub);
         out.push_back(rel_child);
-        collect_dirs_rec(abs_dir + "/" + sub, rel_child, out);
+        collect_dirs_rec(abs_dir + "/" + sub, rel_child, out, depth + 1);
     }
 }
 

@@ -4,6 +4,7 @@
  * Strictly isolated from editor.cpp's keystroke path (0 ms typing overhead).
  */
 #include "inspector_ui.h"
+#include "ps_fs.h"
 #include "ps_path.h"
 #include "keymap.h"
 
@@ -118,40 +119,12 @@ static bool file_exists_regular(const std::string &path)
 
 static bool read_file_bytes(const std::string &path, std::string &out)
 {
-    FILE *f = fopen(path.c_str(), "rb");
-    if (!f) return false;
-    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return false; }
-    long sz = ftell(f);
-    if (sz < 0 || sz > 2 * 1024 * 1024) { fclose(f); return false; }
-    rewind(f);
-    out.resize((size_t)sz);
-    size_t n = (sz > 0) ? fread(&out[0], 1, (size_t)sz, f) : 0;
-    fclose(f);
-    out.resize(n);
-    return true;
+    return ps_fs::read_file(path, out);
 }
 
 static bool write_file_atomic(const std::string &path, const std::string &content)
 {
-    std::string tmp = path + ".tmp";
-    FILE *f = fopen(tmp.c_str(), "wb");
-    if (!f) return false;
-    bool ok = content.empty() ||
-              fwrite(content.data(), 1, content.size(), f) == content.size();
-    if (ok && fflush(f) != 0) ok = false;
-    if (fclose(f) != 0) ok = false;
-    if (!ok) {
-        remove(tmp.c_str());
-        return false;
-    }
-    if (rename(tmp.c_str(), path.c_str()) != 0) {
-        remove(path.c_str());
-        if (rename(tmp.c_str(), path.c_str()) != 0) {
-            remove(tmp.c_str());
-            return false;
-        }
-    }
-    return true;
+    return ps_fs::write_atomic(path, content);
 }
 
 static bool has_md_ext(const std::string &name)

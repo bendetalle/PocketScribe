@@ -1,5 +1,7 @@
 /* keymap.cpp -- Action-dispatch keymap table & .pocketscribe/keymap.json (US-060). */
 #include "keymap.h"
+#include "ps_fs.h"
+#include "ps_json.h"
 
 #include <cctype>
 #include <cstdio>
@@ -412,40 +414,12 @@ KeyAction KeymapTable::dispatch(KeyContext ctx, uint8_t norm_mod,
 /* ---- Minimal self-contained JSON helpers ---- */
 static bool read_file_bytes(const std::string &path, std::string &out)
 {
-    FILE *f = fopen(path.c_str(), "rb");
-    if (!f) return false;
-    if (fseek(f, 0, SEEK_END) != 0) { fclose(f); return false; }
-    long sz = ftell(f);
-    if (sz < 0 || sz > 256 * 1024) { fclose(f); return false; }
-    rewind(f);
-    out.resize((size_t)sz);
-    size_t n = sz > 0 ? fread(&out[0], 1, (size_t)sz, f) : 0;
-    fclose(f);
-    out.resize(n);
-    return true;
+    return ps_fs::read_file(path, out, 256u * 1024u);
 }
 
 static bool write_file_atomic(const std::string &path, const std::string &content)
 {
-    std::string tmp = path + ".tmp";
-    FILE *f = fopen(tmp.c_str(), "wb");
-    if (!f) return false;
-    bool ok = content.empty() ||
-              fwrite(content.data(), 1, content.size(), f) == content.size();
-    if (ok && fflush(f) != 0) ok = false;
-    if (fclose(f) != 0) ok = false;
-    if (!ok) {
-        remove(tmp.c_str());
-        return false;
-    }
-    if (rename(tmp.c_str(), path.c_str()) != 0) {
-        remove(path.c_str());
-        if (rename(tmp.c_str(), path.c_str()) != 0) {
-            remove(tmp.c_str());
-            return false;
-        }
-    }
-    return true;
+    return ps_fs::write_atomic(path, content);
 }
 
 static std::string json_escape(const std::string &s)
@@ -481,63 +455,20 @@ static void skip_ws(const std::string &s, size_t &i)
 
 static bool parse_json_string(const std::string &s, size_t &i, std::string &out)
 {
-    skip_ws(s, i);
-    if (i >= s.size() || s[i] != '"') return false;
-    i++;
-    out.clear();
-    while (i < s.size()) {
-        char c = s[i++];
-        if (c == '"') return true;
-        if (c == '\\') {
-            if (i >= s.size()) return false;
-            char e = s[i++];
-            switch (e) {
-            case '"':  out.push_back('"');  break;
-            case '\\': out.push_back('\\'); break;
-            case '/':  out.push_back('/');  break;
-            case 'n':  out.push_back('\n'); break;
-            case 'r':  out.push_back('\r'); break;
-            case 't':  out.push_back('\t'); break;
-            default:   out.push_back(e);    break;
-            }
-        } else {
-            out.push_back(c);
-        }
-    }
-    return false;
+    const char *p = s.data() + i;
+    const char *end = s.data() + s.size();
+    bool ok = ps_json::parse_string(p, end, out);
+    i = (size_t)(p - s.data());
+    return ok;
 }
 
 static bool skip_json_value(const std::string &s, size_t &i)
 {
-    skip_ws(s, i);
-    if (i >= s.size()) return false;
-    if (s[i] == '"') {
-        std::string tmp;
-        return parse_json_string(s, i, tmp);
-    }
-    if (s[i] == '{' || s[i] == '[') {
-        char close = (s[i] == '{') ? '}' : ']';
-        int depth = 0;
-        while (i < s.size()) {
-            char c = s[i++];
-            if (c == '"') {
-                i--;
-                std::string tmp;
-                if (!parse_json_string(s, i, tmp)) return false;
-            } else if (c == '{' || c == '[') {
-                depth++;
-            } else if (c == '}' || c == ']') {
-                depth--;
-                if (depth == 0) return c == close || true;
-            }
-        }
-        return false;
-    }
-    while (i < s.size() && s[i] != ',' && s[i] != '}' && s[i] != ']' &&
-           !std::isspace((unsigned char)s[i])) {
-        i++;
-    }
-    return true;
+    const char *p = s.data() + i;
+    const char *end = s.data() + s.size();
+    bool ok = ps_json::skip_value(p, end);
+    i = (size_t)(p - s.data());
+    return ok;
 }
 
 static std::string keymap_dir(const std::string &sd_root)
