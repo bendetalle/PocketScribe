@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - 'Documentation/**'
+      - '*.md'
+      - '.gitignore'
+  pull_request:
+    paths-ignore:
+      - 'Documentation/**'
+      - '*.md'
+      - '.gitignore'
+
+permissions:
+  contents: read
+
+jobs:
+  host-tests:
+    name: Host Tests & Linux Config
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Verify Linux sdkconfig tool syntax
+        run: python3 -m py_compile linux/tools/gen_sdkconfig.py
+
+      - name: Run Host Unit Tests (editor & git_sync)
+        run: |
+          for runner in firmware/components/editor/test/host/run.sh firmware/components/git_sync/test/host/run.sh; do
+            if [ -f "$runner" ]; then
+              echo "::group::$runner"
+              bash "$runner"
+              echo "::endgroup::"
+            fi
+          done
