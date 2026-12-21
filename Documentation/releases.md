@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.19.1` — Deep-Sleep Once-Guard, `esp_timer` Offload, USB MSC Guard & Single-Lock Teardown (`RD-026` / `US-081`)
+- **Date:** 2026-12-21
+- **Commit:** `9b4b0cd` *(US-081: atomic once-guard, offload sleep & BLE forget from esp_timer, USB MSC idle-inhibit/FatFs guard/spinlock, and single continuous LVGL lock through deep-sleep teardown)*
+- **Initiative:** `RD-026` (`OKR-04.1`)
+- **Stories:** `US-081`
+- **Highlights:**
+  - **Atomic Once-Guard & `esp_timer` Offload (`F-20`):** Guarded `standby_enter_sleep()` with `__atomic_exchange_n` and deferred inactivity sleep, no-keyboard timeout, Power-button sleep, and `ble_keyboard_forget_all()` out of the `esp_timer` task onto the LVGL task.
+  - **USB MSC FAT32 Guard & Spinlock Init (`F-21`):** Added `standby_set_idle_inhibit(true)` while USB MSC is active, skipped FatFs writes (`editor_ui_save_all_docs()` and `editor_ui_render_sleep_stats()`) during sleep if MSC was active, and guarded lazy `s_lock` creation in `usb_msc.cpp` with a `portMUX_TYPE` spinlock.
+  - **Single Continuous LVGL Lock (`F-22`):** Acquired `draftling_lvgl_port_lock(5000)` once at the start of deep-sleep teardown and held it continuously across autosave, Sleep Stats, `sd_card_deinit()`, and `display_deep_sleep_prepare()` into `esp_deep_sleep_start()`.
+  - **Version Bump:** Bumped `PROJECT_VER` to `0.19.1` in `firmware/CMakeLists.txt`.
+
 ## `v0.19.0` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening (`RD-025`)
 - **Date:** 2026-12-21
 - **Commit:** `9410b07` *(RD-025 firmware security, crash-safe ps_fs/ps_json, dual-boot verification & editor module correctness fixes + X4 v2 BLE compatibility fix)*

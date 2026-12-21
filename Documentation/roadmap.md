@@ -6,22 +6,23 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-> `RD-025` graduated to **🟢 DONE** below. Ready to promote **`RD-026`** when requested.
-
----
-
-## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
-
 ### `RD-026` — Sleep/Driver Concurrency, Modularization, Runtime Efficiency & History Cleanup
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-01.1` & `OKR-03.1`)*
 - **Domain:** Firmware Stability & Architecture | **Priority:** Medium | **Value / Effort:** High / Large
 - **Traceability:** `BL-041`, `BL-042`, `BL-043`
 - **Problem:** Deep-sleep teardown runs inside the 3.5 KB `esp_timer` task with split LVGL locks and USB MSC FAT32 risk; cross-task races affect key-repeat, `wifi_state_cb`, BLE LEDs, and EPD SPI-DMA; `editor_ui.cpp` and `main.cpp` remain monolithic; and pre-public git history retains private repo names.
 - **Outcome:** Sleep, USB MSC, Wi-Fi, BLE, and EPD DMA are race-free, `editor_ui.cpp` and `main.cpp` are cleanly modularized, hot non-typing paths are optimized, and git history is cleanly scrubbed via Option B1 (`git-filter-repo`) before going public.
-- **Candidate Scope:**
-  - Offload inactivity sleep & `ble_keyboard_forget_all()` from `esp_timer` with single-lock teardown and USB MSC guard; fix `s_repeat_*`, `wifi_state_cb` AB-BA deadlock, BLE `send_leds` UAF/RPA bonds/boot-ext, EPD SPI-DMA semaphore, `wifi_manager_disconnect` mutex, `fmt_task`/`git_sync_cb` `lv_async_call`, `editor_ui` safety/modal leaks, and `battery`/`lvgl_port`/`sd_card` hygiene (`F-20`–`F-24` + Med/Low).
-  - Modularize `editor_ui.cpp` and `main.cpp` + `power_sleep.cpp`; apply PSRAM (`git_merge` + controller-specific EPD buffers), binary-search (`off_map_get` / `git_oidset_has`), single-stat/dirty `index.json`, and `QuickPinPicker`/`nav`/`sleep_stats` efficiency wins (`Section 5C/5D`).
-  - Execute Option B1 (`git-filter-repo`) history scrub prior to public launch (scrubbing private repo/project names and removing historical `AGENTS.md` / `Documentation/governance.md`).
+- **Active Stories:**
+  - `US-081` (`BL-041`) — Atomic once-guard in `standby_enter_sleep()`, offload inactivity sleep & `ble_keyboard_forget_all()` out of `esp_timer`, USB MSC idle-inhibit + FatFs write skip + spinlock `s_lock` init, and single continuous LVGL lock through deep-sleep teardown (`F-20`, `F-21`, `F-22`).
+  - `US-082` (`BL-042`) — Fix `s_repeat_*` race (`F-23`), `wifi_state_cb()` AB-BA deadlock (`F-24`), BLE `send_leds()` UAF/RPA bonds/boot-ext, EPD SPI-DMA semaphore, `wifi_manager_disconnect()` mutex, `fmt_task`/`git_sync_cb` `lv_async_call`, `editor_ui` safety/modal resets, and `battery`/`lvgl_port`/`sd_card` hygiene.
+  - `US-083` (`BL-043`) — Split `editor_ui.cpp` and `main.cpp` + `power_sleep.cpp`; PSRAM `git_merge` + controller-specific EPD buffers; binary-search `off_map_get()` / `git_oidset_has()`; single-stat dir walk + dirty `index.json`; `QuickPinPicker`/`nav`/`sleep_stats` wins; Option B1 (`git-filter-repo`) history scrub before public launch.
+- **Definition of Done (Initiative-Level Gate):** `0` diff lines on `editor.cpp`, host ASan/UBSan suites passing, `web_client` WASM passing, `linux/tools/gen_sdkconfig.py` passing, ESP-IDF `xteink_x4_classic` build passing, and independent read-only auditor subagent `APPROVED` verdict with `file:line` citations.
+
+---
+
+## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
+
+> `RD-026` promoted to **🔥 NOW** above.
 
 ---
 

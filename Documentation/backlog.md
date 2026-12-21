@@ -2,6 +2,45 @@
 
 ---
 
+## 🔥 Active Sprint User Stories (`NOW` — `RD-026`)
+
+### `US-081` — Defer Sleep & BLE Forget Out of `esp_timer`, Guard USB MSC & Single-Lock Deep-Sleep Teardown (`BL-041`)
+- **Initiative:** `RD-026` | **Target KR:** `OKR-04.1` | **Status:** `Done`
+- **Narrative:** As an Xteink X4 writer relying on auto-sleep, USB Mass Storage, and hardware buttons, I want deep-sleep teardown and `ble_keyboard_forget_all()` deferred out of the 3.5 KB `esp_timer` task with an atomic once-guard, USB MSC protected against FAT32 corruption on sleep, and a single continuous LVGL lock held into `esp_deep_sleep_start()`, so that sleep and USB transfers never overflow stacks, race, or corrupt my SD card.
+- **Acceptance Criteria:**
+  - **Scenario 1: Atomic Once-Guard & `esp_timer` Offload (`F-20`)**
+    - **Given** `standby.cpp`, `main.cpp`, and `editor_ui.cpp`
+    - **When** inactivity timeout, no-keyboard timeout, Power-button sleep, or Up-button 2 s hold (`ble_keyboard_forget_all()`) fires
+    - **Then** `standby_enter_sleep()` executes at most once via `__atomic_exchange_n`, and neither deep-sleep teardown nor `ble_keyboard_forget_all()` runs inside the `esp_timer` task — both are deferred onto the LVGL task.
+  - **Scenario 2: USB MSC FAT32 Guard & Spinlock-Protected `s_lock` Init (`F-21`)**
+    - **Given** `usb_msc.cpp`, `editor_ui.cpp`, and `main.cpp`
+    - **When** USB MSC mode is active (`RO` or `RW`) and idle timers or deep sleep trigger
+    - **Then** `standby_set_idle_inhibit(true)` blocks autonomous idle sleep while MSC is active, `pre_sleep_autosave()` stops MSC and skips FatFs writes (`editor_ui_save_all_docs()` and `editor_ui_render_sleep_stats()`) if MSC was active, and lazy `s_lock` creation in `usb_msc.cpp` is guarded with a `portMUX_TYPE` spinlock.
+  - **Scenario 3: Single Continuous LVGL Lock Through Deep-Sleep Teardown (`F-22`)**
+    - **Given** `pre_sleep_xteink_x4_classic_deinit()` and `pre_sleep_autosave()` in `main.cpp`
+    - **When** deep-sleep teardown runs
+    - **Then** `draftling_lvgl_port_lock(5000)` is acquired once at the start of teardown and held continuously across autosave, Sleep Stats, `sd_card_deinit()`, and `display_deep_sleep_prepare()` into `esp_deep_sleep_start()`.
+
+### `US-082` — Fix Cross-Task UI, Key-Repeat, Wi-Fi Deadlock, BLE, EPD SPI-DMA & Driver Concurrency Races (`BL-042`)
+- **Initiative:** `RD-026` | **Target KR:** `OKR-04.1` | **Status:** `Todo`
+- **Narrative:** As a daily PocketScribe writer using BLE keyboards, Wi-Fi Git sync, and E-Ink refresh, I want cross-task races across `editor_ui`, `wifi_manager`, `ble_keyboard`, `display_xteink_epd`, `battery`, `lvgl_port`, and `sd_card` resolved cleanly, so that the device never deadlocks, drops Wi-Fi transitions, repeats stuck keys, or corrupts buffers.
+- **Acceptance Criteria:**
+  - **Scenario 1: Audited Concurrency & Driver Fixes (`F-23`, `F-24` + Driver/UI Med/Low)**
+    - **Given** `editor_ui.cpp`, `wifi_manager.cpp`, `ble_keyboard.cpp`, `display_xteink_epd.cpp`, `battery.cpp`, `lvgl_port.cpp`, and `sd_card.cpp`
+    - **When** key-repeat, Wi-Fi state callbacks, BLE LED/RPA/boot-ext handling, EPD SPI-DMA transfers, and `fmt_task`/`git_sync_cb` UI updates run concurrently
+    - **Then** `s_repeat_*` is race-free, `wifi_state_cb()` uses a spinlock queue without taking the LVGL mutex, BLE `send_leds()`/RPA/boot-ext are hardened, EPD SPI-DMA uses a completion semaphore, `fmt_task`/`git_sync_cb` marshal via `lv_async_call`, and driver thread/buffer hygiene fixes land with `0` changes to `editor.cpp`.
+
+### `US-083` — Modularize `editor_ui.cpp`/`main.cpp`, Optimize Hot Non-Typing Paths & Option B1 History Scrub (`BL-043`)
+- **Initiative:** `RD-026` | **Target KR:** `OKR-04.1` | **Status:** `Todo`
+- **Narrative:** As a maintainer preparing PocketScribe for public release, I want `editor_ui.cpp` and `main.cpp` cleanly modularized, key PSRAM/search/cache efficiency wins landed outside `editor.cpp`, and private names/historical internal docs scrubbed from git history via Option B1 (`git-filter-repo`), so that the codebase is maintainable, fast, and safe to open-source.
+- **Acceptance Criteria:**
+  - **Scenario 1: Modularization, Efficiency Wins & Option B1 Scrub (§5C-2/3, §5D, `P-03`)**
+    - **Given** `editor_ui.cpp`, `main.cpp`, `git_merge.c`, `git_pack.c`, `git_odb.c`, `display_xteink_epd.cpp`, `inspector_ui.cpp`, `pocketscribe_nav.cpp`, and git history
+    - **When** modularization, PSRAM/binary-search/caching optimizations, and Option B1 history rewrite run
+    - **Then** `editor_ui.cpp` and `main.cpp` are split cleanly, PSRAM and search/walk wins are verified, private names and historical `AGENTS.md`/`Documentation/governance.md` are removed from history, and `editor.cpp` has `0` changes.
+
+---
+
 ## ✅ Completed User Stories (`DONE` — `RD-025`)
 
 ### `US-074` — Harden `git_sync` Against Untrusted OIDs, Overflows, HTTP Creds & Packfile Edge Cases (`BL-034`)
@@ -922,7 +961,7 @@
 | **BL-038** | Shallow `dual_boot.cpp` image verification & unsafe caller teardown (`F-25`) | Hardware / Dual-Boot | High | Done | `RD-025` | `OKR-04.1` | Added `verify_app_partition_full()` calling `esp_image_verify(ESP_IMAGE_VERIFY, ...)` + `meta.image.chip_id == CONFIG_IDF_FIRMWARE_CHIP_ID` before reading/erasing/writing `otadata`; added `esp_ota_get_app_partition_count()` check (`app_count >= 2u`, `dest_slot < app_count`); checked `editor_ui_save_all_docs() != 0` to abort switch cleanly and stopped `usb_msc` + `ble_keyboard_shutdown()` before `sd_card_deinit()` / `esp_restart()` (`US-078`, Auditor `APPROVED`). |
 | **BL-039** | Six non-crash-safe `write_file_atomic()` copies, unbounded SD/JSON recursion & duplicated FS/JSON helpers (`F-19`, `F-05`, §5C-4) | Data Integrity | High | Done | `RD-025` | `OKR-04.1` | Added shared `ps_fs.h` (`write_atomic` via `.dtmp` + `fflush`/`fsync` + `sd_card_replace_with()` on ESP32 / `.bak` rollback on host, `read_file` with size cap + `ferror()`/short-read checks, `kMaxTreeDepth = 16`) and `ps_json.h` (`kMaxDepth = 32`, UTF-16 surrogate pair decoding, clamped `parse_uint32`); routed all 6 modules (`ws_structure`, `project_config`, `inspector_ui`, `outliner_ui`, `keymap`, `sleep_stats`) + `binder_ui` `collect_dirs_rec` through them (`~7.5 KB` flash saved, `US-079`, Auditor `APPROVED`). |
 | **BL-040** | Editor module correctness & data-integrity bugs (`F-28`–`F-32` + Editor Med/Low) | Pocket Writing UX | High | Done | `RD-025` | `OKR-04.1` | Fixed `pocketscribe_nav` (`confirming_delete_`/`moving_binder_file_` cleared across transitions, `step.ctrl`/`step.alt` cleared in `PageUp`/`PageDown`, `on_card_click` delete guard, `LV_EVENT_DELETE` + `active_scr` NULL check); `inspector_ui` (rebound `NavCycleFlag` `before_write` flush); `keymap` (bare `Space`/`Tab` reserved in Global/Editor, staged + fixed-point swap load in `KeymapTable::load()`); `md_editor` (`md_enter()` prefix copied before mutation + clamped indent, static `md_line_info_t`); and `sleep_stats` (`HISTORY_MARK_END` searched after start marker, `INT64_MIN`-safe `format_signed_words()`, `ps_fs::read_file()`) (`US-080`, Auditor `APPROVED`). |
-| **BL-041** | Deep-sleep `esp_timer` stack overflow/re-entrancy, USB MSC FAT32 corruption & unlocked split-lock teardown (`F-20`, `F-21`, `F-22`) | Hardware / Reliability | High | Open | `RD-026` | `OKR-04.1` | Add atomic once-guard to `standby_enter_sleep()`; offload inactivity sleep & `ble_keyboard_forget_all()` out of `esp_timer`; inhibit idle sleep during USB MSC and skip FatFs writes if MSC was active (plus spinlock on `s_lock`); hold a single continuous LVGL lock through deep-sleep teardown. |
+| **BL-041** | Deep-sleep `esp_timer` stack overflow/re-entrancy, USB MSC FAT32 corruption & unlocked split-lock teardown (`F-20`, `F-21`, `F-22`) | Hardware / Reliability | High | Done | `RD-026` | `OKR-04.1` | Added atomic once-guard (`__atomic_exchange_n`) to `standby_enter_sleep()`; added `standby_set_sleep_request_cb()` and deferred inactivity/no-KB sleep (`editor_ui_request_idle_sleep()`) and `ble_keyboard_forget_all()` (`editor_ui_request_forget_ble()`) onto LVGL task with atomic flags; inhibited idle sleep during USB MSC (guarded `ptimer_stop()`), skipped FatFs writes (`editor_ui_save_all_docs()` & `editor_ui_render_sleep_stats()`) in `pre_sleep_autosave()` if MSC was active, and spinlock-guarded `usb_msc` `s_lock` init with acquire/release atomics; held single continuous recursive LVGL lock through `pre_sleep_xteink_x4_classic_deinit()` (`US-081`, Auditor `APPROVED`). |
 | **BL-042** | Cross-task UI & driver concurrency races (`F-23`, `F-24` + Driver/UI Med/Low) | Firmware Concurrency | High | Open | `RD-026` | `OKR-04.1` | Fix `s_repeat_*` cross-task race (`F-23`) and `wifi_state_cb()` spinlock/AB-BA deadlock (`F-24`); fix BLE `send_leds()` UAF, RPA ghost bonds & boot-ext offset; add `display_xteink_epd.cpp` SPI-DMA completion semaphore; fix `wifi_manager_disconnect()` mutex, `fmt_task`/`git_sync_cb` `lv_async_call` marshaling, `editor_ui` safety/modal resets, and `battery.cpp`/`lvgl_port.cpp`/`sd_card.cpp` thread/buffer hygiene. |
 | **BL-043** | `editor_ui.cpp` / `main.cpp` modularization, runtime/RAM efficiency & Option B1 git history scrub (§5C-2/3, §5D, `P-03` Option B1) | Architecture & Efficiency | Medium | Open | `RD-026` | `OKR-04.1` | Split `editor_ui.cpp` into 6–7 modules and `main.cpp` + `power_sleep.cpp`; move `git_merge_trees_flat()` to PSRAM; binary-search `off_map_get()` & optimize `git_oidset_has()`; single-stat dir walk + dirty `index.json`; controller-specific EPD PSRAM buffers; allocation-free `QuickPinPickerModel` / fast `try_fast_selection_update` / `sleep_stats` dedup; execute Option B1 (`git-filter-repo`) history scrub (private names + historical `AGENTS.md` / `Documentation/governance.md`) before public launch. |
 | **BL-044** | *(Opt-In / Deferred)* `editor.cpp` non-keystroke save/frontmatter/reload hygiene (`F-33` + low `editor.cpp` edge cases) | Core Editor (Opt-In) | Medium | Open | `Deferred` | `OKR-01.1` | Strictly opt-in to preserve `0` diff in `editor.cpp` unless explicitly approved: zero-copy 3-part `editor_save_file()`, `editor_set_frontmatter()` OOM safety, trailing `invalidate_caches()` cleanup, `meta_path_for(NULL)` guard, `size_t` capacity subtraction, `undo_growth` peak check, and `save_file_as()` rollback (all off the keystroke path). |

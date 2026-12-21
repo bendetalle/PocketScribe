@@ -609,9 +609,9 @@
       "id": "BL-041",
       "impact": "Add atomic once-guard to standby_enter_sleep(); offload inactivity sleep & ble_keyboard_forget_all() out of esp_timer; inhibit idle sleep during USB MSC and skip FatFs writes if MSC was active (plus spinlock on s_lock); hold single continuous LVGL lock through deep-sleep teardown.",
       "linkedInitiative": "RD-026",
-      "resolution": "",
+      "resolution": "Added atomic once-guard (__atomic_exchange_n) to standby_enter_sleep(); deferred inactivity/no-KB sleep (editor_ui_request_idle_sleep) and ble_keyboard_forget_all() (editor_ui_request_forget_ble) out of esp_timer onto LVGL task with atomic flags; inhibited idle sleep during USB MSC (guarded ptimer_stop), skipped FatFs writes (editor_ui_save_all_docs & editor_ui_render_sleep_stats) if MSC was active, and spinlock-guarded usb_msc s_lock init with acquire/release atomics; held single continuous recursive LVGL lock through pre_sleep_xteink_x4_classic_deinit() (US-081, Auditor APPROVED).",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-04.1",
       "title": "Deep-sleep esp_timer stack overflow/re-entrancy, USB MSC FAT32 corruption & unlocked split-lock teardown (F-20, F-21, F-22)"
     },
@@ -662,6 +662,23 @@
     }
   ],
   "releases": [
+    {
+      "backlogIds": [
+        "BL-041"
+      ],
+      "commit": "9b4b0cd",
+      "commitSha": "9b4b0cd",
+      "date": "2026-12-21",
+      "initiativeId": "RD-026",
+      "notes": "US-081 (BL-041) patch release: atomic once-guard in standby_enter_sleep(), offload sleep & ble_keyboard_forget_all() out of esp_timer onto LVGL task, USB MSC idle-inhibit + FatFs write skip + spinlock-protected s_lock init, single continuous LVGL lock through deep-sleep teardown (F-20..F-22), and PROJECT_VER bumped to 0.19.1.",
+      "repoUrl": "https://github.com/bendetalle/PocketScribe",
+      "storyIds": [
+        "US-081"
+      ],
+      "title": "Deep-Sleep Once-Guard, esp_timer Offload, USB MSC Guard & Single-Lock Teardown",
+      "type": "patch",
+      "version": "v0.19.1"
+    },
     {
       "backlogIds": [
         "BL-034",
@@ -1304,7 +1321,6 @@
       "id": "RD-012",
       "title": "X4 Bezel Margins, Lexend Deca 14pt Typography & E-Ink Flicker Reduction",
       "horizon": "done",
-      "status": "done",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.1",
       "domain": "Pocket Writing UX",
@@ -1324,14 +1340,12 @@
         "BL-009",
         "BL-010"
       ],
-      "release": "v0.11.0",
-      "column": "done"
+      "release": "v0.11.0"
     },
     {
       "id": "RD-013",
       "title": "Markdown Drafting Ergonomics (PageUp/PageDown, Auto-Bullets & Cross-Project Pinning)",
       "horizon": "done",
-      "status": "done",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.2",
       "domain": "Pocket Writing UX",
@@ -1360,14 +1374,12 @@
         "US-047",
         "US-048"
       ],
-      "release": "v0.12.0",
-      "column": "done"
+      "release": "v0.12.0"
     },
     {
       "id": "RD-014",
       "title": "Extended Sleep Stats & Word-Smith/ws-history.md Session Telemetry",
       "horizon": "done",
-      "status": "done",
       "parentObjective": "OKR-03",
       "targetKR": "OKR-03.1",
       "domain": "Hardware & Telemetry",
@@ -1388,14 +1400,12 @@
         "US-055",
         "US-056"
       ],
-      "release": "v0.14.0",
-      "column": "done"
+      "release": "v0.14.0"
     },
     {
       "id": "RD-016",
       "title": "Wrap-Around Cursor Navigation Across All Menus & Lists",
       "horizon": "done",
-      "status": "done",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.2",
       "domain": "Pocket Writing UX",
@@ -1414,14 +1424,12 @@
         "US-058",
         "US-059"
       ],
-      "release": "v0.15.0",
-      "column": "done"
+      "release": "v0.15.0"
     },
     {
       "id": "RD-015",
       "title": "Minimalist F1 Menu Hierarchy, Non-Editor E-Ink Flicker Reduction & Web Server Removal",
       "horizon": "done",
-      "status": "done",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.2",
       "domain": "Pocket Writing UX",
@@ -1450,14 +1458,12 @@
         "US-052",
         "US-053"
       ],
-      "release": "v0.13.0",
-      "column": "done"
+      "release": "v0.13.0"
     },
     {
       "id": "RD-011",
       "title": "Optional Sibling Word-Smith/ Companion Git Sync",
       "horizon": "done",
-      "status": "done",
       "parentObjective": "OKR-02",
       "targetKR": "OKR-02.1",
       "domain": "Obsidian Sync & Data",
@@ -1469,8 +1475,7 @@
         "US-038",
         "US-039"
       ],
-      "release": "v0.10.0",
-      "column": "done"
+      "release": "v0.10.0"
     },
     {
       "backlogIds": [
@@ -1484,7 +1489,6 @@
         "Word-Smith ws-structure.md atomic parser/writer and .pocketscribe/index.json cache (ws_structure.cpp)",
         "Recursive nested-folder 3-way Git sync with .pocketscribe/ exclusion (git_sync.cpp, git_merge.c)"
       ],
-      "column": "done",
       "domain": "Obsidian Sync & Data",
       "hypothesis": "Extending Draftling's existing git_odb.c nested-tree engine and adding isolated frontmatter.cpp and ws_structure.cpp modules will achieve 100% host-verified round-trip fidelity without touching the keystroke path.",
       "id": "RD-001",
@@ -1512,7 +1516,6 @@
         "Scene Outliner (Alt+O) with Word-Smith order, synopses, flags, Alt+Up/Down atomic reordering, and inline E/S editing (outliner_ui.cpp)",
         "Instant Tab / Alt+B / Alt+O modal navigation & LVGL 9.6 overlay verified in WebAssembly simulator (pocketscribe_nav.cpp)"
       ],
-      "column": "done",
       "domain": "Pocket Writing UX",
       "hypothesis": "Rendering the Project Homescreen, Modal Binder, and Scene Outliner directly from .pocketscribe/index.json inside isolated LVGL modules keeps navigation instant and avoids bloating editor_ui.cpp.",
       "id": "RD-002",
@@ -1540,7 +1543,6 @@
         "Per-project atomic persistence of split_ratio (50/50, 2/3, 1/3) and last_pinned_file in .pocketscribe/config.json with safe missing/traversal path fallback (US-011)",
         "Isolated inspector_ui module with zero editor.cpp changes (0 ms typing overhead), 7 ASan/UBSan host suites passing, LVGL 9.6 WASM verified, and adversarial audit PASS (US-012)"
       ],
-      "column": "done",
       "domain": "Pocket Writing UX",
       "hypothesis": "Driving Draftling's existing s_panes[1] and 2-doc pool (EDITOR_MAX_DOCS=2) through an isolated inspector_ui.cpp module delivers Scrivener-style reference drafting with zero keystroke-path overhead.",
       "id": "RD-003",
@@ -1570,7 +1572,6 @@
         "Minimalist white-background Sleep Stats Screen (sleep_stats.cpp) hooked into pre_sleep_autosave() with full rotation and bezel-margin support (US-015)",
         "Zero editor.cpp changes (0 ms typing overhead), 8/8 ASan/UBSan host suites passing (phase4 151 checks), clean LVGL 9.6 WASM build, and adversarial audit PASS (US-016)"
       ],
-      "column": "done",
       "domain": "Hardware & Firmware",
       "hypothesis": "Aligning partitions_xteink_x4_classic.csv to CrossPoint's exact 6.25 MB layout, implementing XType's direct BootRecord otadata slot switcher (dual_boot.cpp), and replacing the blank wipe in pre_sleep_autosave() with an isolated Sleep Stats Screen (sleep_stats.cpp) will deliver a rock-solid daily driver with zero keystroke-path overhead.",
       "id": "RD-004",
@@ -1598,7 +1599,6 @@
         "Binder in-place file (N), folder (F), and destination-picker move (M) actions with path-traversal protection and atomic .pocketscribe/index.json key migration (US-021, US-022)",
         "Right-hand clickable X4 button rail, unified 1-bit card styling across F1 Menu & Settings (LV_FONT_DEFAULT, Quit PocketScribe, GitHub git.cfg setup prompt), Action->Key Help page, and letter/Cmd/Ctrl shortcuts with zero editor.cpp changes (US-020)"
       ],
-      "column": "done",
       "domain": "Pocket Writing UX",
       "hypothesis": "Making pocketscribe_nav's Project Homescreen the default cold-boot/Esc destination, tightening card density to 0 px vertical gap, and giving Binder vs. Outliner distinct visual roles with consistent shortcut footers will eliminate navigation confusion with zero keystroke-path overhead.",
       "id": "RD-005",
@@ -1627,7 +1627,6 @@
         "UC8279 dirty-box 0x90 partial window, 600 ms Settle pass, 1500 ms POWER_OFF, and 20 MHz SPI tuning (US-029)",
         "Homescreen fast selection redraw (no black flash), modal footer status routing, pre-sleep LVGL lock hardening, and physical CW2017/SDMMC/7-button/BLE/USB-MSC/Wi-Fi-sync/Sleep-Stats verification (US-030)"
       ],
-      "column": "done",
       "domain": "Hardware & Firmware",
       "hypothesis": "Building with sdkconfig.defaults.xteink_x4_classic, flashing to the CrossPoint-aligned ota_0/ota_1 layout (docs/xteink-x4-v2-bringup.md), and adding sub-window 0x90 partial updates + 20 MHz SPI tuning + a 600 ms post-typing Settle pass on UC8279 (alongside SSD1677/UC8179 Quick LUTs) will hit XType-class typing speed and ink contrast on real silicon.",
       "id": "RD-007",
@@ -1654,7 +1653,6 @@
         "Lossless Obsidian + Word-Smith nested-folder round-trip and concurrent 3-way merge with .pocketscribe/ exclusion (US-024, US-025)",
         "Post-sync .pocketscribe/index.json & Homescreen/Binder/Outliner/Inspector refresh, selective sync_enabled enforcement, [SYNC: --] state, and modal context_project() fix (US-025, US-026)"
       ],
-      "column": "done",
       "domain": "Obsidian Sync & Data",
       "hypothesis": "Testing git.cfg (repo_url, branch=main, fine-grained PAT token, username=x-access-token) against a real private GitHub repository with concurrent desktop Obsidian + Word-Smith edits will confirm 1:1 vault continuity and surface any real-world TLS, auth, or merge edge cases.",
       "id": "RD-008",
@@ -1677,7 +1675,6 @@
     {
       "backlogIds": [],
       "bedrock": [],
-      "column": "done",
       "domain": "Pocket Writing UX",
       "hypothesis": "Extracting shortcut checks into an action-dispatch table backed by .pocketscribe/keymap.json will allow full user customization without adding latency to editor.cpp's keystroke path.",
       "id": "RD-006",
@@ -1704,7 +1701,6 @@
       ],
       "title": "User-Customizable Keyboard Shortcuts (keymap.json)",
       "horizon": "done",
-      "status": "done",
       "release": "v0.16.1"
     },
     {
@@ -1713,7 +1709,6 @@
         "Shared 96x72 1-bit sculpted keycap (pilcrow) + ruled folded page motif and 392x47 Montserrat wordmark across Boot (s_scr_ble_prompt, 1500 ms cold-boot splash) and Sleep Stats (sleep_stats.cpp with 1-bit Montserrat 16/22/32 ps_sleep_font.h)",
         "Unified Montserrat 16/22 UI typography, Rolodex cards (2 px box + 6 px left accent bar, no horizontal dividers) across Homescreen, Outliner, and F1 Menu/Settings, page-chunked pagination, full-width layout, and ESP-IDF FATFS rename() overwrite fix (v0.9.0-v0.9.5)"
       ],
-      "column": "done",
       "domain": "Pocket Writing UX",
       "hypothesis": "Designing a bespoke 1-bit PocketScribe boot screen in editor_ui.cpp with a minimal portable-typewriter & travel emblem and a brief cold-boot splash timer will establish clear product identity without adding any latency to editor.cpp.",
       "id": "RD-009",
@@ -1743,7 +1738,6 @@
         "Increased card/row geometry (60 px cards, 32 px Binder rows, 2 px borders, 6 px selection bars) preserving try_fast_selection_update() (US-033).",
         "Implemented Option A editor polish: Focus Mode (Ctrl+H), default 21 px Hack editor font, LVGL_TASK_MIN_DELAY_MS=5, v0.8.x headers, direct X4 Homescreen cold boot, Word-Smith/ resolution & hiding (BL-005, BL-006), and Power 2s hold sleep (v0.8.4) with zero editor.cpp changes (US-034)."
       ],
-      "column": "done",
       "domain": "Pocket Writing UX",
       "hypothesis": "Explicit font sizing (FONT_18/FONT_20 titles, FONT_16 body/meta, or a bolder 1-bit-tuned font), 56-64 px card heights, custom 1-bit icon glyphs, and Option A editor polish (focus mode + tighter flush loop) across pocketscribe_nav.cpp and editor_ui.cpp will deliver XType-class visual appeal and drafting satisfaction with zero editor.cpp overhead.",
       "id": "RD-010",
@@ -1768,7 +1762,6 @@
       "id": "RD-023",
       "title": "Lean X4 Codebase Pruning & Dead Upstream Feature Removal",
       "horizon": "done",
-      "status": "Done",
       "parentObjective": "OKR-03",
       "targetKR": "OKR-03.1",
       "domain": "Firmware & Codebase Hygiene",
@@ -1786,14 +1779,12 @@
       "backlogIds": [
         "BL-029"
       ],
-      "release": "v0.17.0",
-      "column": "done"
+      "release": "v0.17.0"
     },
     {
       "id": "RD-024",
       "title": "Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening)",
       "horizon": "done",
-      "status": "Done",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.1",
       "domain": "Open-Source Readiness & Security",
@@ -1814,14 +1805,12 @@
         "BL-032",
         "BL-033"
       ],
-      "release": "v0.18.0",
-      "column": "done"
+      "release": "v0.18.0"
     },
     {
       "id": "RD-025",
       "title": "Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening",
       "horizon": "done",
-      "status": "Done",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.1",
       "domain": "Firmware Security & Reliability",
@@ -1847,14 +1836,12 @@
         "BL-039",
         "BL-040"
       ],
-      "release": "v0.19.0",
-      "column": "done"
+      "release": "v0.19.0"
     },
     {
       "id": "RD-026",
       "title": "Sleep/Driver Concurrency, Modularization, Runtime Efficiency & History Cleanup",
-      "horizon": "next",
-      "status": "Next",
+      "horizon": "now",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.1",
       "domain": "Firmware Stability & Architecture",
@@ -1867,20 +1854,22 @@
         "Modularize editor_ui.cpp and main.cpp; apply PSRAM/binary-search/single-stat efficiency wins (Section 5C/5D)",
         "Execute Option B1 (git-filter-repo) history scrub prior to public launch"
       ],
-      "userStories": [],
+      "userStories": [
+        "US-081",
+        "US-082",
+        "US-083"
+      ],
       "backlogIds": [
         "BL-041",
         "BL-042",
         "BL-043"
       ],
-      "release": null,
-      "column": "next"
+      "release": null
     },
     {
       "id": "RD-019",
       "title": "Extended Active Battery Life & Instant BLE Keyboard Wake",
       "horizon": "later",
-      "status": "Later",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.2",
       "domain": "Hardware & Power",
@@ -1898,14 +1887,12 @@
         "Active Power Management (PM / Tickless Idle / BLE Modem Sleep)",
         "Desk-Range BLE TX Tuning",
         "Instant Cached-GATT Wake-to-Type"
-      ],
-      "column": "later"
+      ]
     },
     {
       "id": "RD-018",
       "title": "Zero-Friction GitHub QR Sign-In (OAuth Device Flow)",
       "horizon": "later",
-      "status": "Later",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.3",
       "domain": "Obsidian Sync & Data",
@@ -1920,14 +1907,12 @@
         "Zero-PAT Phone QR Onboarding",
         "Native RFC 8628 Device Flow",
         "On-Device Repo & Word-Smith/ Picker"
-      ],
-      "column": "later"
+      ]
     },
     {
       "id": "RD-021",
       "title": "Adaptive E-Ink Refresh Controls, Multi-Panel Tuning & Latency Profiler",
       "horizon": "later",
-      "status": "Later",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.1",
       "domain": "E-Ink Performance",
@@ -1945,14 +1930,12 @@
         "On-Demand Proofreading Contrast (Ctrl+E)",
         "X4 Panel-Lottery Self-Tuning",
         "Zero-Overhead Debug Latency Profiling"
-      ],
-      "column": "later"
+      ]
     },
     {
       "id": "RD-020",
       "title": "Cable-Free Wi-Fi Dual-Boot Reader Installer & Device Settings Backup",
       "horizon": "later",
-      "status": "Later",
       "parentObjective": "OKR-03",
       "targetKR": "OKR-03.1",
       "domain": "Hardware & Dual-Boot",
@@ -1969,14 +1952,12 @@
         "Cable-Free Companion E-Reader OTA",
         "Power-Loss-Safe Slot Flashing",
         "Automatic SD-Card NVS Recovery"
-      ],
-      "column": "later"
+      ]
     },
     {
       "id": "RD-017",
       "title": "Offline Spelling Check & Gentle Typo Suggestions",
       "horizon": "later",
-      "status": "Later",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.2",
       "domain": "Pocket Writing UX",
@@ -1991,14 +1972,12 @@
         "Zero-PSRAM Flash Dictionary",
         "Deferred Idle Checking (Ctrl+J)",
         "Custom Fiction & Worldbuilding Glossary"
-      ],
-      "column": "later"
+      ]
     },
     {
       "id": "RD-022",
       "title": "Distraction-Free Drafting Modes (Typewriter & Pagination)",
       "horizon": "later",
-      "status": "Later",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.2",
       "domain": "Pocket Writing UX",
@@ -2015,11 +1994,34 @@
         "Centered Typewriter Flow",
         "E-Ink Full-Page Flip Pagination",
         "Composable Focus Mode (Ctrl+H)"
-      ],
-      "column": "later"
+      ]
     }
   ],
   "stories": [
+    {
+      "id": "US-081",
+      "title": "Defer Sleep & BLE Forget Out of esp_timer, Guard USB MSC & Single-Lock Deep-Sleep Teardown",
+      "initiative": "RD-026",
+      "targetKR": "OKR-04.1",
+      "backlogId": "BL-041",
+      "status": "Done"
+    },
+    {
+      "id": "US-082",
+      "title": "Fix Cross-Task UI, Key-Repeat, Wi-Fi Deadlock, BLE, EPD SPI-DMA & Driver Concurrency Races",
+      "initiative": "RD-026",
+      "targetKR": "OKR-04.1",
+      "backlogId": "BL-042",
+      "status": "Todo"
+    },
+    {
+      "id": "US-083",
+      "title": "Modularize editor_ui.cpp/main.cpp, Optimize Hot Non-Typing Paths & Option B1 History Scrub",
+      "initiative": "RD-026",
+      "targetKR": "OKR-04.1",
+      "backlogId": "BL-043",
+      "status": "Todo"
+    },
     {
       "id": "US-049",
       "title": "Minimalist F1 Menu Top-Level & Sublevels (XType-Inspired)",
@@ -3345,13 +3347,13 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "12 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 graduated in RD-024; BL-034..BL-040 graduated in RD-025; BL-041..BL-043 remaining in RD-026)",
+          "current": "13 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 graduated in RD-024; BL-034..BL-040 graduated in RD-025; BL-041 Done in RD-026; BL-042..BL-043 remaining in RD-026)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
           "linkedInitiative": "RD-023, RD-024, RD-025, RD-026",
           "metric": "pre-public licensing, privacy, security, and concurrency audit backlog items (BL-029..BL-043)",
-          "score": 0.8,
+          "score": 0.87,
           "target": "15 of 15 resolved (100%)",
           "verb": "Resolve"
         },
