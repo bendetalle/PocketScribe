@@ -715,6 +715,8 @@ extern "C" esp_err_t wifi_manager_disconnect(void)
         set_state(WIFI_STATE_DISCONNECTED);
         return ESP_OK;
     }
+    bool locked = (s_op_mutex != NULL &&
+                   xSemaphoreTake(s_op_mutex, pdMS_TO_TICKS(5000)) == pdTRUE);
     s_auto_retry = false;
     esp_wifi_disconnect();
     esp_err_t err = esp_wifi_stop();
@@ -727,6 +729,7 @@ extern "C" esp_err_t wifi_manager_disconnect(void)
     s_ip_str[0] = '\0';
     s_ipv6_global = false;
     set_state(WIFI_STATE_DISCONNECTED);
+    if (locked) xSemaphoreGive(s_op_mutex);
     return err == ESP_ERR_WIFI_NOT_STARTED ? ESP_OK : err;
 }
 

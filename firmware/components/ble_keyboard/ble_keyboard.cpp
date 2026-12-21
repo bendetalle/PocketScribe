@@ -83,6 +83,7 @@ int64_t ble_keyboard_last_pairing_activity_us(void)                      { retur
 #include <cstdarg>
 #include <cstring>
 #include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 #include <freertos/task.h>
 #include <freertos/timers.h>
 #include <esp_timer.h>
@@ -426,6 +427,7 @@ static volatile int64_t s_last_pairing_us = 0;
 
 /* Active HIDH device handle (valid while connected) */
 static esp_hidh_dev_t *s_hidh_dev = NULL;
+static SemaphoreHandle_t s_hidh_lock = NULL;
 
 /* Target device address saved during scan for deferred connection */
 static esp_bd_addr_t s_target_bda;
@@ -895,8 +897,8 @@ static void process_keyboard_report(const uint8_t *data, int len,
         process_boot_report(data, len);
         return;
     case REPORT_FMT_BOOT_EXT:
-        ESP_LOGD(TAG, "Key-array (sticky, %d bytes)", len);
-        process_key_array(&data[1], len - 1, data[0]);
+        ESP_LOGD(TAG, "Extended boot protocol (sticky, %d bytes)", len);
+        process_boot_report(data, len);
         return;
     case REPORT_FMT_NKRO_BM:
         ESP_LOGD(TAG, "NKRO bitmap (sticky, %d bytes)", len);
@@ -1159,7 +1161,10 @@ static void hidh_callback(void *handler_args, esp_event_base_t base,
         s_connecting = false;
         s_link_authenticated = false;
         s_nc_pending = false;
+        if (s_led_timer) xTimerStop(s_led_timer, 0);
+        if (s_hidh_lock) xSemaphoreTake(s_hidh_lock, portMAX_DELAY);
         s_hidh_dev   = NULL;
+        if (s_hidh_lock) xSemaphoreGive(s_hidh_lock);
         s_battery_level = -1;
         memset(s_prev_keys, 0, sizeof(s_prev_keys));
         s_prev_key_count = 0;
@@ -1404,7 +1409,10 @@ static void hidh_recover_task(void *arg)
      * choosing to ignore): HIDH is now down. Mark it so and drop
      * any stale device handle. */
     s_hidh_ready = false;
+    if (s_led_timer) xTimerStop(s_led_timer, 0);
+    if (s_hidh_lock) xSemaphoreTake(s_hidh_lock, portMAX_DELAY);
     s_hidh_dev   = NULL;
+    if (s_hidh_lock) xSemaphoreGive(s_hidh_lock);
     s_connected          = false;
     s_connecting         = false;
     s_link_authenticated = false;
@@ -2409,6 +2417,7 @@ static void ble_init_task(void *arg)
                                          pdMS_TO_TICKS(OPEN_STUCK_RECOVERY_MS),
                                          pdFALSE, NULL, open_stuck_cb);
 
+    s_hidh_lock = xSemaphoreCreateMutex();
     s_led_timer = xTimerCreate("ble_leds", pdMS_TO_TICKS(1500),
                                pdFALSE, NULL, led_timer_cb);
 
@@ -2639,10 +2648,13 @@ extern "C" void ble_keyboard_disable(void)
 
     /* If a keyboard is currently connected, close the HIDH device
      * so the controller link to the peripheral drops cleanly. */
+    if (s_led_timer) xTimerStop(s_led_timer, 0);
+    if (s_hidh_lock) xSemaphoreTake(s_hidh_lock, portMAX_DELAY);
     if (s_hidh_dev) {
         esp_hidh_dev_close(s_hidh_dev);
         s_hidh_dev = NULL;
     }
+    if (s_hidh_lock) xSemaphoreGive(s_hidh_lock);
 
     s_connected          = false;
     s_connecting         = false;
@@ -2710,11 +2722,15 @@ extern "C" void ble_keyboard_forget_all(void)
     if (s_open_watchdog_timer) { xTimerStop(s_open_watchdog_timer, 0); }
     if (s_open_stuck_timer)    { xTimerStop(s_open_stuck_timer,    0); }
 
+    if (s_led_timer)           { xTimerStop(s_led_timer,           0); }
+
     /* Disconnect the current keyboard if connected. */
+    if (s_hidh_lock) xSemaphoreTake(s_hidh_lock, portMAX_DELAY);
     if (s_hidh_dev) {
         esp_hidh_dev_close(s_hidh_dev);
         s_hidh_dev = NULL;
     }
+    if (s_hidh_lock) xSemaphoreGive(s_hidh_lock);
     s_connected  = false;
     s_connecting = false;
     s_link_authenticated = false;
@@ -2734,6 +2750,19 @@ extern "C" void ble_keyboard_forget_all(void)
     if (s_deferred) {
         s_forget_stack_pending = true;
     } else {
+        /* Remove every bond tracked by Bluedroid, including any RPA
+         * ghost bonds that are no longer listed in s_bonded[]. */
+        int n = esp_ble_get_bond_device_num();
+        if (n > 0) {
+            esp_ble_bond_dev_t *list = (esp_ble_bond_dev_t *)malloc(
+                (size_t)n * sizeof(*list));
+            if (list && esp_ble_get_bond_device_list(&n, list) == ESP_OK) {
+                for (int i = 0; i < n; i++) {
+                    esp_ble_remove_bond_device(list[i].bd_addr);
+                }
+            }
+            free(list);
+        }
         for (int i = 0; i < s_bonded_count; i++) {
             esp_ble_remove_bond_device(s_bonded[i].bda);
         }
@@ -2856,23 +2885,29 @@ extern "C" bool ble_keyboard_get_device_addr(uint8_t *addr)
  * write is queued, not waited for. */
 static void send_leds(void)
 {
+    if (s_hidh_lock && xSemaphoreTake(s_hidh_lock, 0) != pdTRUE) return;
     esp_hidh_dev_t *dev = s_hidh_dev;
-    if (!dev || !s_connected) return;
+    if (!dev || !s_connected) {
+        if (s_hidh_lock) xSemaphoreGive(s_hidh_lock);
+        return;
+    }
     size_t n = 0;
     esp_hid_report_item_t *r = NULL;
-    if (esp_hidh_dev_reports_get(dev, &n, &r) != ESP_OK || !r) return;
-    for (size_t i = 0; i < n; i++) {
-        if (r[i].usage == ESP_HID_USAGE_KEYBOARD &&
-            r[i].report_type == ESP_HID_REPORT_TYPE_OUTPUT &&
-            r[i].protocol_mode == ESP_HID_PROTOCOL_MODE_REPORT) {
-            uint8_t v = s_led_state;
-            esp_err_t err = esp_hidh_dev_output_set(dev, r[i].map_index,
-                                                    r[i].report_id, &v, 1);
-            ESP_LOGI(TAG, "LEDs 0x%02x: %s", v, esp_err_to_name(err));
-            break;
+    if (esp_hidh_dev_reports_get(dev, &n, &r) == ESP_OK && r) {
+        for (size_t i = 0; i < n; i++) {
+            if (r[i].usage == ESP_HID_USAGE_KEYBOARD &&
+                r[i].report_type == ESP_HID_REPORT_TYPE_OUTPUT &&
+                r[i].protocol_mode == ESP_HID_PROTOCOL_MODE_REPORT) {
+                uint8_t v = s_led_state;
+                esp_err_t err = esp_hidh_dev_output_set(dev, r[i].map_index,
+                                                        r[i].report_id, &v, 1);
+                ESP_LOGI(TAG, "LEDs 0x%02x: %s", v, esp_err_to_name(err));
+                break;
+            }
         }
+        free(r);
     }
-    free(r);
+    if (s_hidh_lock) xSemaphoreGive(s_hidh_lock);
 }
 
 static void led_timer_cb(TimerHandle_t timer)

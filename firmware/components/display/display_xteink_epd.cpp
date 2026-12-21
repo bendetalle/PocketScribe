@@ -53,6 +53,7 @@
 #include <esp_rom_sys.h>
 #include <esp_timer.h>
 #include <freertos/FreeRTOS.h>
+#include <freertos/semphr.h>
 #include <freertos/task.h>
 #include <lvgl.h>
 
@@ -153,6 +154,19 @@ enum xteink_ctrl_t {
 };
 
 static esp_lcd_panel_io_handle_t s_io = NULL;
+static SemaphoreHandle_t s_tx_done_sem = NULL;
+
+static bool IRAM_ATTR epd_color_trans_done(esp_lcd_panel_io_handle_t panel_io,
+                                           esp_lcd_panel_io_event_data_t *edata,
+                                           void *user_ctx)
+{
+    (void)panel_io; (void)edata; (void)user_ctx;
+    BaseType_t woken = pdFALSE;
+    if (s_tx_done_sem) {
+        xSemaphoreGiveFromISR(s_tx_done_sem, &woken);
+    }
+    return woken == pdTRUE;
+}
 static epd_fb_t s_epdfb = EPD_FB_INIT(PANEL_WIDTH, PANEL_HEIGHT);
 #define s_fb              (s_epdfb.buf)
 #define s_width           (s_epdfb.width)
@@ -207,7 +221,10 @@ static inline void epd_data1(uint8_t d)
 
 static inline void epd_data(const uint8_t *d, size_t n)
 {
-    esp_lcd_panel_io_tx_color(s_io, -1, d, n);
+    if (!d || n == 0) return;
+    if (esp_lcd_panel_io_tx_color(s_io, -1, d, n) == ESP_OK && s_tx_done_sem) {
+        xSemaphoreTake(s_tx_done_sem, portMAX_DELAY);
+    }
 }
 
 /* BUSY polarity differs by controller family (FreeInk SDK EpdBus.h):
@@ -963,6 +980,10 @@ extern "C" void display_init(int, int, int, int, int, int, int width, int height
     bus_cfg.max_transfer_sz = UC81XX_SCRATCH_BYTES;
     ESP_ERROR_CHECK(spi_bus_initialize(XTEINK_SPI_HOST, &bus_cfg, SPI_DMA_CH_AUTO));
 
+    if (!s_tx_done_sem) {
+        s_tx_done_sem = xSemaphoreCreateBinary();
+        assert(s_tx_done_sem);
+    }
     esp_lcd_panel_io_spi_config_t io_cfg = {};
     io_cfg.dc_gpio_num       = (gpio_num_t)EPD_DC_PIN;
     io_cfg.cs_gpio_num       = (gpio_num_t)EPD_CS_PIN;
@@ -971,6 +992,7 @@ extern "C" void display_init(int, int, int, int, int, int, int width, int height
     io_cfg.lcd_param_bits    = 8;
     io_cfg.spi_mode          = 0;
     io_cfg.trans_queue_depth = 4;
+    io_cfg.on_color_trans_done = epd_color_trans_done;
     io_cfg.flags.psram_dma_direct = 1;
     ESP_ERROR_CHECK(esp_lcd_new_panel_io_spi((esp_lcd_spi_bus_handle_t)XTEINK_SPI_HOST, &io_cfg, &s_io));
 

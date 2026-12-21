@@ -1,6 +1,7 @@
 #include "sdkconfig.h"
 
 #include <cerrno>
+#include <climits>
 #include <cstdio>
 #include <cstring>
 #include <cstdlib>
@@ -120,7 +121,7 @@ static void recover_interrupted_writes(void)
 #if SOC_SDMMC_HOST_SUPPORTED
 extern "C" esp_err_t sd_card_init(int clk_pin, int cmd_pin, int d0_pin, const char *mount_point)
 {
-    strncpy(s_mount, mount_point, sizeof(s_mount) - 1);
+    snprintf(s_mount, sizeof(s_mount), "%s", mount_point);
 
     esp_vfs_fat_sdmmc_mount_config_t mount_cfg = {};
     mount_cfg.format_if_mount_failed = false;
@@ -161,7 +162,7 @@ extern "C" esp_err_t sd_card_init_spi(int spi_host, int miso, int mosi, int sck,
                                       int cs, int enable_gpio,
                                       const char *mount_point)
 {
-    strncpy(s_mount, mount_point, sizeof(s_mount) - 1);
+    snprintf(s_mount, sizeof(s_mount), "%s", mount_point);
     s_spi_host = spi_host;
 
     /* Optional power-enable GPIO (active-high) for boards that gate
@@ -459,7 +460,7 @@ extern "C" esp_err_t sd_card_init_flash(const char *partition_label,
 {
 #if defined(CONFIG_DRAFTLING_STORAGE_FLASH)
     if (mounted()) return ESP_ERR_INVALID_STATE;
-    strncpy(s_mount, mount_point, sizeof(s_mount) - 1);
+    snprintf(s_mount, sizeof(s_mount), "%s", mount_point);
     snprintf(s_flash_label, sizeof(s_flash_label), "%s", partition_label);
 
     const esp_partition_t *part = esp_partition_find_first(
@@ -610,13 +611,14 @@ extern "C" esp_err_t sd_card_read_file(const char *path, char **out_buf, size_t 
 
     long sz = -1;
     if (fseek(f, 0, SEEK_END) == 0) sz = ftell(f);
-    if (sz < 0 || fseek(f, 0, SEEK_SET) != 0) {
+    if (sz < 0 || (unsigned long)sz == (unsigned long)LONG_MAX ||
+        fseek(f, 0, SEEK_SET) != 0) {
         ESP_LOGE(TAG, "Seek failed: %s", path);
         fclose(f);
         return ESP_FAIL;
     }
 
-    char *buf = (char *)malloc(sz + 1);
+    char *buf = (char *)malloc((size_t)sz + 1);
     if (!buf) {
         ESP_LOGE(TAG, "Read %s: no memory for %ld bytes", path, sz);
         fclose(f);
@@ -810,9 +812,10 @@ extern "C" esp_err_t sd_card_list_dir(const char *path, sd_card_file_entry_t **o
         e->is_dir = (ent->d_type == DT_DIR);
 
         char full[512];
-        snprintf(full, sizeof(full), "%s/%s", path, ent->d_name);
+        int fn = snprintf(full, sizeof(full), "%s/%s", path, ent->d_name);
         struct stat st;
-        e->size = (stat(full, &st) == 0) ? st.st_size : 0;
+        e->size = (fn > 0 && (size_t)fn < sizeof(full) && stat(full, &st) == 0)
+                  ? st.st_size : 0;
         n++;
     }
     closedir(dir);

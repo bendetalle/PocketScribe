@@ -348,12 +348,21 @@ static adc_channel_t gpio_to_channel(int gpio)
  * adc_oneshot_read() fails instead of waiting while the unit is busy,
  * so every read takes this lock. */
 static SemaphoreHandle_t s_adc_lock = NULL;
+static portMUX_TYPE      s_adc_init_mux = portMUX_INITIALIZER_UNLOCKED;
 
 static esp_err_t adc_unit_ensure(void)
 {
     if (!s_adc_lock) {
-        s_adc_lock = xSemaphoreCreateMutex();
-        if (!s_adc_lock) return ESP_ERR_NO_MEM;
+        SemaphoreHandle_t m = xSemaphoreCreateMutex();
+        if (!m) return ESP_ERR_NO_MEM;
+        bool installed = false;
+        taskENTER_CRITICAL(&s_adc_init_mux);
+        if (!s_adc_lock) {
+            s_adc_lock = m;
+            installed = true;
+        }
+        taskEXIT_CRITICAL(&s_adc_init_mux);
+        if (!installed) vSemaphoreDelete(m);
     }
     if (s_adc_handle) return ESP_OK;
     adc_oneshot_unit_init_cfg_t unit_cfg = {};

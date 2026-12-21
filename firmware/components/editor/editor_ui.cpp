@@ -2360,6 +2360,7 @@ static lv_timer_t   *s_key_drain_timer = NULL;
  * the text the user kept typing afterward never appears at all). No
  * human intentionally holds a key this long while typing. */
 #define KEY_REPEAT_MAX_MS     5000
+static portMUX_TYPE s_repeat_mux  = portMUX_INITIALIZER_UNLOCKED;
 static kb_event_t s_repeat_ev    = {};      /* last key-down event */
 static bool       s_repeat_held  = false;   /* is a key currently held? */
 static uint32_t   s_repeat_start = 0;       /* tick when key was pressed */
@@ -8504,6 +8505,21 @@ typedef struct {
     wifi_network_t nets[WIFI_CFG_MAX_NETWORKS];
 } fmt_args_t;
 
+typedef struct {
+    char text[256];
+    bool busy;
+} fmt_done_msg_t;
+
+static void fmt_done_async(void *arg)
+{
+    fmt_done_msg_t *m = (fmt_done_msg_t *)arg;
+    if (!m) return;
+    /* On success the device restarts on its own: show it as busy, so
+     * there is no "press Enter" hint and keys are ignored. */
+    show_msg_popup("Format " STORAGE_NAME, m->text, m->busy);
+    free(m);
+}
+
 /* Formats the card off the LVGL task (it can take several seconds on
  * a large card), then restores or erases the WiFi settings and
  * restarts, so nothing keeps pointing at the deleted files (open
@@ -8543,11 +8559,19 @@ static void fmt_task(void *arg)
     mbedtls_platform_zeroize(a, sizeof(*a));
     free(a);
 
-    draftling_lvgl_port_lock(-1);
-    /* On success the device restarts on its own: show it as busy, so
-     * there is no "press Enter" hint and keys are ignored. */
-    show_msg_popup("Format " STORAGE_NAME, text, ret == ESP_OK);
-    draftling_lvgl_port_unlock();
+    fmt_done_msg_t *done = (fmt_done_msg_t *)calloc(1, sizeof(fmt_done_msg_t));
+    if (done) {
+        snprintf(done->text, sizeof(done->text), "%s", text);
+        done->busy = (ret == ESP_OK);
+        if (draftling_lvgl_port_lock(-1)) {
+            if (lv_async_call(fmt_done_async, done) != LV_RESULT_OK) {
+                free(done);
+            }
+            draftling_lvgl_port_unlock();
+        } else {
+            free(done);
+        }
+    }
 
     if (ret == ESP_OK) {
         vTaskDelay(pdMS_TO_TICKS(3000));
@@ -14544,8 +14568,10 @@ static void process_key_event(const kb_event_t *ev)
     /* Display-off standby: a key press while the display is off only
      * turns it on (standby_wake()); holding it does not repeat. */
     if (standby_wake()) {
+        taskENTER_CRITICAL(&s_repeat_mux);
         s_repeat_held   = false;
         s_repeat_firing = false;
+        taskEXIT_CRITICAL(&s_repeat_mux);
         return;
     }
     autosave_note_input();
@@ -14710,6 +14736,8 @@ static void apply_pending_passkey(void);
 static void apply_pending_sleep_request(void);
 static void apply_pending_idle_sleep_request(void);
 static void apply_pending_forget_ble_request(void);
+static void apply_pending_wifi_states(void);
+static void apply_pending_git_sync_events(void);
 
 static void key_drain_cb(lv_timer_t *timer)
 {
@@ -14728,6 +14756,8 @@ static void key_drain_cb(lv_timer_t *timer)
     apply_pending_ble_status_text();
     apply_pending_connect_state();
     apply_pending_passkey();
+    apply_pending_wifi_states();
+    apply_pending_git_sync_events();
     apply_pending_forget_ble_request();
     apply_pending_idle_sleep_request();
     apply_pending_sleep_request();
@@ -14805,20 +14835,24 @@ extern "C" void editor_ui_handle_key(const void *event)
         }
 
         /* Start key-repeat tracking */
+        taskENTER_CRITICAL(&s_repeat_mux);
         s_repeat_ev     = *ev;
         s_repeat_held   = true;
         s_repeat_start  = xTaskGetTickCount();
         s_repeat_firing = false;
+        taskEXIT_CRITICAL(&s_repeat_mux);
 
         if (s_key_queue) {
             xQueueSend(s_key_queue, ev, 0);
         }
     } else {
         /* Key released -- cancel repeat for the released key */
+        taskENTER_CRITICAL(&s_repeat_mux);
         if (s_repeat_held && ev->keycode == s_repeat_ev.keycode) {
-            s_repeat_held  = false;
+            s_repeat_held   = false;
             s_repeat_firing = false;
         }
+        taskEXIT_CRITICAL(&s_repeat_mux);
     }
 }
 
@@ -14829,31 +14863,39 @@ extern "C" void editor_ui_handle_key(const void *event)
 static void key_repeat_cb(lv_timer_t *timer)
 {
     (void)timer;
-    if (!s_repeat_held || s_host_paste_pending) return;
+    if (s_host_paste_pending) return;
 
+    kb_event_t ev_copy;
+    bool fire = false;
     uint32_t now = xTaskGetTickCount();
-    uint32_t elapsed = (now - s_repeat_start) * portTICK_PERIOD_MS;
 
-    /* See KEY_REPEAT_MAX_MS's comment: treat an implausibly long hold
-     * as a missed key-up rather than genuine input, and stop
-     * repeating instead of re-injecting this key forever. */
-    if (elapsed >= KEY_REPEAT_MAX_MS) {
-        s_repeat_held   = false;
-        s_repeat_firing = false;
-        return;
-    }
-
-    if (!s_repeat_firing) {
-        if (elapsed >= KEY_REPEAT_DELAY_MS) {
-            s_repeat_firing = true;
-            /* Inject the first repeat event */
-            process_key_event(&s_repeat_ev);
+    taskENTER_CRITICAL(&s_repeat_mux);
+    if (s_repeat_held) {
+        uint32_t elapsed = (now - s_repeat_start) * portTICK_PERIOD_MS;
+        /* See KEY_REPEAT_MAX_MS's comment: treat an implausibly long hold
+         * as a missed key-up rather than genuine input, and stop
+         * repeating instead of re-injecting this key forever. */
+        if (elapsed >= KEY_REPEAT_MAX_MS) {
+            s_repeat_held   = false;
+            s_repeat_firing = false;
+        } else if (!s_repeat_firing) {
+            if (elapsed >= KEY_REPEAT_DELAY_MS) {
+                s_repeat_firing = true;
+                ev_copy = s_repeat_ev;
+                fire = true;
+            }
+        } else {
+            /* Already past the initial delay -- inject at the repeat rate.
+             * The timer fires every KEY_REPEAT_RATE_MS so one event per
+             * invocation is sufficient. */
+            ev_copy = s_repeat_ev;
+            fire = true;
         }
-    } else {
-        /* Already past the initial delay -- inject at the repeat rate.
-         * The timer fires every KEY_REPEAT_RATE_MS so one event per
-         * invocation is sufficient. */
-        process_key_event(&s_repeat_ev);
+    }
+    taskEXIT_CRITICAL(&s_repeat_mux);
+
+    if (fire) {
+        process_key_event(&ev_copy);
     }
 }
 
@@ -15128,8 +15170,10 @@ static void apply_pending_connect_state(void)
         if (s_search_panel) lv_obj_add_flag(s_search_panel, LV_OBJ_FLAG_HIDDEN);
         /* Cancel any in-progress key repeat so stale keys do not
          * keep firing after reconnection. */
+        taskENTER_CRITICAL(&s_repeat_mux);
         s_repeat_held = false;
         s_repeat_firing = false;
+        taskEXIT_CRITICAL(&s_repeat_mux);
         if (s_ble_prompt_lbl) {
             lv_label_set_text(s_ble_prompt_lbl,
                 "Keyboard disconnected.\nReconnecting...");
@@ -15386,31 +15430,37 @@ static void wifi_connect_picked_async(const char *ssid, const char *password)
  * succession (lv_async_call() timers created in one cycle would not
  * run in creation order). */
 #define WIFI_STATE_Q_LEN 8
+static portMUX_TYPE s_wifi_state_mux = portMUX_INITIALIZER_UNLOCKED;
 static wifi_state_t s_wifi_state_q[WIFI_STATE_Q_LEN];
 static int  s_wifi_state_q_head = 0;   /* next to apply */
 static int  s_wifi_state_q_cnt  = 0;
-static bool s_wifi_state_q_armed = false;
 
 static void wifi_state_apply(wifi_state_t state);
 
-/* lv_async_call() handler (LVGL task, lock held). */
-static void wifi_state_drain(void *)
+/* Run on the LVGL task (from key_drain_cb), LVGL lock already held. */
+static void apply_pending_wifi_states(void)
 {
-    s_wifi_state_q_armed = false;
-    while (s_wifi_state_q_cnt > 0) {
-        wifi_state_t st = s_wifi_state_q[s_wifi_state_q_head];
-        s_wifi_state_q_head = (s_wifi_state_q_head + 1) % WIFI_STATE_Q_LEN;
-        s_wifi_state_q_cnt--;
+    for (;;) {
+        wifi_state_t st;
+        bool has = false;
+        taskENTER_CRITICAL(&s_wifi_state_mux);
+        if (s_wifi_state_q_cnt > 0) {
+            st = s_wifi_state_q[s_wifi_state_q_head];
+            s_wifi_state_q_head = (s_wifi_state_q_head + 1) % WIFI_STATE_Q_LEN;
+            s_wifi_state_q_cnt--;
+            has = true;
+        }
+        taskEXIT_CRITICAL(&s_wifi_state_mux);
+        if (!has) break;
         wifi_state_apply(st);
     }
 }
 
+/* Called from sys_evt (2.3 KB stack). Must NOT acquire the LVGL mutex
+ * (avoids AB-BA deadlock when the LVGL task calls into wifi_manager). */
 static void wifi_state_cb(wifi_state_t state)
 {
-    /* Generous timeout: an e-paper full refresh can hold the LVGL lock
-     * for over a second, and a dropped CONNECTING / ERROR update would
-     * leave the user with no idea what the device is doing. */
-    if (!draftling_lvgl_port_lock(2000)) return;
+    taskENTER_CRITICAL(&s_wifi_state_mux);
     if (s_wifi_state_q_cnt == WIFI_STATE_Q_LEN) {
         /* Full: drop the oldest; the newest state is what matters. */
         s_wifi_state_q_head = (s_wifi_state_q_head + 1) % WIFI_STATE_Q_LEN;
@@ -15418,11 +15468,7 @@ static void wifi_state_cb(wifi_state_t state)
     }
     s_wifi_state_q[(s_wifi_state_q_head + s_wifi_state_q_cnt) % WIFI_STATE_Q_LEN] = state;
     s_wifi_state_q_cnt++;
-    if (!s_wifi_state_q_armed &&
-        lv_async_call(wifi_state_drain, NULL) == LV_RESULT_OK) {
-        s_wifi_state_q_armed = true;
-    }
-    draftling_lvgl_port_unlock();
+    taskEXIT_CRITICAL(&s_wifi_state_mux);
 }
 
 /* The UI side of a WiFi state change (LVGL task, LVGL lock held). */
@@ -15506,24 +15552,89 @@ static void wifi_state_apply(wifi_state_t state)
 
 /* ---- Git sync callback ----
  * Called from the git_sync task when the sync state changes.
- * Must take the LVGL lock before touching any UI objects. */
+ * Queues into a spinlock-protected FIFO drained on the LVGL task by
+ * apply_pending_git_sync_events() so the sync task never blocks on or
+ * deadlocks with the LVGL mutex, and UI reloads run on the LVGL stack. */
+#define GIT_SYNC_Q_LEN 8
+typedef struct {
+    git_sync_state_t state;
+    char message[128];
+} git_sync_event_t;
+
+static portMUX_TYPE s_git_sync_mux = portMUX_INITIALIZER_UNLOCKED;
+static git_sync_event_t s_git_sync_q[GIT_SYNC_Q_LEN];
+static int s_git_sync_q_head = 0;
+static int s_git_sync_q_cnt  = 0;
+
+static void git_sync_apply(git_sync_state_t state, const char *message);
+
+static void apply_pending_git_sync_events(void)
+{
+    for (;;) {
+        git_sync_event_t ev;
+        bool has = false;
+        taskENTER_CRITICAL(&s_git_sync_mux);
+        if (s_git_sync_q_cnt > 0) {
+            ev = s_git_sync_q[s_git_sync_q_head];
+            s_git_sync_q_head = (s_git_sync_q_head + 1) % GIT_SYNC_Q_LEN;
+            s_git_sync_q_cnt--;
+            has = true;
+        }
+        taskEXIT_CRITICAL(&s_git_sync_mux);
+        if (!has) break;
+        git_sync_apply(ev.state, ev.message[0] ? ev.message : NULL);
+    }
+}
+
 static void git_sync_cb(git_sync_state_t state, const char *message)
 {
-    /* A dropped progress message is harmless (the next one replaces
-     * it), but the final SUCCESS / ERROR must never be dropped: the
-     * progress messages have no auto-clear, so the last one would stay
-     * on screen forever. On a slow e-paper panel (Seeed reTerminal
-     * E1001: ~450 ms partial refresh) the flush of "Committing local
-     * changes..." still holds the lock when a no-op sync finishes, so
-     * wait for it unconditionally. This runs on the sync task (or with
-     * the recursive lock already held), so blocking is safe. */
     bool final = (state == GIT_SYNC_SUCCESS || state == GIT_SYNC_ERROR);
-    if (!draftling_lvgl_port_lock(final ? -1 : 200)) return;
+    taskENTER_CRITICAL(&s_git_sync_mux);
+    if (s_git_sync_q_cnt == GIT_SYNC_Q_LEN) {
+        /* Never drop a terminal SUCCESS/ERROR: evict the oldest progress
+         * entry if present, otherwise overwrite the oldest entry. */
+        int drop = 0;
+        if (final) {
+            for (int i = 0; i < s_git_sync_q_cnt; i++) {
+                int idx = (s_git_sync_q_head + i) % GIT_SYNC_Q_LEN;
+                git_sync_state_t st = s_git_sync_q[idx].state;
+                if (st != GIT_SYNC_SUCCESS && st != GIT_SYNC_ERROR) {
+                    drop = i;
+                    break;
+                }
+            }
+        }
+        if (drop == 0) {
+            s_git_sync_q_head = (s_git_sync_q_head + 1) % GIT_SYNC_Q_LEN;
+            s_git_sync_q_cnt--;
+        } else {
+            for (int i = drop; i < s_git_sync_q_cnt - 1; i++) {
+                int dst = (s_git_sync_q_head + i) % GIT_SYNC_Q_LEN;
+                int src = (s_git_sync_q_head + i + 1) % GIT_SYNC_Q_LEN;
+                s_git_sync_q[dst] = s_git_sync_q[src];
+            }
+            s_git_sync_q_cnt--;
+        }
+    }
+    git_sync_event_t *slot = &s_git_sync_q[(s_git_sync_q_head + s_git_sync_q_cnt) % GIT_SYNC_Q_LEN];
+    slot->state = state;
+    if (message) {
+        snprintf(slot->message, sizeof(slot->message), "%s", message);
+    } else {
+        slot->message[0] = '\0';
+    }
+    s_git_sync_q_cnt++;
+    taskEXIT_CRITICAL(&s_git_sync_mux);
+}
+
+static void git_sync_apply(git_sync_state_t state, const char *message)
+{
+    bool final = (state == GIT_SYNC_SUCCESS || state == GIT_SYNC_ERROR);
 
     switch (state) {
     case GIT_SYNC_IN_PROGRESS:
     {
-        char buf[80];
+        char buf[176];
         snprintf(buf, sizeof(buf), "Git: %s",
                  message ? message : "syncing...");
         /* No auto-clear timeout: per-file progress messages must stay
@@ -15547,13 +15658,13 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
             if (s_pane_count > 1 && pocketscribe_inspector_is_linked_active()) {
                 ps_sync_inspector_for_pane0();
             }
-            char buf[128];
+            char buf[176];
             snprintf(buf, sizeof(buf), "Git: synced (Word-Smith: %s)",
                      message ? message : "ok");
             set_status_with_timeout(buf, 10000);
             break;
         }
-        char buf[128];
+        char buf[176];
         snprintf(buf, sizeof(buf), "Git: %s",
                  message ? message : "sync complete");
         /* Reload the project's open documents from the card so the
@@ -15630,7 +15741,7 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
     }
     case GIT_SYNC_ERROR:
     {
-        char buf[128];
+        char buf[176];
         if (s_sync_queue_idx < s_sync_queue_count) {
             s_sync_queue_err++;
             s_sync_queue_idx++;
@@ -15659,8 +15770,6 @@ static void git_sync_cb(git_sync_state_t state, const char *message)
     if (final && !s_companion_ws_sync && s_sync_queue_idx >= s_sync_queue_count &&
         s_sync_wifi_owned)
         lv_async_call(sync_wifi_settle_async, NULL);
-
-    draftling_lvgl_port_unlock();
 }
 
 /* ---- Initialization ---- */

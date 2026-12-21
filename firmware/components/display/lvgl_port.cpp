@@ -66,10 +66,12 @@ static size_t    s_scale_buf_px = 0;
 static uint16_t *ensure_tile_buf(uint16_t **buf, size_t *cap, size_t px_count)
 {
     if (px_count > *cap) {
+        uint16_t *nb = (uint16_t *)heap_caps_malloc(px_count * sizeof(uint16_t),
+                                                    MALLOC_CAP_SPIRAM);
+        assert(nb);
+        if (!nb) return *buf;
         if (*buf) heap_caps_free(*buf);
-        *buf = (uint16_t *)heap_caps_malloc(px_count * sizeof(uint16_t),
-                                            MALLOC_CAP_SPIRAM);
-        assert(*buf);
+        *buf = nb;
         *cap = px_count;
     }
     return *buf;
@@ -496,11 +498,13 @@ extern "C" void draftling_lvgl_port_clear_buffers(void)
 
 extern "C" bool draftling_lvgl_port_lock(int timeout_ms)
 {
+    if (!s_lvgl_mux) return false;
     TickType_t t = (timeout_ms == -1) ? portMAX_DELAY : pdMS_TO_TICKS(timeout_ms);
     return xSemaphoreTakeRecursive(s_lvgl_mux, t) == pdTRUE;
 }
 
 extern "C" void draftling_lvgl_port_unlock(void)
 {
+    if (!s_lvgl_mux) return;
     xSemaphoreGiveRecursive(s_lvgl_mux);
 }
