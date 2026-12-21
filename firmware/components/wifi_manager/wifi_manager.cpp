@@ -11,6 +11,7 @@
 #include <esp_event.h>
 #include <nvs_flash.h>
 #include <nvs.h>
+#include <mbedtls/platform_util.h>
 
 #include "wifi_manager.h"
 #include "sd_card.h"
@@ -180,7 +181,7 @@ static int load_from_file(wifi_network_t *nets, int max)
     size_t len = 0;
     if (sd_card_read_file(WIFI_CFG_FILE, &buf, &len) != ESP_OK || !buf) return 0;
     int n = wifi_cfg_parse(buf, len, nets, max);
-    memset(buf, 0, len);
+    mbedtls_platform_zeroize(buf, len);
     free(buf);
     return n;
 }
@@ -357,13 +358,14 @@ extern "C" esp_err_t wifi_manager_connect(void)
     if (n == 1) {
         /* No scan: a hidden network connects as before. */
         esp_err_t err = wifi_manager_connect_to(nets[0].ssid, nets[0].pass, true);
-        memset(nets, 0, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
+        mbedtls_platform_zeroize(nets, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
         free(nets);
         return err;
     }
 
     esp_err_t err = wifi_manager_init();
     if (err != ESP_OK) {
+        mbedtls_platform_zeroize(nets, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
         free(nets);
         return err;
     }
@@ -378,6 +380,7 @@ extern "C" esp_err_t wifi_manager_connect(void)
         s_auth_failed = false;
         s_ssid[0] = '\0';
         set_state(WIFI_STATE_ERROR);
+        mbedtls_platform_zeroize(nets, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
         free(nets);
         return ESP_FAIL;
     }
@@ -393,7 +396,7 @@ extern "C" esp_err_t wifi_manager_connect(void)
     }
     s_hold_error = false;
     /* Cancelled between two networks: disconnect() reported it. */
-    memset(nets, 0, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
+    mbedtls_platform_zeroize(nets, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
     free(nets);
     return err;
 }
@@ -451,6 +454,7 @@ extern "C" esp_err_t wifi_manager_start_ap(const char *ssid, const char *passwor
         failure_stage = "set configuration";
         err = esp_wifi_set_config(WIFI_IF_AP, &cfg);
     }
+    mbedtls_platform_zeroize(&cfg, sizeof(cfg));
     if (err == ESP_OK) {
         /* Hand out our own address as the DNS server (the DHCP server
          * offers none by default), so the web file server's captive
@@ -533,7 +537,7 @@ extern "C" bool wifi_manager_get_configured(char *ssid, size_t ssid_sz,
     bool ok = wifi_manager_get_networks(nets, WIFI_CFG_MAX_NETWORKS) > 0;
     snprintf(ssid, ssid_sz, "%s", ok ? nets[0].ssid : "");
     snprintf(pass, pass_sz, "%s", ok ? nets[0].pass : "");
-    memset(nets, 0, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
+    mbedtls_platform_zeroize(nets, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
     free(nets);
     return ok;
 }
@@ -542,7 +546,7 @@ extern "C" bool wifi_manager_get_configured_ssid(char *ssid, size_t ssid_sz)
 {
     char p[65];
     bool ok = wifi_manager_get_configured(ssid, ssid_sz, p, sizeof(p));
-    memset(p, 0, sizeof(p));
+    mbedtls_platform_zeroize(p, sizeof(p));
     return ok;
 }
 
@@ -555,7 +559,7 @@ static void configured_password(const char *ssid, char *pass, size_t pass_sz)
     int n = wifi_manager_get_networks(nets, WIFI_CFG_MAX_NETWORKS);
     int i = wifi_cfg_find(nets, n, ssid);
     if (i >= 0) snprintf(pass, pass_sz, "%s", nets[i].pass);
-    memset(nets, 0, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
+    mbedtls_platform_zeroize(nets, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
     free(nets);
 }
 
@@ -588,6 +592,14 @@ extern "C" esp_err_t wifi_manager_forget(void)
         if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;
     }
     if (err != ESP_OK && ret == ESP_OK) ret = err;
+    /* Remove plaintext /sdcard/wifi.cfg so forgotten credentials do not
+     * silently reconnect on the next wifi_manager_get_networks() call. */
+    if (sd_card_file_exists(WIFI_CFG_FILE)) {
+        esp_err_t derr = sd_card_delete_file(WIFI_CFG_FILE);
+        if (derr != ESP_OK && derr != ESP_ERR_NOT_FOUND && ret == ESP_OK) {
+            ret = derr;
+        }
+    }
     s_ssid[0] = '\0';
     ESP_LOGI(TAG, "WiFi credentials erased: %s", esp_err_to_name(ret));
     return ret;
@@ -614,7 +626,7 @@ extern "C" esp_err_t wifi_manager_connect_to(const char *ssid, const char *passw
 
     if (xSemaphoreTake(s_op_mutex, 0) != pdTRUE) {
         ESP_LOGW(TAG, "Connect requested while another WiFi operation is running");
-        memset(saved_pass, 0, sizeof(saved_pass));
+        mbedtls_platform_zeroize(saved_pass, sizeof(saved_pass));
         return ESP_ERR_INVALID_STATE;
     }
 
@@ -626,8 +638,13 @@ extern "C" esp_err_t wifi_manager_connect_to(const char *ssid, const char *passw
 
     wifi_config_t wifi_cfg = {};
     strncpy((char *)wifi_cfg.sta.ssid, ssid, sizeof(wifi_cfg.sta.ssid) - 1);
-    memcpy(wifi_cfg.sta.password, password,
-           strnlen(password, sizeof(wifi_cfg.sta.password) - 1));
+    size_t pw_len = strnlen(password, sizeof(wifi_cfg.sta.password) - 1);
+    memcpy(wifi_cfg.sta.password, password, pw_len);
+    if (pw_len > 0) {
+        wifi_cfg.sta.threshold.authmode = WIFI_AUTH_WPA2_PSK;
+        wifi_cfg.sta.pmf_cfg.capable = true;
+        wifi_cfg.sta.pmf_cfg.required = false;
+    }
     strncpy(s_ssid, ssid, sizeof(s_ssid) - 1);
     s_ssid[sizeof(s_ssid) - 1] = '\0';
 
@@ -663,14 +680,14 @@ extern "C" esp_err_t wifi_manager_connect_to(const char *ssid, const char *passw
         ESP_LOGE(TAG, "Starting connection failed: %s", esp_err_to_name(err));
     }
 
-    memset(&wifi_cfg, 0, sizeof(wifi_cfg));
+    mbedtls_platform_zeroize(&wifi_cfg, sizeof(wifi_cfg));
     if (bits & WIFI_CONNECTED_BIT) {
         if (save) save_to_nvs(ssid, password);
-        memset(saved_pass, 0, sizeof(saved_pass));
+        mbedtls_platform_zeroize(saved_pass, sizeof(saved_pass));
         xSemaphoreGive(s_op_mutex);
         return ESP_OK;
     }
-    memset(saved_pass, 0, sizeof(saved_pass));
+    mbedtls_platform_zeroize(saved_pass, sizeof(saved_pass));
 
     /* Leave the driver stopped so the next attempt starts clean and no
      * background retries linger. */
@@ -727,7 +744,7 @@ extern "C" esp_err_t wifi_manager_scan(wifi_scan_result_t *results, int max_resu
             int k = wifi_cfg_find(nets, n, results[i].ssid);
             results[i].known = !results[i].open && k >= 0 && nets[k].pass[0];
         }
-        memset(nets, 0, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
+        mbedtls_platform_zeroize(nets, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
         free(nets);
     }
     return ESP_OK;
@@ -860,7 +877,7 @@ extern "C" esp_err_t wifi_manager_save_networks(const wifi_network_t *nets, int 
     int len = wifi_cfg_format(nets, n, buf, WIFI_CFG_TEXT_MAX);
     esp_err_t err = len < 0 ? ESP_ERR_INVALID_ARG
                             : sd_card_write_file(WIFI_CFG_FILE, buf, (size_t)len);
-    memset(buf, 0, WIFI_CFG_TEXT_MAX);
+    mbedtls_platform_zeroize(buf, WIFI_CFG_TEXT_MAX);
     free(buf);
     return err;
 }
@@ -875,7 +892,7 @@ extern "C" esp_err_t wifi_manager_save_to_file(const char *ssid, const char *pas
     int n = load_from_file(nets, WIFI_CFG_MAX_NETWORKS);
     n = wifi_cfg_put(nets, n, WIFI_CFG_MAX_NETWORKS, ssid, password);
     esp_err_t err = n < 0 ? ESP_ERR_INVALID_ARG : wifi_manager_save_networks(nets, n);
-    memset(nets, 0, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
+    mbedtls_platform_zeroize(nets, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
     free(nets);
     return err;
 }

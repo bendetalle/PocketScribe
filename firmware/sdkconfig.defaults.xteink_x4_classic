@@ -19,3 +19,7 @@ CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ=20
 # Mass Storage device over the ESP32-S3's native USB port. See
 # components/usb_msc.
 CONFIG_TINYUSB_MSC_ENABLED=y
+
+# Release log hygiene (F-18 / US-076): downgrade default runtime log level
+# to WARN so routine info logs (e.g. SSIDs, connection metadata) are suppressed.
+CONFIG_LOG_DEFAULT_LEVEL_WARN=y

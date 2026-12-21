@@ -19,6 +19,7 @@
 #include <sd_protocol_defs.h>
 #include <nvs_flash.h>
 #include <nvs.h>
+#include <mbedtls/platform_util.h>
 #include "sdkconfig.h"
 #include "lvgl.h"
 #include "widgets/label/lv_label_private.h"  /* offset / text_size of scrolling menu labels */
@@ -1572,7 +1573,7 @@ static bool wifi_configured_label(char *buf, size_t sz, const char *prefix,
     if (!nets) return false;
     int n = wifi_manager_get_networks(nets, WIFI_CFG_MAX_NETWORKS);
     if (n > 0) wifi_networks_label(nets, n, buf, sz, prefix, suffix);
-    memset(nets, 0, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
+    mbedtls_platform_zeroize(nets, sizeof(*nets) * WIFI_CFG_MAX_NETWORKS);
     free(nets);
     return n > 0;
 }
@@ -6554,7 +6555,7 @@ static void refresh_menu_items(void)
 #endif
         menu_add(MENU_ITEM_RESET,
                  s_factory_reset_confirm
-                     ? "Factory reset -- ENTER again to confirm"
+                     ? "ENTER again to reset (SD drafts & git.cfg remain)"
                      : "Factory reset");
         menu_add(MENU_ITEM_BACK, "Back (Esc)");
         break;
@@ -7064,7 +7065,7 @@ static void refresh_settings_items(void)
         /* Factory reset */
         settings_add(SET_ITEM_RESET,
                      s_factory_reset_confirm
-                         ? "Factory reset -- ENTER again to confirm"
+                         ? "ENTER again to reset (SD drafts & git.cfg remain)"
                          : "Factory reset");
         break;
     }
@@ -7592,8 +7593,11 @@ static void restart_to_apply(void)
 
 static void factory_reset_now(void)
 {
-    ESP_LOGW(TAG, "Factory reset: erasing NVS and restarting");
-    editor_ui_save_all_docs();
+    ESP_LOGW(TAG, "Factory reset: wiping wifi.cfg, erasing NVS and restarting");
+    /* Skip editor_ui_save_all_docs() so unsaved drafts aren't flushed
+     * during a reset. Remove plaintext /sdcard/wifi.cfg alongside NVS. */
+    wifi_manager_forget();
+    sd_card_delete_file("/sdcard/wifi.cfg");
     nvs_flash_erase();
     esp_restart();
 }
@@ -7652,10 +7656,10 @@ static void settings_activate_item(int row)
         refresh_theme_picker_items();
 #endif
     } else if (idx == SET_ITEM_RESET) {
-        /* Factory reset -- requires double-press confirmation */
+        /* Factory reset -- requires double-press confirmation; skip
+         * save_before() so reset does not flush unsaved drafts. */
         if (s_factory_reset_confirm) {
-            if (save_before("Save and reset", factory_reset_now, NULL))
-                factory_reset_now();
+            factory_reset_now();
         } else {
             s_factory_reset_confirm = true;
             refresh_settings_items();
@@ -7920,6 +7924,8 @@ static void close_wifi_pw_prompt(void)
 {
     s_wifi_pw_open = false;
     s_wifi_pw_websrv = false;
+    mbedtls_platform_zeroize(s_wifi_pw_buf, sizeof(s_wifi_pw_buf));
+    s_wifi_pw_pos = 0;
     lv_obj_add_flag(s_wifi_pw_panel, LV_OBJ_FLAG_HIDDEN);
 }
 
@@ -7927,12 +7933,15 @@ static void wifi_pw_prompt_confirm(void)
 {
     if (s_wifi_pw_buf[0] == '\0') return; /* empty password -- keep editing */
     char ssid[33];
+    char pw[sizeof(s_wifi_pw_buf)];
     strncpy(ssid, s_wifi_pw_ssid, sizeof(ssid) - 1);
     ssid[sizeof(ssid) - 1] = '\0';
+    memcpy(pw, s_wifi_pw_buf, sizeof(pw));
     close_wifi_pw_prompt();
     s_wifi_scan_picker_open = false;
     close_menu();
-    wifi_connect_picked_async(ssid, s_wifi_pw_buf);
+    wifi_connect_picked_async(ssid, pw);
+    mbedtls_platform_zeroize(pw, sizeof(pw));
 }
 
 /* Line-editing keys shared by every single-line text prompt (WiFi
@@ -8014,8 +8023,6 @@ static void handle_wifi_pw_prompt_key(const kb_event_t *ev)
     case KB_KEY_ESCAPE:
         if (s_wifi_pw_websrv) {
             /* Back to the Web file server menu. */
-            memset(s_wifi_pw_buf, 0, sizeof(s_wifi_pw_buf));
-            s_wifi_pw_pos = 0;
             close_wifi_pw_prompt();
             refresh_menu_items();
             return;
@@ -8472,7 +8479,7 @@ static void fmt_set_step(fmt_step_t step)
 static void close_fmt_picker(void)
 {
     s_fmt_step = FMT_STEP_NONE;
-    memset(s_fmt_nets, 0, sizeof(s_fmt_nets));
+    mbedtls_platform_zeroize(s_fmt_nets, sizeof(s_fmt_nets));
     s_fmt_net_count = 0;
     lv_label_set_text(s_lbl_menu_hdr, MENU_HDR_TEXT);
     refresh_menu_items();
@@ -8531,7 +8538,7 @@ static void fmt_task(void *arg)
                  "Formatting failed: %s.\nRestart the device before "
                  "using the " STORAGE_NAME " again.", esp_err_to_name(ret));
     }
-    memset(a, 0, sizeof(*a));
+    mbedtls_platform_zeroize(a, sizeof(*a));
     free(a);
 
     draftling_lvgl_port_lock(-1);
@@ -8583,7 +8590,7 @@ static void fmt_start(void)
 
     if (xTaskCreatePinnedToCore(fmt_task, "sd_format", 6 * 1024, a, 3,
                                 NULL, 0) != pdPASS) {
-        memset(a, 0, sizeof(*a));
+        mbedtls_platform_zeroize(a, sizeof(*a));
         free(a);
         show_msg_popup("Format " STORAGE_NAME,
                        "Formatting failed: could not start the task.", false);
@@ -9045,8 +9052,7 @@ static void menu_activate_item(int row)
     }
     case MENU_ITEM_RESET:
         if (s_factory_reset_confirm) {
-            if (save_before("Save and reset", factory_reset_now, NULL))
-                factory_reset_now();
+            factory_reset_now();
         } else {
             s_factory_reset_confirm = true;
             refresh_menu_items();
@@ -15294,6 +15300,7 @@ static void wifi_connect_picked_task(void *arg)
             draftling_lvgl_port_unlock();
         }
     }
+    mbedtls_platform_zeroize(args->password, sizeof(args->password));
     free(args);
     vTaskDelete(NULL);
 }
@@ -15314,6 +15321,7 @@ static void wifi_connect_picked_async(const char *ssid, const char *password)
     BaseType_t rc = xTaskCreatePinnedToCore(wifi_connect_picked_task, "wifi_conn2",
                                             4 * 1024, args, 3, NULL, 0);
     if (rc != pdPASS) {
+        mbedtls_platform_zeroize(args->password, sizeof(args->password));
         free(args);
         editor_ui_set_status("WiFi: failed to start task");
     }

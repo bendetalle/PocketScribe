@@ -534,9 +534,9 @@
       "id": "BL-036",
       "impact": "Wipe /sdcard/wifi.cfg in wifi_manager_forget() and Factory Reset (plus git.cfg handling & skip editor_ui_save_all_docs on reset); enforce WIFI_AUTH_WPA2_PSK + PMF; zero all secret buffers with mbedtls_platform_zeroize(); downgrade release log level to WARN and document dual-boot Secure Boot/Flash Encryption trade-off.",
       "linkedInitiative": "RD-025",
-      "resolution": "",
+      "resolution": "Removed /sdcard/wifi.cfg in wifi_manager_forget() and factory_reset_now(); skipped editor_ui_save_all_docs() & save_before() on reset and warned that SD drafts & git.cfg remain; enforced WIFI_AUTH_WPA2_PSK + PMF; zeroized all secret RAM buffers with mbedtls_platform_zeroize() across wifi_manager, editor_ui, and git_sync; set CONFIG_LOG_DEFAULT_LEVEL_WARN=y (~38 KB flash saved); documented dual-boot Secure Boot/Flash Encryption trade-offs in docs/ARCHITECTURE.md §11 (US-076, Auditor APPROVED).",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-04.1",
       "title": "Plaintext wifi.cfg/git.cfg surviving forget & Factory Reset, WPA2/PMF, secret zeroization & release log level (F-09, F-12, F-13, F-18)"
     },
@@ -3163,7 +3163,7 @@
       "id": "US-076",
       "initiativeId": "RD-025",
       "targetOKR": "OKR-04.1",
-      "status": "To Do",
+      "status": "Done",
       "title": "Wipe Plaintext wifi.cfg/git.cfg on Forget/Reset, Enforce WPA2/PMF & Zeroize Secrets (BL-036)",
       "persona": "device owner lending, retiring, or resetting my Xteink X4",
       "want": "forgetting Wi-Fi or running Factory Reset to wipe SD-stored credentials cleanly (skipping unsaved draft writes on reset), passworded Wi-Fi networks to enforce WPA2-PSK + PMF, secret RAM buffers wiped with mbedtls_platform_zeroize(), and release logs downgraded to WARN",
@@ -3292,13 +3292,13 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "7 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 complete in RD-024; BL-034..BL-035 complete in RD-025 / US-074..US-075; BL-036..BL-043 remaining)",
+          "current": "8 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 complete in RD-024; BL-034..BL-036 complete in RD-025 / US-074..US-076; BL-037..BL-043 remaining)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
           "linkedInitiative": "RD-023, RD-024, RD-025, RD-026",
           "metric": "pre-public licensing, privacy, security, and concurrency audit backlog items (BL-029..BL-043)",
-          "score": 0.47,
+          "score": 0.53,
           "target": "15 of 15 resolved (100%)",
           "verb": "Resolve"
         },

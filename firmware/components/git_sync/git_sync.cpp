@@ -1164,7 +1164,7 @@ static bool cfg_set(char *dst, size_t sz, const char *key, const char *val)
 
 static void parse_config(git_cfg_t *c, const char *data, const char *dir)
 {
-    memset(c, 0, sizeof(*c));
+    mbedtls_platform_zeroize(c, sizeof(*c));
     snprintf(c->branch, sizeof(c->branch), "%s", "main");
     snprintf(c->local_path, sizeof(c->local_path), "%s", dir);
     /* A cut repository URL, branch or path names a different place on
@@ -1253,6 +1253,7 @@ static bool load_config(git_cfg_t *c, const char *dir)
     size_t len = 0;
     if (sd_card_read_file(path, &data, &len) == ESP_OK && data) {
         parse_config(c, data, dir);
+        mbedtls_platform_zeroize(data, len);
         free(data);
     } else {
         parse_config(c, "", dir);
@@ -1274,6 +1275,7 @@ extern "C" esp_err_t git_sync_start(const char *project_dir, git_sync_direction_
     if (s_state == GIT_SYNC_IN_PROGRESS) { set_error("Sync already in progress"); return ESP_ERR_INVALID_STATE; }
     if (!project_dir || !project_dir[0]) { set_error("No project selected"); return ESP_ERR_INVALID_ARG; }
     if (!load_config(&s_cfg, project_dir)) {
+        mbedtls_platform_zeroize(s_cfg.token, sizeof(s_cfg.token));
         set_error(s_cfg.bad_branch ? "Invalid branch name in git.cfg"
                   : s_cfg.too_long ? "Repository URL or path in git.cfg too long"
                   : "Not configured");
@@ -1350,7 +1352,7 @@ extern "C" git_sync_file_status_t git_sync_file_diff(const char *project_dir,
     if (!c) return GIT_SYNC_FILE_ERROR;
     git_sync_file_status_t result = file_diff_cfg(c, project_dir, name, data, len,
                                                   added, deleted);
-    memset(c, 0, sizeof(*c));
+    mbedtls_platform_zeroize(c, sizeof(*c));
     free(c);
     return result;
 }
@@ -1563,7 +1565,7 @@ extern "C" void git_sync_project_status(const char *project_dir,
     git_cfg_t *c = (git_cfg_t *)calloc(1, sizeof(git_cfg_t));
     if (!c) { st->error = true; return; }
     project_status_cfg(c, project_dir, st);
-    memset(c, 0, sizeof(*c));
+    mbedtls_platform_zeroize(c, sizeof(*c));
     free(c);
 }
 
@@ -1640,7 +1642,7 @@ extern "C" bool git_sync_get_head_info(const char *project_dir,
             git_repo_close();
         }
     }
-    memset(c, 0, sizeof(*c));
+    mbedtls_platform_zeroize(c, sizeof(*c));
     free(c);
     return ok;
 }
@@ -1659,7 +1661,7 @@ extern "C" bool git_sync_is_configured(const char *project_dir)
     git_cfg_t *c = (git_cfg_t *)calloc(1, sizeof(git_cfg_t));
     if (!c) return false;
     bool ok = load_config(c, project_dir);
-    memset(c, 0, sizeof(*c));
+    mbedtls_platform_zeroize(c, sizeof(*c));
     free(c);
     return ok;
 }
@@ -1680,7 +1682,7 @@ extern "C" bool git_sync_get_remote(const char *project_dir, char *host, size_t 
         repo_name_of(c->repo_url, repo, repo_sz);
         snprintf(branch, branch_sz, "%s", c->branch);
     }
-    memset(c, 0, sizeof(*c));
+    mbedtls_platform_zeroize(c, sizeof(*c));
     free(c);
     return ok;
 }

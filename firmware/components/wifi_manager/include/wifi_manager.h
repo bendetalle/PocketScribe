@@ -104,9 +104,9 @@ bool wifi_manager_get_configured_ssid(char *ssid, size_t ssid_sz);
 bool wifi_manager_get_configured(char *ssid, size_t ssid_sz,
                                  char *pass, size_t pass_sz);
 
-/* Disconnect and erase every stored WiFi credential from NVS: the
- * SSID / password Draftling remembers, and the WiFi driver's own
- * saved station config. /sdcard/wifi.cfg is not touched. */
+/* Disconnect and erase every stored WiFi credential from NVS (the
+ * SSID / password PocketScribe remembers and the WiFi driver's own
+ * saved station config) and remove /sdcard/wifi.cfg. */
 esp_err_t wifi_manager_forget(void);
 
 /* True when the most recent connection attempt failed because the AP
