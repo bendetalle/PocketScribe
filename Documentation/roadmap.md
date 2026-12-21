@@ -85,9 +85,9 @@
 
 ## 🟢 DONE (Shipped Capabilities)
 
-### `RD-025` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening *(`v0.18.0`)*
+### `RD-025` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening *(`v0.19.0`)*
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`, `OKR-01.2` & `OKR-03.1`, Score: `1.00`)*
-- **Domain:** Firmware Security & Reliability | **Priority:** High | **Commits:** `a30e9b1`..`9410b07` | **Release:** `v0.18.0` (`7976bc3`)
+- **Domain:** Firmware Security & Reliability | **Priority:** High | **Commits:** `a30e9b1`..`9410b07` | **Release:** `v0.19.0` (`9410b07`)
 - **Shipped Capabilities (Production Bedrock):**
   - Hardened `git_sync` (`US-074`, `BL-034`, `a30e9b1`): OID/symref validation, `SIZE_MAX` buffer/object guards, `strtoul` hardening, `run_sync()`/`git_http_push()` bounds, `GIT_MAX_TREE_DEPTH = 16`, `https://` + redacted URLs + `mbedtls_platform_zeroize()`, `pack[320]`/`resp_path[336]` truncation checks, pack v2/`OFS_DELTA`/SHA-1/body-bounds checks, zero-OID equality & `git_merge.c` NULL guards.
   - Hardened BLE keyboard (`US-075`, `BL-035`, `21962a5`): bond-only auto-reconnect, explicit Pairing Mode (`s_pairing_mode`), `ESP_BLE_SM_ONLY_ACCEPT_SPECIFIED_SEC_AUTH`, physical Confirm/Back Numeric Comparison confirmation, immediate disconnect & `s_link_authenticated` gating, and PINs removed from `ESP_LOGI`.
@@ -100,9 +100,9 @@
 - **Delivered Stories:** `US-074`, `US-075`, `US-076`, `US-077`, `US-078`, `US-079`, `US-080`
 - **Resolved Backlog Items:** `BL-034`, `BL-035`, `BL-036`, `BL-037`, `BL-038`, `BL-039`, `BL-040`
 
-### `RD-024` — Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening) *(Graduated on `v0.17.0` base)*
+### `RD-024` — Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening) *(`v0.18.0`)*
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`, Score: `1.00`)*
-- **Domain:** Open-Source Readiness & Security | **Priority:** Critical | **Commits:** `6d822e9`..`fa26ec0`
+- **Domain:** Open-Source Readiness & Security | **Priority:** Critical | **Commits:** `6d822e9`..`fa26ec0` | **Release:** `v0.18.0` (`b145f7e`)
 - **Shipped Capabilities (Production Bedrock):**
   - Added root `THIRD_PARTY_LICENSES.md` (verbatim SIL OFL 1.1 for Lexend Deca, Montserrat, Noto Sans Mono; Bitstream Vera + MIT for Hack; MIT/ISC/Apache-2.0 for all retained libs) and `NOTICE` (linked from `LICENSE` & `README.md`), updated `linux/packaging/deb/copyright` to post-`RD-023` paths, and added XType MIT attribution header to `dual_boot.cpp` (`US-069`, `BL-030`).
   - Scrubbed private repo/project names across 10 tracked docs, comments, and test files; hardened `.gitignore` (`git.cfg`, `wifi.cfg`, `settings.nvs`, `.env`, `.pm-backup/`, `*.dSYM/`, `__pycache__/`, `compile_commands.json`, `AGENTS.md`, `Documentation/governance.md`); added `CONTRIBUTING.md`; removed duplicate `scripts/verify-story.{js,cjs}` and `.githooks/commit-msg`; rebranded `web_client`/`linux` packaging metadata and expanded `README.md` with build/flash/test instructions + MicroSlate inspiration credit (`US-070`, `BL-031`).

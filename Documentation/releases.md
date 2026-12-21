@@ -4,19 +4,30 @@
 
 ---
 
-## `v0.18.0` — Security, Crash-Safe Storage & Editor Data-Integrity Hardening (`RD-024`, `RD-025`)
+## `v0.19.0` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening (`RD-025`)
 - **Date:** 2026-12-21
-- **Commit:** `9410b07` *(RD-024 public-release gate + RD-025 firmware security, crash-safe ps_fs/ps_json, dual-boot verification & editor module correctness fixes + X4 v2 BLE compatibility fix)*
-- **Initiatives:** `RD-024`, `RD-025` (`OKR-04.1`)
-- **Stories:** `US-069`–`US-080`
+- **Commit:** `9410b07` *(RD-025 firmware security, crash-safe ps_fs/ps_json, dual-boot verification & editor module correctness fixes + X4 v2 BLE compatibility fix)*
+- **Initiative:** `RD-025` (`OKR-04.1`)
+- **Stories:** `US-074`–`US-080`
 - **Highlights:**
-  - **Public Release Gate (`RD-024`, `BL-030`–`BL-033`):** Root `THIRD_PARTY_LICENSES.md` + `NOTICE` (SIL OFL 1.1, Bitstream Vera, MIT/ISC/Apache-2.0), `deb/copyright`, `dual_boot.cpp` XType header, private name scrub + `.gitignore` + `CONTRIBUTING.md` + expanded `README.md`, `web_client` & `linux/` hardening, and SHA-256 / commit-SHA pinning across Makefiles.
   - **`git_sync` Hardening (`US-074`, `BL-034`):** OID/symref validation, `SIZE_MAX` buffer/object guards, `strtoul` hardening, `run_sync()`/`git_http_push()` bounds, `GIT_MAX_TREE_DEPTH = 16`, `https://` + redacted URLs + `mbedtls_platform_zeroize()`, `pack[320]`/`resp_path[336]` truncation checks, pack v2/`OFS_DELTA`/SHA-1/body-bounds checks, zero-OID equality & `git_merge.c` NULL guards.
   - **BLE Pairing & Reconnect (`US-075`, `BL-035`, `9410b07`):** Bond-only auto-reconnect, explicit Pairing Mode (`s_pairing_mode`), physical Confirm/Back Numeric Comparison confirmation, immediate disconnect & `s_link_authenticated` gating, PINs removed from `ESP_LOGI`, and `ESP_BLE_ONLY_ACCEPT_SPECIFIED_AUTH_DISABLE` after X4 v2 hardware testing verified compatibility with `NoInputNoOutput` HID keyboards.
   - **Wi-Fi / Reset / Logs (`US-076`, `BL-036`):** Wiped `/sdcard/wifi.cfg` on forget & Factory Reset, skipped `editor_ui_save_all_docs()`/`save_before()` on reset with explicit SD/`git.cfg` warning, enforced `WIFI_AUTH_WPA2_PSK` + PMF, zeroized remaining secret RAM buffers via `mbedtls_platform_zeroize()`, switched release default log level to `WARN` (~38 KB flash saved), and documented dual-boot Secure Boot/Flash Encryption trade-offs in `docs/ARCHITECTURE.md` §11.
   - **Path Containment & Dual-Boot Verification (`US-077`–`US-078`, `BL-037`–`BL-038`):** Added shared `ps_path.h` `.md`-only containment on `@` pins, `last_rel`, and `Save As`; added full `esp_image_verify(ESP_IMAGE_VERIFY, ...)` + `chip_id`, `esp_ota_get_app_partition_count()`, save-error abort, and `usb_msc`/`ble_keyboard_shutdown()` teardown to dual-boot switching.
   - **Crash-Safe Storage & Editor Bug Fixes (`US-079`–`US-080`, `BL-039`–`BL-040`):** Consolidated 6 atomic writers, file readers, and JSON parsers into `ps_fs.h`/`ps_json.h` (`.dtmp`/`fsync`/`sd_card_replace_with()`/`.bak` rollback, `kMaxTreeDepth = 16`, `kMaxDepth = 32`, UTF-16 surrogate pairs, clamped `parse_uint32()`); fixed `F-28`–`F-32` across `pocketscribe_nav`, `inspector_ui`, `keymap` (staged + fixed-point swap load & bare `Space`/`Tab`), `md_editor` (`md_enter()` UAI + static `md_line_info_t`), and `sleep_stats` (`HISTORY_MARK_END`, `INT64_MIN` UB).
   - **Measured Impact:** `pocketscribe.bin` shrank `0x3012d0` → `0x2f85e0` (`0x347a20` / **`52%` free** in `6.25 MB` `ota_0`, ~36 KB saved); `editor.cpp` has `0` changes; all 6 host ASan/UBSan suites, `web_client` WASM, `linux` Kconfig, and ESP-IDF `xteink_x4_classic` pass; verified on physical Xteink X4 v2.
+
+## `v0.18.0` — Public Open-Source Release Gate (`RD-024`)
+- **Date:** 2026-12-20
+- **Commit:** `b145f7e` *(RD-024 public-release gate: licensing, privacy scrub, web_client & linux/ hardening, and pinned downloads)*
+- **Initiative:** `RD-024` (`OKR-04.1`)
+- **Stories:** `US-069`–`US-073`
+- **Highlights:**
+  - **Licensing & Attribution (`US-069`, `BL-030`):** Added root `THIRD_PARTY_LICENSES.md` (verbatim SIL OFL 1.1 for Lexend Deca, Montserrat, Noto Sans Mono; Bitstream Vera + MIT for Hack; MIT/ISC/Apache-2.0 for all retained libs) and `NOTICE` (linked from `LICENSE` & `README.md`), updated `linux/packaging/deb/copyright` to post-`RD-023` paths, and added XType MIT attribution header to `dual_boot.cpp`.
+  - **Privacy & Repo Hygiene (`US-070`, `BL-031`):** Scrubbed private repo/project names across 10 tracked docs, comments, and test files; hardened `.gitignore` (`git.cfg`, `wifi.cfg`, `settings.nvs`, `.env`, `.pm-backup/`, `*.dSYM/`, `__pycache__/`, `compile_commands.json`, `AGENTS.md`, `Documentation/governance.md`); added `CONTRIBUTING.md`; removed duplicate `scripts/verify-story.{js,cjs}` and `.githooks/commit-msg`; expanded `README.md` with build/flash/test instructions and MicroSlate inspiration credit.
+  - **`web_client` Hardening (`US-071`, `BL-032`):** Blocked `op_read()` on `git.cfg` (`op_write()` retained), removed `?keylog` `localStorage` persistence, added strict CSP with `data-*` metadata (no inline `<script>`), replaced `innerHTML` in `showMessage()`, bound `serve.py` to `127.0.0.1` (`nosniff`/`no-referrer`), and enforced `https://` + CRLF/control header guards in `http_client_web.c`.
+  - **`linux/` & Build Supply Chain (`US-072`, `BL-033`):** Eliminated plaintext passwords from `nmcli` `argv` (always using `0600` `passwd-file` + `zeroize()`) and guarded SSID args in `wifi_linux.c`; rejected CRLF/control chars/`':'` keys & negative `Content-Length` with `pthread_once` TLS init in `http_client_linux.c`; locked `settings.nvs.tmp` to `0600` + `fchmod` in `nvs_linux.cpp`; pinned commit SHAs (`lvgl`, `wayland`, `wayland-protocols`) and SHA-256 digests (`kconfiglib`, `miniz`) with `shasum -a 256` fallback across Makefiles and `git_sync/test/host/run.sh`.
+  - **Measured Impact (`US-073`):** `0` lines diff on `editor.cpp`; 7/7 host ASan/UBSan suites, `linux/tools/gen_sdkconfig.py`, `web_client` WASM, and ESP-IDF `xteink_x4_classic` (`0x3012d0`, `52%` free) pass cleanly.
 
 ## `v0.17.0` — Lean X4 Codebase Pruning & Upstream Provenance Ledger (`RD-023`)
 - **Date:** 2026-12-20
