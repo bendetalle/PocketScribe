@@ -180,6 +180,19 @@ static void xteink_x4_classic_nav_poll_cb(void *arg)
         break;
     }
 
+    static btn_state_t confirm_st, back_st;
+    if (ble_keyboard_nc_pending()) {
+        if (btn_update(&confirm_st, gpio_get_level((gpio_num_t)BTN_CONFIRM_PIN) == 0,
+                       XTEINK_X4C_DEBOUNCE_SAMPLES, 0) == BTN_EV_SHORT) {
+            ble_keyboard_nc_reply(true);
+        }
+        if (btn_update(&back_st, gpio_get_level((gpio_num_t)BTN_BACK_PIN) == 0,
+                       XTEINK_X4C_DEBOUNCE_SAMPLES, 0) == BTN_EV_SHORT) {
+            ble_keyboard_nc_reply(false);
+        }
+        return;
+    }
+
     static const btn_key_t kButtons[] = {
         { BTN_RIGHT_PIN,        KB_KEY_DOWN },
         { BTN_BOTTOM_LEFT_PIN,  KB_KEY_LEFT },

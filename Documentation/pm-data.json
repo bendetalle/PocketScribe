@@ -519,9 +519,9 @@
       "id": "BL-035",
       "impact": "Restrict automatic reconnect to is_bonded_addr(); require explicit Pairing Mode for unknown keyboards; enable ESP_BLE_SM_ONLY_ACCEPT_SPECIFIED_SEC_AUTH; require physical confirmation on Numeric Comparison; disconnect on auth failure; gate HID input on s_link_authenticated; remove BLE PIN ESP_LOGI.",
       "linkedInitiative": "RD-025",
-      "resolution": "",
+      "resolution": "Restricted auto-reconnect to is_bonded_addr(); required explicit Pairing Mode (s_pairing_mode, cleared on completion/auth/disable/recovery); enabled ESP_BLE_SM_ONLY_ACCEPT_SPECIFIED_SEC_AUTH; wired physical Confirm/Back NC confirmation (ble_keyboard_nc_pending/reply in main.cpp); disconnected and cleared s_link_authenticated on auth failure/close/disable/recovery; gated HID input & bonded_add() on s_link_authenticated; removed BLE PINs from ESP_LOGI (US-075, Auditor APPROVED).",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-04.1",
       "title": "BLE unauthenticated keystroke injection & pairing PIN log leak (F-08, F-18)"
     },
@@ -3153,7 +3153,7 @@
       "id": "US-075",
       "initiativeId": "RD-025",
       "targetOKR": "OKR-04.1",
-      "status": "To Do",
+      "status": "Done",
       "title": "Harden BLE Keyboard Pairing, Reconnect Authentication & PIN Log Hygiene (BL-035)",
       "persona": "PocketScribe writer using a BLE keyboard in public spaces",
       "want": "automatic reconnect restricted to bonded keyboards, explicit Pairing Mode for new devices, enforced MITM/encryption authentication with physical Numeric Comparison confirmation, and no PINs logged at ESP_LOGI",
@@ -3292,13 +3292,13 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "6 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 complete in RD-024; BL-034 complete in RD-025 / US-074; BL-035..BL-043 remaining)",
+          "current": "7 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 complete in RD-024; BL-034..BL-035 complete in RD-025 / US-074..US-075; BL-036..BL-043 remaining)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
           "linkedInitiative": "RD-023, RD-024, RD-025, RD-026",
           "metric": "pre-public licensing, privacy, security, and concurrency audit backlog items (BL-029..BL-043)",
-          "score": 0.4,
+          "score": 0.47,
           "target": "15 of 15 resolved (100%)",
           "verb": "Resolve"
         },

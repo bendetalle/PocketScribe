@@ -67,6 +67,8 @@ void ble_keyboard_set_connect_callback(ble_connect_cb_t /*cb*/)          {}
 void ble_keyboard_set_status_text_callback(ble_status_text_cb_t /*cb*/)  {}
 bool ble_keyboard_is_connected(void)                                     { return false; }
 void ble_keyboard_start_scan(void)                                       {}
+bool ble_keyboard_nc_pending(void)                                       { return false; }
+void ble_keyboard_nc_reply(bool accept)                                  { (void)accept; }
 const char *ble_keyboard_get_device_name(void)                           { return ""; }
 bool ble_keyboard_get_device_addr(uint8_t * /*addr*/)                    { return false; }
 int ble_keyboard_get_battery_level(void)                                 { return -1; }
@@ -388,6 +390,10 @@ static ble_passkey_cb_t     s_passkey_cb = NULL;
 static ble_connect_cb_t     s_connect_cb = NULL;
 static volatile bool s_connected  = false;
 static volatile bool s_connecting = false;
+static volatile bool s_link_authenticated = false;
+static volatile bool s_pairing_mode = false;
+static volatile bool s_nc_pending = false;
+static esp_bd_addr_t s_nc_bda = {0};
 static volatile bool s_scan_params_ready = false;
 static volatile bool s_hidh_ready = false;
 /* Maximum number of keycode slots in an extended boot / key-array
@@ -1052,8 +1058,8 @@ static void hidh_callback(void *handler_args, esp_event_base_t base,
                 strncpy(s_dev_name, name, sizeof(s_dev_name) - 1);
                 s_dev_name[sizeof(s_dev_name) - 1] = '\0';
             }
-            /* Remember this device as bonded / last-used */
-            if (addr) {
+            /* Remember this device as bonded / last-used (only once authenticated) */
+            if (addr && s_link_authenticated) {
                 memcpy(s_dev_bda, addr, sizeof(s_dev_bda));
                 s_dev_bda_valid = true;
                 bonded_add(addr, s_target_addr_type);
@@ -1151,6 +1157,8 @@ static void hidh_callback(void *handler_args, esp_event_base_t base,
         s_conn_update_pending = false;
         s_connected  = false;
         s_connecting = false;
+        s_link_authenticated = false;
+        s_nc_pending = false;
         s_hidh_dev   = NULL;
         s_battery_level = -1;
         memset(s_prev_keys, 0, sizeof(s_prev_keys));
@@ -1183,6 +1191,10 @@ static void hidh_callback(void *handler_args, esp_event_base_t base,
          * process_keyboard_report handles both formats. */
         if (param->input.usage == ESP_HID_USAGE_KEYBOARD &&
             param->input.length >= 3) {
+            if (!s_link_authenticated) {
+                ESP_LOGW(TAG, "Dropping HID input from unauthenticated link");
+                break;
+            }
             process_keyboard_report(param->input.data,
                                     (int)param->input.length,
                                     (uint8_t)param->input.report_id);
@@ -1393,8 +1405,11 @@ static void hidh_recover_task(void *arg)
      * any stale device handle. */
     s_hidh_ready = false;
     s_hidh_dev   = NULL;
-    s_connected  = false;
-    s_connecting = false;
+    s_connected          = false;
+    s_connecting         = false;
+    s_link_authenticated = false;
+    s_nc_pending         = false;
+    s_pairing_mode       = false;
     s_force_close_on_open = false;
 
     esp_hidh_config_t hidh_cfg = {};
@@ -1692,10 +1707,17 @@ static void pair_hold_release(bool success)
 {
     if (!s_pair_pending) return;
     bool held = s_open_held;
+    esp_bd_addr_t bda;
+    memcpy(bda, s_pair_bda, sizeof(bda));
     pair_hold_clear();
+    if (!success) {
+        s_link_authenticated = false;
+        ESP_LOGW(TAG, "Pairing failed; disconnecting without service discovery");
+        esp_ble_gap_disconnect(bda);
+        return;
+    }
     if (held) {
-        ESP_LOGI(TAG, "Pairing %s; starting service discovery",
-                 success ? "done" : "failed");
+        ESP_LOGI(TAG, "Pairing done; starting service discovery");
         esp_hidh_gattc_event_handler(ESP_GATTC_OPEN_EVT, s_held_gattc_if,
                                      &s_held_open);
     }
@@ -1819,13 +1841,19 @@ static void gattc_event_handler(esp_gattc_cb_event_t event,
     esp_hidh_gattc_event_handler(event, gattc_if, param);
 }
 
+static void start_scan_internal(bool pairing_mode);
+
 static void start_reconnection(void)
 {
     if (s_disabled) return;
     if (s_connected || s_connecting) return;
     if (s_scanning) return;  /* the running scan will find it */
-    notify_status("Scanning for keyboards...");
-    ble_keyboard_start_scan();
+    if (s_bonded_count > 0) {
+        notify_status("Scanning for paired keyboard...");
+    } else {
+        notify_status("No paired keyboard.\nUse Menu -> Scan to pair.");
+    }
+    start_scan_internal(false);
 }
 
 /* ---- Scan retry timer callback ---- */
@@ -1981,7 +2009,7 @@ static void gap_event_handler(esp_gap_ble_cb_event_t event,
              * reconnecting keyboards often use directed advertising,
              * which carries no appearance / service-UUID data. */
             bool is_known = is_bonded_addr(scan->bda);
-            if (is_known || adv_is_hid_keyboard(scan->ble_adv, total_len)) {
+            if (is_known || (s_pairing_mode && adv_is_hid_keyboard(scan->ble_adv, total_len))) {
                 int bi = bonded_find(scan->bda);
                 if (tmp_name[0]) {
                     strncpy(s_dev_name, tmp_name, sizeof(s_dev_name) - 1);
@@ -2026,6 +2054,7 @@ static void gap_event_handler(esp_gap_ble_cb_event_t event,
             }
         } else if (scan->search_evt == ESP_GAP_SEARCH_INQ_CMPL_EVT) {
             s_scanning = false;
+            s_pairing_mode = false;
             /* Scan complete -- retry after a delay if not connected */
             if (!s_connected && !s_connecting) {
                 ESP_LOGI(TAG, "Scan complete, no keyboard found. "
@@ -2064,8 +2093,7 @@ static void gap_event_handler(esp_gap_ble_cb_event_t event,
         /* We are DisplayOnly -- the stack generated a passkey for us
          * to show.  The user types this number on the keyboard. */
         uint32_t passkey = param->ble_security.key_notif.passkey;
-        ESP_LOGI(TAG, "Passkey notification: %06lu",
-                 (unsigned long)passkey);
+        ESP_LOGI(TAG, "Passkey notification received");
         open_watchdog_progress(OPEN_WATCHDOG_PASSKEY_MS, "passkey shown");
         s_last_pairing_us = esp_timer_get_time();
         if (s_passkey_cb) {
@@ -2075,18 +2103,17 @@ static void gap_event_handler(esp_gap_ble_cb_event_t event,
     }
 
     case ESP_GAP_BLE_NC_REQ_EVT: {
-        /* Numeric Comparison -- used by some keyboards with Secure
-         * Connections.  Show the number on the display and auto-accept.
-         * The user verifies the same number is shown on the keyboard. */
+        /* Numeric Comparison -- show the number on the display and wait
+         * for explicit physical button confirmation (Confirm/Back). */
         uint32_t nc_num = param->ble_security.key_notif.passkey;
-        ESP_LOGI(TAG, "Numeric comparison: %06lu",
-                 (unsigned long)nc_num);
+        ESP_LOGI(TAG, "Numeric comparison requested");
+        memcpy(s_nc_bda, param->ble_security.key_notif.bd_addr, sizeof(esp_bd_addr_t));
+        s_nc_pending = true;
         open_watchdog_progress(OPEN_WATCHDOG_PASSKEY_MS, "numeric comparison");
         s_last_pairing_us = esp_timer_get_time();
         if (s_passkey_cb) {
             s_passkey_cb(nc_num);
         }
-        esp_ble_confirm_reply(param->ble_security.key_notif.bd_addr, true);
         break;
     }
 
@@ -2174,7 +2201,10 @@ static void gap_event_handler(esp_gap_ble_cb_event_t event,
 
     case ESP_GAP_BLE_AUTH_CMPL_EVT:
         s_last_pairing_us = esp_timer_get_time();
+        s_nc_pending = false;
         if (param->ble_security.auth_cmpl.success) {
+            s_link_authenticated = true;
+            s_pairing_mode = false;
             ESP_LOGI(TAG, "BLE authentication success");
             /* Dismiss passkey overlay */
             if (s_passkey_cb) {
@@ -2196,9 +2226,14 @@ static void gap_event_handler(esp_gap_ble_cb_event_t event,
              * is needed -- it would waste GATT notification slots
              * (CONFIG_BT_GATTC_NOTIF_REG_MAX). */
         } else {
+            s_link_authenticated = false;
+            s_pairing_mode = false;
             uint8_t reason = param->ble_security.auth_cmpl.fail_reason;
             ESP_LOGE(TAG, "BLE authentication failed, reason: 0x%x",
                      reason);
+            /* Disconnect immediately on failed authentication so no
+             * unauthenticated link can remain open. */
+            esp_ble_gap_disconnect(param->ble_security.auth_cmpl.bd_addr);
             /* Any auth failure except plain rate-limit (0x61) means
              * Bluedroid has just discarded the bond for this address
              * (see BT_APPL: bta_dm_ble_smp_cback remove bond,rsn 99). */
@@ -2319,6 +2354,7 @@ static void ble_init_task(void *arg)
     esp_ble_auth_req_t auth_req = ESP_LE_AUTH_REQ_SC_MITM_BOND;
     esp_ble_io_cap_t io_cap = ESP_IO_CAP_OUT;
     uint8_t key_size = 16;
+    uint8_t auth_option = ESP_BLE_ONLY_ACCEPT_SPECIFIED_AUTH_ENABLE;
     uint8_t init_key = ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK;
     uint8_t rsp_key  = ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK;
 
@@ -2328,6 +2364,8 @@ static void ble_init_task(void *arg)
                                    &io_cap, sizeof(io_cap));
     esp_ble_gap_set_security_param(ESP_BLE_SM_MAX_KEY_SIZE,
                                    &key_size, sizeof(key_size));
+    esp_ble_gap_set_security_param(ESP_BLE_SM_ONLY_ACCEPT_SPECIFIED_SEC_AUTH,
+                                   &auth_option, sizeof(auth_option));
     esp_ble_gap_set_security_param(ESP_BLE_SM_SET_INIT_KEY,
                                    &init_key, sizeof(init_key));
     esp_ble_gap_set_security_param(ESP_BLE_SM_SET_RSP_KEY,
@@ -2601,9 +2639,12 @@ extern "C" void ble_keyboard_disable(void)
         s_hidh_dev = NULL;
     }
 
-    s_connected         = false;
-    s_connecting        = false;
-    s_battery_level     = -1;
+    s_connected          = false;
+    s_connecting         = false;
+    s_link_authenticated = false;
+    s_nc_pending         = false;
+    s_pairing_mode       = false;
+    s_battery_level      = -1;
     /* s_scan_params_ready stays true: the controller's scan-param
      * state is preserved across stop_scanning, so when we re-enable
      * we can call esp_ble_gap_start_scanning() directly without
@@ -2671,6 +2712,8 @@ extern "C" void ble_keyboard_forget_all(void)
     }
     s_connected  = false;
     s_connecting = false;
+    s_link_authenticated = false;
+    s_nc_pending = false;
     s_battery_level = -1;
     s_force_close_on_open = false;
 
@@ -2710,6 +2753,7 @@ extern "C" void ble_keyboard_forget_all(void)
     /* Reset reconnection bookkeeping and scan for a new keyboard. */
     s_reconn_delay_ms     = RECONN_DEFAULT_MS;
     s_smp_repeat_attempts = 0;
+    s_pairing_mode        = true;
 
     notify_status("Searching for new keyboard...");
 
@@ -2742,7 +2786,7 @@ extern "C" bool ble_keyboard_is_connected(void)
     return s_connected;
 }
 
-extern "C" void ble_keyboard_start_scan(void)
+static void start_scan_internal(bool pairing_mode)
 {
     if (s_disabled) return;
     if (!s_connected && !s_connecting) {
@@ -2750,6 +2794,7 @@ extern "C" void ble_keyboard_start_scan(void)
             ESP_LOGW(TAG, "Scan params not ready yet, deferring scan");
             return;
         }
+        if (pairing_mode) s_pairing_mode = true;
         if (s_scanning) return;  /* already scanning */
         /* Set before the request so nothing issues a second one while
          * it is pending; SCAN_START_COMPLETE clears it on failure. */
@@ -2760,8 +2805,33 @@ extern "C" void ble_keyboard_start_scan(void)
             ESP_LOGE(TAG, "esp_ble_gap_start_scanning failed: %s",
                      esp_err_to_name(err));
         } else {
-            ESP_LOGI(TAG, "Scan started (%d s)", SCAN_DURATION_SEC);
+            ESP_LOGI(TAG, "Scan started (%d s, pairing=%d)",
+                     SCAN_DURATION_SEC, (int)s_pairing_mode);
         }
+    }
+}
+
+extern "C" void ble_keyboard_start_scan(void)
+{
+    start_scan_internal(true);
+}
+
+extern "C" bool ble_keyboard_nc_pending(void)
+{
+    return s_nc_pending;
+}
+
+extern "C" void ble_keyboard_nc_reply(bool accept)
+{
+    if (!s_nc_pending) return;
+    esp_bd_addr_t bda;
+    memcpy(bda, s_nc_bda, sizeof(bda));
+    s_nc_pending = false;
+    esp_ble_confirm_reply(bda, accept);
+    ESP_LOGI(TAG, "Numeric comparison %s by user",
+             accept ? "accepted" : "rejected");
+    if (!accept && s_passkey_cb) {
+        s_passkey_cb(BLE_PASSKEY_DISMISS);
     }
 }
 

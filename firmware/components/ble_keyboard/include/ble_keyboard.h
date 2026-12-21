@@ -118,6 +118,11 @@ void ble_keyboard_set_connect_callback(ble_connect_cb_t cb);
 void ble_keyboard_set_status_text_callback(ble_status_text_cb_t cb);
 bool ble_keyboard_is_connected(void);
 void ble_keyboard_start_scan(void);
+/* Numeric Comparison pairing confirmation: returns true while waiting
+ * for the user to confirm or reject a displayed 6-digit code on the
+ * device's physical buttons. */
+bool ble_keyboard_nc_pending(void);
+void ble_keyboard_nc_reply(bool accept);
 const char *ble_keyboard_get_device_name(void);
 /* Copy the 6-byte Bluetooth address of the connected keyboard into
  * addr. Returns false (addr untouched) when no keyboard is connected. */
