@@ -594,9 +594,9 @@
       "id": "BL-040",
       "impact": "Fix pocketscribe_nav (LV_EVENT_DELETE UAF, reset_transient_state, 5x Ctrl+Up/Down, delete card tap, NavKey modifiers/F-keys); inspector_ui (rebound NavCycleFlag flush, vault_wide, picker rotation, InspectorKey modifiers/F-keys); keymap (staged swap load, bare Space/Tab, skip_json_value); md_editor (md_enter UAI, static md_line_info_t); sleep_stats (512B buffer + ferror, INT64_MIN UB, HISTORY_MARK_END); binder_ui/outliner_ui/frontmatter/projects Med/Low fixes.",
       "linkedInitiative": "RD-025",
-      "resolution": "",
+      "resolution": "Fixed pocketscribe_nav (transient resets, PageUp/PageDown modifier clear, on_card_click delete guard, LV_EVENT_DELETE + active_scr NULL check); inspector_ui (rebound NavCycleFlag before_write flush); keymap (bare Space/Tab reserved, staged + fixed-point swap load); md_editor (prefix copy before edit + clamped indent, static md_line_info_t); sleep_stats (HISTORY_MARK_END offset, INT64_MIN-safe format_signed_words, ps_fs::read_file) (US-080, Auditor APPROVED).",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-04.1",
       "title": "Editor module correctness & data-integrity bugs (F-28..F-32 + Editor Med/Low)"
     },
@@ -1767,8 +1767,8 @@
     {
       "id": "RD-025",
       "title": "Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening",
-      "horizon": "now",
-      "status": "Now",
+      "horizon": "done",
+      "status": "Done",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.1",
       "domain": "Firmware Security & Reliability",
@@ -3203,7 +3203,7 @@
       "id": "US-080",
       "initiativeId": "RD-025",
       "targetOKR": "OKR-04.1",
-      "status": "To Do",
+      "status": "Done",
       "title": "Fix Editor Module Correctness & Data-Integrity Bugs (BL-040)",
       "persona": "daily writer using Homescreen, Binder, Outliner, Inspector, Keymap, Markdown auto-bullets, and Sleep Stats",
       "want": "the audited high/medium correctness bugs across those modules fixed cleanly",
@@ -3292,13 +3292,13 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "11 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 complete in RD-024; BL-034..BL-039 complete in RD-025 / US-074..US-079; BL-040..BL-043 remaining)",
+          "current": "12 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 graduated in RD-024; BL-034..BL-040 graduated in RD-025; BL-041..BL-043 remaining in RD-026)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
           "linkedInitiative": "RD-023, RD-024, RD-025, RD-026",
           "metric": "pre-public licensing, privacy, security, and concurrency audit backlog items (BL-029..BL-043)",
-          "score": 0.73,
+          "score": 0.8,
           "target": "15 of 15 resolved (100%)",
           "verb": "Resolve"
         },

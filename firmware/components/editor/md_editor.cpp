@@ -117,7 +117,7 @@ static void md_layout(lv_obj_t *label, md_line_type_t type, int32_t w)
  * a hard line break display their raw text verbatim. */
 static bool md_line_is_plain(const char *lt, size_t ll)
 {
-    md_line_info_t mi;
+    static md_line_info_t mi;
     md_parse_line(lt, ll, &mi, false);
     if (mi.type != MD_LINE_PARAGRAPH && mi.type != MD_LINE_EMPTY) return false;
     if (mi.span_count > 0) return false;
@@ -162,13 +162,21 @@ static bool md_enter(bool shift)
         return true;
     }
 
+    /* Copy prefix out of lt BEFORE mutating the editor buffer (lt points
+     * into s_buf and is invalidated by edits). Clamp indent so marker+' '
+     * always remain intact. */
+    char prefix[72];
+    size_t copy_indent = indent;
+    if (copy_indent > sizeof(prefix) - 2) copy_indent = sizeof(prefix) - 2;
+    if (copy_indent > 0) memcpy(prefix, lt, copy_indent);
+    prefix[copy_indent] = marker;
+    prefix[copy_indent + 1] = ' ';
+    size_t out_prefix_len = copy_indent + 2;
+
     editor_delete_selection();
     if (!editor_insert_newline()) return false;
 
-    char prefix[72];
-    if (prefix_len > sizeof(prefix)) prefix_len = sizeof(prefix);
-    memcpy(prefix, lt, prefix_len);
-    editor_insert_text(prefix, prefix_len);
+    editor_insert_text(prefix, out_prefix_len);
     return true;
 }
 

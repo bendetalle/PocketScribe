@@ -1535,11 +1535,15 @@ extern "C" void pocketscribe_inspector_handle_pane_key(const void *kb_event,
     /* If this key will write the active scene file on disk (Enter while editing,
      * or 'S' to cycle flag), flush any unsaved Pane 0 prose first so disk has
      * the latest prose before atomic YAML rewrite. */
+    uint8_t km_mod = (k.ctrl ? pocketscribe::KEYMAP_MOD_CTRL : 0) |
+                     (k.alt ? pocketscribe::KEYMAP_MOD_ALT : 0);
+    uint8_t km_raw = (k.code == pocketscribe::InspectorKeyCode::Enter) ? 0x28 : 0;
+    char km_sc = (k.code == pocketscribe::InspectorKeyCode::Char) ? k.ch : 0;
     bool will_write = (s_insp_ctrl.inspector().editing() &&
                        k.code == pocketscribe::InspectorKeyCode::Enter) ||
                       (!s_insp_ctrl.inspector().editing() &&
-                       k.code == pocketscribe::InspectorKeyCode::Char &&
-                       !k.alt && !k.ctrl && (k.ch == 's' || k.ch == 'S'));
+                       pocketscribe::keymap_global().matches(
+                           pocketscribe::KeyAction::NavCycleFlag, km_mod, km_raw, km_sc));
     if (will_write && before_write && s_insp_ctrl.inspector().loaded()) {
         before_write(s_insp_ctrl.inspector().scene_abs_path().c_str());
     }

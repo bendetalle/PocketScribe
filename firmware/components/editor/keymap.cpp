@@ -8,6 +8,8 @@
 #include <cstring>
 #include <strings.h>
 #include <sys/stat.h>
+#include <utility>
+#include <vector>
 
 namespace pocketscribe {
 
@@ -283,6 +285,11 @@ bool keymap_is_reserved_combo(KeyContext ctx, const KeyCombo &combo, std::string
             if (reason) *reason = "Enter is reserved for selection/newlines";
             return true;
         }
+        if ((c == HID_SPACE || c == HID_TAB) &&
+            (ctx == KeyContext::Global || ctx == KeyContext::Editor)) {
+            if (reason) *reason = "Space/Tab are reserved in Global/Editor contexts";
+            return true;
+        }
     }
 
     if ((ctx == KeyContext::Global || ctx == KeyContext::Editor) &&
@@ -528,6 +535,25 @@ KeymapLoadResult KeymapTable::load(const std::string &sd_root)
         if (key == "bindings" && i < content.size() && content[i] == '{') {
             found_bindings = true;
             i++;
+            /* Stage incoming bindings first so order-dependent swaps (A <-> B)
+             * do not falsely collide with defaults not yet overwritten. */
+            std::vector<std::pair<KeyAction, KeyCombo>> staged;
+            auto staged_conflict = [&](KeyAction act, const KeyCombo &combo) -> bool {
+                const auto *meta = keymap_action_meta(act);
+                if (!meta) return false;
+                for (const auto &entry : staged) {
+                    if (entry.first == act) continue;
+                    const auto *other = keymap_action_meta(entry.first);
+                    if (!other) continue;
+                    if (other->context != meta->context &&
+                        other->context != KeyContext::Global &&
+                        meta->context != KeyContext::Global) {
+                        continue;
+                    }
+                    if (entry.second == combo) return true;
+                }
+                return false;
+            };
             while (i < content.size()) {
                 skip_ws(content, i);
                 if (i >= content.size()) break;
@@ -559,14 +585,66 @@ KeymapLoadResult KeymapTable::load(const std::string &sd_root)
                     res.ignored_count++;
                     continue;
                 }
-                if (find_conflict(meta->action, combo) != KeyAction::None) {
+                if (staged_conflict(meta->action, combo)) {
                     res.conflict_count++;
                     if (res.warning.empty()) {
                         res.warning = std::string("Keymap conflict ignored for ") + meta->id;
                     }
                     continue;
                 }
-                bindings_[static_cast<size_t>(meta->action)] = combo;
+                bool replaced = false;
+                for (auto &entry : staged) {
+                    if (entry.first == meta->action) {
+                        entry.second = combo;
+                        replaced = true;
+                        break;
+                    }
+                }
+                if (!replaced) staged.push_back({meta->action, combo});
+            }
+            /* Fixed-point check: reject any staged entry that collides with
+             * an un-staged action's default, while preserving swaps (A <-> B)
+             * where both actions are present in staged. */
+            bool changed = true;
+            while (changed) {
+                changed = false;
+                for (auto it = staged.begin(); it != staged.end(); ) {
+                    const auto *meta = keymap_action_meta(it->first);
+                    bool conflicts_default = false;
+                    if (meta) {
+                        for (size_t k = 0; k < kActionTableLen; k++) {
+                            const auto &other = kActionTable[k];
+                            if (other.action == it->first) continue;
+                            bool other_staged = false;
+                            for (const auto &s : staged) {
+                                if (s.first == other.action) { other_staged = true; break; }
+                            }
+                            if (other_staged) continue;
+                            if (other.context != meta->context &&
+                                other.context != KeyContext::Global &&
+                                meta->context != KeyContext::Global) {
+                                continue;
+                            }
+                            if (bindings_[static_cast<size_t>(other.action)] == it->second) {
+                                conflicts_default = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (conflicts_default) {
+                        res.conflict_count++;
+                        if (res.warning.empty() && meta) {
+                            res.warning = std::string("Keymap conflict ignored for ") + meta->id;
+                        }
+                        it = staged.erase(it);
+                        changed = true;
+                    } else {
+                        ++it;
+                    }
+                }
+            }
+            for (const auto &entry : staged) {
+                bindings_[static_cast<size_t>(entry.first)] = entry.second;
                 res.applied_count++;
             }
         } else {

@@ -161,7 +161,9 @@ static WsHistoryDoc parse_ws_history(const std::string &src)
 {
     WsHistoryDoc doc;
     size_t i = src.find(HISTORY_MARK_START);
-    size_t j = src.find(HISTORY_MARK_END);
+    size_t j = (i != std::string::npos)
+                   ? src.find(HISTORY_MARK_END, i + std::strlen(HISTORY_MARK_START))
+                   : std::string::npos;
     std::string body;
     if (i != std::string::npos && j != std::string::npos && j > i) {
         doc.has_markers = true;
@@ -275,7 +277,10 @@ static bool load_sleep_baseline(const std::string &project_root, uint64_t *out_w
 static std::string format_signed_words(int64_t delta)
 {
     if (delta > 0) return "+" + sleep_stats_format_number((uint64_t)delta);
-    if (delta < 0) return "-" + sleep_stats_format_number((uint64_t)(-delta));
+    if (delta < 0) {
+        uint64_t mag = (uint64_t)(-(delta + 1)) + 1u;
+        return "-" + sleep_stats_format_number(mag);
+    }
     return "0";
 }
 

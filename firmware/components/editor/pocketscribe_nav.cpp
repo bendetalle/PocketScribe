@@ -44,6 +44,7 @@ void NavController::open_homescreen(const std::string &sd_root,
     creating_binder_file_   = false;
     creating_binder_folder_ = false;
     moving_binder_file_     = false;
+    confirming_delete_      = false;
     move_targets_.clear();
     from_homescreen_  = false;
     outliner_new_row_ = false;
@@ -64,6 +65,7 @@ void NavController::open_binder(const std::string &project_root,
     creating_binder_file_   = false;
     creating_binder_folder_ = false;
     moving_binder_file_     = false;
+    confirming_delete_      = false;
     move_targets_.clear();
     outliner_new_row_ = false;
     if (mode_ != NavMode::Homescreen) {
@@ -89,6 +91,9 @@ void NavController::open_outliner(const std::string &project_root,
     creating_scene_         = false;
     creating_binder_file_   = false;
     creating_binder_folder_ = false;
+    moving_binder_file_     = false;
+    confirming_delete_      = false;
+    move_targets_.clear();
     from_homescreen_  = false;
     project_root_ = project_root;
     project_name_ = project_name;
@@ -111,6 +116,7 @@ void NavController::close()
     creating_binder_file_   = false;
     creating_binder_folder_ = false;
     moving_binder_file_     = false;
+    confirming_delete_      = false;
     move_targets_.clear();
     home_new_row_     = false;
     outliner_new_row_ = false;
@@ -125,18 +131,22 @@ void NavController::flip_binder_to_outliner()
     std::string folder, scene;
     binder_.outliner_context(folder, scene);
     outliner_.load(project_root_, project_name_, folder, "");
-    editing_synopsis_ = false;
-    creating_scene_   = false;
-    outliner_new_row_ = outliner_.empty();
+    editing_synopsis_  = false;
+    creating_scene_    = false;
+    confirming_delete_ = false;
+    moving_binder_file_ = false;
+    outliner_new_row_  = outliner_.empty();
     mode_ = NavMode::Outliner;
 }
 
 void NavController::flip_outliner_to_binder()
 {
     outliner_.flush();
-    editing_synopsis_ = false;
-    creating_scene_   = false;
-    outliner_new_row_ = false;
+    editing_synopsis_  = false;
+    creating_scene_    = false;
+    confirming_delete_ = false;
+    moving_binder_file_ = false;
+    outliner_new_row_  = false;
     binder_.load(project_root_, project_name_, "");
     mode_ = NavMode::Binder;
 }
@@ -156,6 +166,8 @@ NavResult NavController::handle_key(const NavKey &key)
         int steps = (mode_ == NavMode::Binder) ? 8 : 5;
         NavKey step = key;
         step.code = (key.code == NavKeyCode::PageUp) ? NavKeyCode::Up : NavKeyCode::Down;
+        step.ctrl = false;
+        step.alt  = false;
         for (int i = 0; i < steps; i++) {
             switch (mode_) {
             case NavMode::Homescreen: handle_homescreen_key(step); break;
@@ -856,10 +868,19 @@ static void destroy_overlay(void)
     }
 }
 
+static void on_overlay_delete(lv_event_t *e)
+{
+    (void)e;
+    s_overlay = nullptr;
+    s_row_bars.clear();
+    s_lbl_ftr = nullptr;
+    s_lbl_prompt_val = nullptr;
+}
+
 static void on_card_click(lv_event_t *e)
 {
     intptr_t idx = (intptr_t)lv_event_get_user_data(e);
-    if (!s_nav.is_open()) return;
+    if (!s_nav.is_open() || s_nav.confirming_delete()) return;
     if (s_nav.mode() == pocketscribe::NavMode::Homescreen) {
         size_t cur = s_nav.home_new_row_selected()
                          ? s_nav.homescreen().rows().size()
@@ -1071,6 +1092,7 @@ static void paint_overlay(void)
     int h = disp ? lv_display_get_vertical_resolution(disp) : 480;
 
     lv_obj_t *active_scr = lv_screen_active();
+    if (!active_scr) return;
     if (s_overlay && lv_obj_get_parent(s_overlay) != active_scr) {
         lv_obj_delete(s_overlay);
         s_overlay = nullptr;
@@ -1080,6 +1102,7 @@ static void paint_overlay(void)
     }
     if (!s_overlay) {
         s_overlay = lv_obj_create(active_scr);
+        lv_obj_add_event_cb(s_overlay, on_overlay_delete, LV_EVENT_DELETE, nullptr);
         lv_obj_set_pos(s_overlay, 0, 0);
         lv_obj_set_style_bg_color(s_overlay, lv_color_white(), 0);
         lv_obj_set_style_bg_opa(s_overlay, LV_OPA_COVER, 0);

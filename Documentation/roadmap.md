@@ -6,14 +6,7 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-025` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening
-- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`, `OKR-01.2` & `OKR-03.1`)*
-- **Domain:** Firmware Security & Reliability | **Priority:** High | **Value / Effort:** High / Large
-- **Traceability:** `BL-034`, `BL-035`, `BL-036`, `BL-037`, `BL-038`, `BL-039`, `BL-040`
-- **Problem:** Untrusted Git sync parsing (`OID` path traversal/symref injection, `git_odb`/`git_buf`/`run_sync` overflows, HTTP creds), unauthenticated BLE auto-connect/pairing, plaintext `wifi.cfg`/`git.cfg` surviving forget/factory reset, `@` pin/`last_rel`/`Save As` path exposure, 6 non-crash-safe atomic writers, and shallow dual-boot verification create security and data-loss risks.
-- **Outcome:** PocketScribe firmware resists untrusted Git/BLE/path inputs, wipes secrets properly, uses one crash-safe atomic write layer, and verifies alternate dual-boot images before switching.
-- **Candidate Solution / Hypothesis:** Harden `git_sync` (`US-074`), BLE pairing/reconnect (`US-075`), Wi-Fi/Factory Reset secret handling & logging (`US-076`), editor path guards (`US-077`), and `dual_boot.cpp` image verification (`US-078`); consolidate crash-safe `ps_fs`/`ps_json` (`US-079`); and fix editor module correctness bugs (`US-080`). Initiative-level Definition of Done: `0` diff on `editor.cpp`, all host ASan/UBSan + WASM + Linux + ESP-IDF builds green, and independent audit `APPROVED`.
-- **Active Stories:** `US-074`, `US-075`, `US-076`, `US-077`, `US-078`, `US-079`, `US-080`
+> `RD-025` graduated to **🟢 DONE** below. Ready to promote **`RD-026`** when requested.
 
 ---
 
@@ -91,6 +84,21 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-025` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening *(Graduated on `v0.17.0` base)*
+- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`, `OKR-01.2` & `OKR-03.1`, Score: `1.00`)*
+- **Domain:** Firmware Security & Reliability | **Priority:** High | **Commits:** `a30e9b1`..`HEAD`
+- **Shipped Capabilities (Production Bedrock):**
+  - Hardened `git_sync` (`US-074`, `BL-034`, `a30e9b1`): OID/symref validation, `SIZE_MAX` buffer/object guards, `strtoul` hardening, `run_sync()`/`git_http_push()` bounds, `GIT_MAX_TREE_DEPTH = 16`, `https://` + redacted URLs + `mbedtls_platform_zeroize()`, `pack[320]`/`resp_path[336]` truncation checks, pack v2/`OFS_DELTA`/SHA-1/body-bounds checks, zero-OID equality & `git_merge.c` NULL guards.
+  - Hardened BLE keyboard (`US-075`, `BL-035`, `21962a5`): bond-only auto-reconnect, explicit Pairing Mode (`s_pairing_mode`), `ESP_BLE_SM_ONLY_ACCEPT_SPECIFIED_SEC_AUTH`, physical Confirm/Back Numeric Comparison confirmation, immediate disconnect & `s_link_authenticated` gating, and PINs removed from `ESP_LOGI`.
+  - Hardened Wi-Fi/Reset/Logs (`US-076`, `BL-036`, `3822247`): wiped `/sdcard/wifi.cfg` on forget & Factory Reset, skipped `editor_ui_save_all_docs()`/`save_before()` on reset with explicit SD/`git.cfg` warning, enforced `WIFI_AUTH_WPA2_PSK` + PMF, zeroized remaining secret RAM buffers via `mbedtls_platform_zeroize()`, switched release default log level to `WARN` (~38 KB flash saved), and documented dual-boot Secure Boot/Flash Encryption trade-offs in `docs/ARCHITECTURE.md` §11.
+  - Enforced shared `ps_path.h` `.md`-only containment on `@` pins, `last_rel`, and `Save As` (`US-077`, `BL-037`, `35fae24`).
+  - Added full `esp_image_verify(ESP_IMAGE_VERIFY, ...)` + `chip_id`, `esp_ota_get_app_partition_count()`, save-error abort, and `usb_msc`/`ble_keyboard_shutdown()` teardown to dual-boot switching (`US-078`, `BL-038`, `056ab75`).
+  - Consolidated 6 non-crash-safe writers, file readers, and JSON parsers into shared `ps_fs.h`/`ps_json.h` with `.dtmp`/`fsync`/`sd_card_replace_with()`/`.bak` rollback, `kMaxTreeDepth = 16`, `kMaxDepth = 32`, UTF-16 surrogate pair decoding, and clamped `parse_uint32()` (`US-079`, `BL-039`, `8a97027`, ~7.5 KB flash saved).
+  - Fixed editor module correctness bugs `F-28`–`F-32` (`pocketscribe_nav`, `inspector_ui`, `keymap` staged + fixed-point swap load & bare `Space`/`Tab`, `md_editor` UAI + static `md_line_info_t`, `sleep_stats` `HISTORY_MARK_END` & `INT64_MIN` UB) (`US-080`, `BL-040`).
+  - Verified full gate: `0` diff on `editor.cpp`, 6/6 host ASan/UBSan suites passing, `web_client` WASM passing, `linux/tools/gen_sdkconfig.py` passing, ESP-IDF `xteink_x4_classic` passing (`0x2f85f0` bytes, `52%` free), and every story independently audited `APPROVED`.
+- **Delivered Stories:** `US-074`, `US-075`, `US-076`, `US-077`, `US-078`, `US-079`, `US-080`
+- **Resolved Backlog Items:** `BL-034`, `BL-035`, `BL-036`, `BL-037`, `BL-038`, `BL-039`, `BL-040`
 
 ### `RD-024` — Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening) *(Graduated on `v0.17.0` base)*
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`, Score: `1.00`)*
