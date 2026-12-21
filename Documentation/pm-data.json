@@ -639,9 +639,9 @@
       "id": "BL-043",
       "impact": "Split editor_ui.cpp into 6-7 modules and main.cpp + power_sleep.cpp; move git_merge_trees_flat() to PSRAM; binary-search off_map_get() & optimize git_oidset_has(); single-stat dir walk + dirty index.json; controller-specific EPD PSRAM buffers; allocation-free QuickPinPickerModel / fast try_fast_selection_update / sleep_stats dedup; execute Option B1 (git-filter-repo) history scrub (private names + historical AGENTS.md / Documentation/governance.md) before public launch.",
       "linkedInitiative": "RD-026",
-      "resolution": "Partial (audited APPROVED): power_sleep.{h,cpp} extracted from main.cpp; text_counts.{h,cpp} and editor_ui_fmt.{h,cpp} extracted from editor_ui.cpp (v0.20.1, f8f5744); git_pack.c binary-search off_map_get(); git_odb.c FNV-1a open-addressing git_oidset_has() with OOM linear-scan fallback; git_merge.c PSRAM heap_caps_calloc; display_xteink_epd.cpp controller-specific PSRAM buffers; allocation-free QuickPinPickerModel::fuzzy_score(). Remaining: Option B1 git-filter-repo history scrub patch.",
+      "resolution": "Resolved in US-083: extracted power_sleep.{h,cpp} (307a6f8), text_counts.{h,cpp}, and editor_ui_fmt.{h,cpp} (98544bc); git_pack.c binary-search off_map_get(); git_odb.c FNV-1a open-addressing git_oidset_has() (with OOM linear-scan fallback); git_merge.c PSRAM heap_caps_calloc; display_xteink_epd.cpp controller-specific PSRAM buffers; allocation-free QuickPinPickerModel::fuzzy_score(); executed Option B1 (git-filter-repo) history scrub removing historical internal governance/hook files and replacing private repo/project names across all 102 commits (v0.20.2, 0 remaining hits, identical HEAD^{tree}).",
       "severity": "Medium",
-      "status": "In Progress",
+      "status": "Done",
       "targetOKR": "OKR-04.1",
       "title": "editor_ui.cpp / main.cpp modularization, runtime/RAM efficiency & Option B1 git history scrub (§5C-2/3, §5D, P-03 Option B1)"
     },
@@ -666,7 +666,23 @@
       "backlogIds": [
         "BL-043"
       ],
-      "commitSha": "f8f5744",
+      "commitSha": "2c752cf",
+      "date": "2026-12-21",
+      "initiativeId": "RD-026",
+      "notes": "Option B1 (git-filter-repo) history scrub across all 102 commits: removed historical internal governance and hook files from history (preserving local gitignored copies on disk) and replaced private repo/project names with sanitized placeholders. Verified 0 remaining private-name, internal-path, local-user-path, or token hits and identical HEAD^{tree} vs backup mirror; .git reduced 17M -> 14M. Graduated RD-026 to DONE (OKR-04.1 15/15 resolved). Local only pending user check before force-push.",
+      "repoUrl": "https://github.com/bendetalle/PocketScribe",
+      "storyIds": [
+        "US-083"
+      ],
+      "title": "Option B1 (git-filter-repo) History Scrub & Graduate RD-026",
+      "type": "patch",
+      "version": "v0.20.2"
+    },
+    {
+      "backlogIds": [
+        "BL-043"
+      ],
+      "commitSha": "98544bc",
       "date": "2026-12-21",
       "initiativeId": "RD-026",
       "notes": "US-083 modularization slice (v0.20.1): extracted text_counts.{h,cpp} and editor_ui_fmt.{h,cpp} from editor_ui.cpp and registered both in CMakeLists.txt (auto-picked up by WASM & Linux). Zero editor.cpp changes; 9/9 host ASan/UBSan suites, web_client WASM, and ESP-IDF xteink_x4_classic (0x2f90c0, 52% free) pass; audited APPROVED. Option B1 git-filter-repo history scrub remains queued as next patch in RD-026.",
@@ -684,10 +700,10 @@
         "BL-042",
         "BL-043"
       ],
-      "commitSha": "2023846",
+      "commitSha": "307a6f8",
       "date": "2026-12-21",
       "initiativeId": "RD-026",
-      "notes": "Shipped US-081 (9b4b0cd), US-082 (a61ab5f), and US-083 batch 1 (2023846: power_sleep.{h,cpp} split, git_pack binary-search off_map_get, git_odb FNV-1a oidset hash with OOM fallback, git_merge PSRAM heap_caps_calloc, controller-specific EPD PSRAM buffers, allocation-free QuickPinPickerModel::fuzzy_score). Zero editor.cpp changes; 9/9 host ASan/UBSan suites, web_client WASM, and ESP-IDF xteink_x4_classic pass. RD-026 remains NOW for follow-up patches (editor_ui.cpp multi-module split and Option B1 git-filter-repo history scrub).",
+      "notes": "Shipped US-081 (9ab2a5c), US-082 (b1051ff), and US-083 batch 1 (307a6f8: power_sleep.{h,cpp} split, git_pack binary-search off_map_get, git_odb FNV-1a oidset hash with OOM fallback, git_merge PSRAM heap_caps_calloc, controller-specific EPD PSRAM buffers, allocation-free QuickPinPickerModel::fuzzy_score). Zero editor.cpp changes; 9/9 host ASan/UBSan suites, web_client WASM, and ESP-IDF xteink_x4_classic pass. RD-026 remains NOW for follow-up patches (editor_ui.cpp multi-module split and Option B1 git-filter-repo history scrub).",
       "repoUrl": "https://github.com/bendetalle/PocketScribe",
       "storyIds": [
         "US-081",
@@ -700,7 +716,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "33b229e",
+      "commitSha": "f9def82",
       "date": "2026-12-21",
       "notes": "Normalized all 44 releases[] entries in Documentation/pm-data.json to canonical commitSha (migrated 41 legacy commit keys, removed 3 redundant commit keys on v0.19.1/v0.19.0/v0.18.0, 0 mismatches). All other fields and firmware sources untouched.",
       "repoUrl": "https://github.com/bendetalle/PocketScribe",
@@ -711,9 +727,9 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "12df778",
+      "commitSha": "aec14b9",
       "date": "2026-12-21",
-      "notes": "Migrated all 26 roadmap[] entries in Documentation/pm-data.json to the canonical PM Dashboard schema (horizon only; removed 26 redundant column keys and 17 status keys; top-level version omitted). US-081 (BL-041 / 9b4b0cd) remains in RD-026 (NOW) for the next minor release (v0.20.0).",
+      "notes": "Migrated all 26 roadmap[] entries in Documentation/pm-data.json to the canonical PM Dashboard schema (horizon only; removed 26 redundant column keys and 17 status keys; top-level version omitted). US-081 (BL-041 / 9ab2a5c) remains in RD-026 (NOW) for the next minor release (v0.20.0).",
       "repoUrl": "https://github.com/bendetalle/PocketScribe",
       "storyIds": [],
       "title": "PM Dashboard Canonical Schema Migration",
@@ -730,7 +746,7 @@
         "BL-039",
         "BL-040"
       ],
-      "commitSha": "9410b07",
+      "commitSha": "c6fe7a9",
       "date": "2026-12-21",
       "initiativeId": "RD-025",
       "repoUrl": "https://github.com/bendetalle/PocketScribe",
@@ -755,7 +771,7 @@
         "BL-032",
         "BL-033"
       ],
-      "commitSha": "b145f7e",
+      "commitSha": "5c9971b",
       "date": "2026-12-20",
       "initiativeId": "RD-024",
       "repoUrl": "https://github.com/bendetalle/PocketScribe",
@@ -775,7 +791,7 @@
       "backlogIds": [
         "BL-029"
       ],
-      "commitSha": "ef3284a",
+      "commitSha": "79d97e3",
       "date": "2026-12-20",
       "initiativeId": "RD-023",
       "notes": "Removed dormant upstream components (fw_update, wifi_file_server, kermit, draftbox, draftling_logo, mdns, CDC, QR/LodePNG), ~3,230 LOC of dead editor_ui.cpp features, multi-script fonts/HarfBuzz/IME/unused LVGL widgets, and ~25 non-X4 boards/drivers (main.cpp 4,492 -> 367 lines). Tracked repo shrank 24.02 MB -> 5.22 MB (-78.3%, 691 files deleted); pocketscribe.bin shrank 0x3bf200 -> 0x3012d0 (52% free, ~760 KB saved). Documented pruned provenance in docs/ARCHITECTURE.md §10; zero editor.cpp changes; host ASan/UBSan, WASM, Linux Kconfig, and ESP-IDF builds green.",
@@ -791,7 +807,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "ec37aca",
+      "commitSha": "4a7fa3c",
       "date": "2026-12-18",
       "initiativeId": "RD-006",
       "notes": "Moved Shortcuts... under Settings -> Device... (SET_ITEM_SHORTCUTS -> MENU_LVL_SHORTCUTS), consolidated duplicate InspectorCycleFlag into NavCycleFlag (Cycle Flag: [S]), bumped PROJECT_VER to 0.16.1, graduated RD-006 to DONE, and flashed to physical X4 v2.",
@@ -806,7 +822,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "60b22f7",
+      "commitSha": "ac4f143",
       "date": "2026-12-18",
       "initiativeId": "RD-006",
       "notes": "Added keymap.h/keymap.cpp action-dispatch table (38 KeyAction entries) with atomic .pocketscribe/keymap.json persistence, reserved-key guards, and conflict detection; routed Global/Editor/Nav/Inspector shortcuts through keymap_global(); made footers, menus, and Help dynamic; added Settings -> Shortcuts... live rebind/reset flow. Zero editor.cpp changes; host ASan/UBSan (phase5_test 225 checks), WASM, and ESP-IDF builds passing.",
@@ -821,7 +837,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "eaf2363",
+      "commitSha": "44fb7a6",
       "date": "2026-12-17",
       "initiativeId": "RD-016",
       "notes": "Keep Git sync status messages in the bottom bar from sync start until completion without reverting to helper actions mid-sync (set_status_with_timeout modal forwarding for timeout_ms==0, persistent in-progress sync/WiFi status, restore_default_status guard), plus Ctrl+P sleep handling from Homescreen/Binder/Outliner and Menu. Verified zero editor.cpp changes, host ASan/UBSan suites, LVGL 9.6 WASM, and ESP-IDF xteink_x4_classic build & flash.",
@@ -831,7 +847,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "6337018",
+      "commitSha": "6e8164d",
       "date": "2026-12-17",
       "initiativeId": "RD-016",
       "notes": "All-project Git sync on Ctrl+G and Synchronize all; per-project Sync toggle and latest commit SHA/date moved into Menu -> Sync -> <Project>; assigned Ctrl+M as Menu shortcut across all screens; reversed all bottom help/status bars to Action: [Key]; removed Homescreen Sync: [Space/S] footer and help row. Verified zero editor.cpp changes, host ASan/UBSan suites, LVGL 9.6 WASM, and ESP-IDF xteink_x4_classic build & flash.",
@@ -843,7 +859,7 @@
       "backlogIds": [
         "BL-022"
       ],
-      "commitSha": "d474f44",
+      "commitSha": "7619f0a",
       "date": "2026-12-17",
       "initiativeId": "RD-016",
       "notes": "Wrap-around Up/Down navigation across all menus/lists, PocketScribe header cleanup, scaled-up Homescreen/Binder/Outliner/Menu/Settings visuals, and 6 distinct Lexend Deca editor font sizes (14/16/20/22/26/30 px).",
@@ -859,7 +875,7 @@
       "backlogIds": [
         "BL-014"
       ],
-      "commitSha": "890c3fa",
+      "commitSha": "392bc17",
       "date": "2026-12-17",
       "initiativeId": "RD-014",
       "notes": "Word-Smith/ws-history.md parser & atomic updater, .pocketscribe/sleep_state.json session delta with Git-sync baseline reset, Today/Session/Streak Sleep Stats, and file/files wording.",
@@ -879,7 +895,7 @@
         "BL-020",
         "BL-021"
       ],
-      "commitSha": "5bd1a07",
+      "commitSha": "e562562",
       "date": "2026-12-17",
       "initiativeId": "RD-015",
       "notes": "Reorganized F1 Menu to minimal top level (Settings -> Device/Connectivity/merged System, Sync -> all Git-configured projects, Storage, Help (Ctrl+/), Sleep now (Ctrl+P)); removed Sync via browser & Web file server; added UC8279 partial-refresh non-editor transitions; added black-on-white Sleep-style Version screen and upscaled PS_MOTIF/ps_emblem_boot 75% (168x126). Verified zero editor.cpp changes, host ASan/UBSan suites, LVGL 9.6 WASM, and physical X4 v2 hardware.",
@@ -901,7 +917,7 @@
         "BL-015",
         "BL-018"
       ],
-      "commitSha": "24d681c",
+      "commitSha": "3c7e7a7",
       "date": "2026-12-17",
       "initiativeId": "RD-013",
       "notes": "Added PageUp/PageDown (and Ctrl+Up/Ctrl+Down) nav shortcuts across Homescreen/Binder/Outliner/Picker; implemented md_enter() automatic Markdown bullet continuation & empty-bullet exit; switched Binder & Outliner to display .md filenames instead of YAML title; enabled cross-folder & cross-project note pinning via Alt+P; added onboard [X] Del file deletion with confirmation and s_lbl_prompt_val live prompt updates. Verified zero editor.cpp changes, host ASan/UBSan suites, LVGL 9.6 WASM, and physical X4 v2 hardware.",
@@ -922,7 +938,7 @@
         "BL-009",
         "BL-010"
       ],
-      "commitSha": "f968cdf",
+      "commitSha": "9a89102",
       "date": "2026-12-17",
       "initiativeId": "RD-012",
       "notes": "Set 12px X4 vertical bezel margins (display_margins.cpp); removed legacy 24px right-hand button rail from secondary pane (inspector_ui.cpp); added partial-refresh prompt updates (pocketscribe_nav.cpp) and inspector state caching (inspector_ui.cpp) to eliminate tag-edit and 2-pane E-Ink flashes; added 4-bit anti-aliased Lexend Deca 14pt editor fonts (ps_font_lexend_16/20/22). Verified zero editor.cpp changes, host ASan/UBSan suites, LVGL 9.6 WASM, and ESP-IDF xteink_x4_classic.",
@@ -937,7 +953,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "7bf91f7",
+      "commitSha": "d605b5a",
       "date": "2026-12-17",
       "initiativeId": "RD-011",
       "notes": "Added optional sibling Word-Smith/ companion Git sync gated on Word-Smith/git.cfg (editor_ui.cpp) so ws-structure.md, ws-history.md, and ws-settings.md sync alongside active projects while leaving non-Word-Smith vaults pure .md. Replaced remaining Draftling strings with PocketScribe across Git commits, FWU prompts, and Wi-Fi File Server. Zero editor.cpp changes; git_sync, phase5_test (123 checks), WASM, and ESP-IDF passing.",
@@ -950,7 +966,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "52f1416",
+      "commitSha": "169c908",
       "date": "2026-12-14",
       "initiativeId": "RD-009",
       "notes": "Switched editor body/heading scale to Montserrat 16-32 (editor_ui.cpp, sdkconfig.defaults, lv_conf.h); added default 12px left/right display margins on X4 Classic (display_margins.cpp); routed Ctrl+G sync inside pocketscribe_modal_is_open(); fixed F1 Menu/Settings 6x50 left accent bar alignment (54px row height); removed [Tab: Outliner]/[Tab: Binder] from nav top bar, renamed [E] Syn -> [E] Tag and + New scene -> + New beat, and defaulted Binder/Outliner cursors to top (0) on open/flip. Verified zero editor.cpp changes, 9/9 ASan/UBSan suites, LVGL 9.6 WASM (v0.9.6, d411ab7d0826), ESP-IDF xteink_x4_classic (0x368310 bytes, 45% free) flashed to X4 v2 ota_0, and Adversarial Audit PASS.",
@@ -964,7 +980,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "4dd2d6e",
+      "commitSha": "6e2e843",
       "date": "2026-12-14",
       "initiativeId": "RD-009",
       "notes": "Removed 28px right-hand vertical touch rail from Homescreen/Binder/Outliner (pocketscribe_nav.cpp) and F1 Menu/Settings/Help (editor_ui.cpp) while keeping physical X4 buttons active; fixed ESP-IDF FATFS rename() overwrite in atomic file writers (project_config.cpp, ws_structure.cpp, outliner_ui.cpp, inspector_ui.cpp) so Homescreen sync toggle (S/Space), ws-structure.md, and scene metadata persist on MicroSD; applied Rolodex styling (no horizontal lines on unselected rows, 2px box + 6px accent bar on selected row) to F1 Menu & Settings. Verified zero editor.cpp changes, 9/9 ASan/UBSan suites, LVGL 9.6 WASM (v0.9.5, 575447da5091), ESP-IDF xteink_x4_classic (0x3433d0 bytes, 48% free) flashed to X4 v2 ota_0, and Adversarial Audit PASS.",
@@ -978,7 +994,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "f5b9750",
+      "commitSha": "72ad2fa",
       "date": "2026-12-14",
       "initiativeId": "RD-009",
       "notes": "Switched Homescreen/Binder/Move/Outliner to page-chunked pagination (zero-flash within page, full refresh only on page flip); scaled shared 1-bit motif to 96x72 and Montserrat wordmark to 392x47 across Boot and Sleep Stats; replaced kFont5x7 in sleep_stats.cpp with 1-bit Montserrat 16/22/32 (ps_sleep_font.h); added immediate outliner_.flush() on Outliner U/D and Ctrl+Up/Down. Verified zero editor.cpp changes, 9/9 ASan/UBSan suites, LVGL 9.6 WASM (v0.9.4, 2e2d5e5570e4), ESP-IDF xteink_x4_classic (0x3438c0 bytes, 48% free) flashed to X4 v2 ota_0, and Adversarial Audit PASS.",
@@ -992,7 +1008,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "53dd812",
+      "commitSha": "91065a5",
       "date": "2026-12-14",
       "initiativeId": "RD-009",
       "notes": "Unified UI typography on Montserrat 16/22/36 (sdkconfig.defaults, lv_conf.h) across Boot, Sleep Stats (240x28 1-bit wordmark), Homescreen/Binder/Outliner, and F1 Menu/Settings/Help; refined 48x36 keycap (pilcrow) + ruled page motif; redesigned Homescreen & Outliner as a Rolodex (72px cards, no horizontal dividers, 2px box + 6px accent bar on selected row); increased Binder rows (42px) and chrome padding; updated Homescreen header to PocketScribe > Projects (N). Verified zero editor.cpp changes, 9/9 ASan/UBSan suites, LVGL 9.6 WASM (v0.9.3, dc61854c955f), ESP-IDF xteink_x4_classic (0x34d670 bytes, 47% free) flashed to X4 v2 ota_0, and Adversarial Audit PASS.",
@@ -1006,7 +1022,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "9f26dcf",
+      "commitSha": "22a10dc",
       "date": "2026-12-14",
       "initiativeId": "RD-009",
       "notes": "Updated ps_motif_data.h, ps_icons.h, and ps_icons.c (ps_emblem_boot) to the 48x36 1-bit Single Keycap (pilcrow) + Folded Page motif shared across cold-boot splash (editor_ui.cpp) and Sleep Stats (sleep_stats.cpp). Zero editor.cpp changes; 9/9 host ASan/UBSan suites, WASM (fb732ad0c0eb), and ESP-IDF (0x335450 bytes, 49% free) passing.",
@@ -1020,7 +1036,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "50d040a",
+      "commitSha": "2b21a2d",
       "date": "2026-12-14",
       "initiativeId": "RD-009",
       "notes": "Simplified ps_emblem_boot to a minimal 48x36 1-bit portable-typewriter pictogram (ps_motif_data.h / ps_icons.c), added the shared motif to sleep_stats_render() above the wordmark, and updated Sleep Stats header to PocketScribe. Zero editor.cpp changes; 9/9 host ASan/UBSan suites, WASM (f2809cef3599), and ESP-IDF (0x335450 bytes, 49% free) passing.",
@@ -1034,7 +1050,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "8ac9d32",
+      "commitSha": "da0139a",
       "date": "2026-12-14",
       "initiativeId": "RD-009",
       "notes": "Added 80x56 LV_COLOR_FORMAT_I1 1-bit portable-typewriter & travel emblem (ps_emblem_boot), redesigned s_scr_ble_prompt with PocketScribe wordmark, version badge, and CW2017 battery readout, and wired editor_ui_schedule_boot_splash() for 1500 ms cold-boot splash before Homescreen while keeping wake-from-sleep immediate. Zero editor.cpp changes; 9/9 host ASan/UBSan suites, WASM (aaee9ce44298), ESP-IDF (0x335380 bytes, 49% free), and Adversarial Audit PASS.",
@@ -1048,7 +1064,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "03f8c2d",
+      "commitSha": "953f9e4",
       "date": "2026-12-14",
       "initiativeId": "RD-007",
       "notes": "Updated X4 Classic Power button (GPIO3) 2 s long press to trigger editor_ui_request_sleep() (deep sleep + Sleep Stats, prompting on unsaved changes) and moved ble_keyboard_forget_all() to a 2 s hold on Up (BTN_LEFT_PIN). Bumped PROJECT_VER to 0.8.4.",
@@ -1060,7 +1076,7 @@
       "backlogIds": [
         "BL-006"
       ],
-      "commitSha": "471a432",
+      "commitSha": "fb836f9",
       "date": "2026-12-14",
       "initiativeId": "RD-007",
       "notes": "Skipped Word-Smith/ directories and ws-settings.md in binder_ui.cpp (scan_dirs, collect_dirs_rec), project_config.cpp (count_md_recursive, HomeScreenModel::refresh), and projects.cpp (project_list, project_stats_walk) while keeping ws_find_structure_file() reading/writing Word-Smith/ws-structure.md behind the scenes. Added test_bl006_hide_word_smith_folder in phase5_test (123 checks PASS); zero editor.cpp changes; 9/9 host ASan/UBSan suites, WASM (v0.8.3, a7bd0489b702), and ESP-IDF (0x334d20 bytes, 49% free) passing.",
@@ -1072,7 +1088,7 @@
       "backlogIds": [
         "BL-005"
       ],
-      "commitSha": "c61f81e",
+      "commitSha": "9f34755",
       "date": "2026-12-14",
       "initiativeId": "RD-007",
       "notes": "Extracted shared ws_find_structure_file() in ws_structure.cpp and wired binder_ui.cpp, inspector_ui.cpp, and sleep_stats.cpp to resolve <project>/ws-structure.md, <project>/Word-Smith/ws-structure.md, and sibling <sd_root>/Word-Smith/ws-structure.md; excluded Word-Smith sidecars from pinned-reference picker. Verified 9/9 ASan/UBSan suites, LVGL 9.6 WASM, and ESP-IDF xteink_x4_classic.",
@@ -1082,7 +1098,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "c61f81e",
+      "commitSha": "9f34755",
       "date": "2026-12-14",
       "initiativeId": "RD-010",
       "notes": "Updated PROJECT_VER to 0.8.1 and surfaced version in Homescreen and F1 Menu headers; routed X4 cold boot directly to Project Homescreen while BLE keyboard connects in the background and kept Homescreen/Binder/Outliner open on BLE disconnect. Verified phase5_test (117 checks PASS), WASM (effcb153da4e), and ESP-IDF (0x334cb0 bytes).",
@@ -1095,7 +1111,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "5f7f5f6",
+      "commitSha": "7098cb7",
       "date": "2026-12-14",
       "initiativeId": "RD-010",
       "notes": "Upgraded Homescreen, Binder, Outliner, and F1 Menu/Settings/Help to crisp 1-bit 19 px (hires_11) titles and 16 px (hires_9) metadata with slot-9 guards; added 8 16x16 I1 1-bit icons (ps_icons.c); increased card/row heights (60 px cards, 32 px Binder rows) preserving try_fast_selection_update(); added Option A editor polish (Focus Mode Ctrl+H, Ctrl+Shift+H Find & Replace, default s_font_size=14, LVGL_TASK_MIN_DELAY_MS=5 on X4 Classic) with zero editor.cpp changes. 9/9 host ASan/UBSan suites, WASM (c9f7bcf43bfc), ESP-IDF (0x334c80 bytes), and Adversarial Audit PASS.",
@@ -1110,7 +1126,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "072c736",
+      "commitSha": "f0c018c",
       "date": "2026-12-14",
       "initiativeId": "RD-007",
       "notes": "Physical Xteink X4 v2 bring-up (ESP32-S3 rev v0.2, 8 MB PSRAM, 16 MB flash): renamed project to pocketscribe (0x3347c0 bytes, 49% free in 6.25 MB slot), verified bidirectional CrossPoint dual-boot, upgraded UC8279 fast partial + 600 ms Settle pass at 20 MHz SPI, eliminated Homescreen Up/Down black flash, routed modal footer status, hardened pre-sleep LVGL locking + modal lifecycle, and verified CW2017, SDMMC, 7 RTC buttons, BLE keyboard, USB MSC, live Wi-Fi GitHub sync, and Sleep Stats + GPIO3 wake. Zero editor.cpp changes; 9/9 ASan/UBSan suites, WASM (9bf6da8f9fb8), and Adversarial Audit PASS.",
@@ -1125,7 +1141,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "a4bb883",
+      "commitSha": "9bfa9eb",
       "date": "2026-12-13",
       "initiativeId": "RD-008",
       "notes": "Validated live GitHub sync against private repo owner/sample-novel (x-access-token PAT), hardened HTTP 401/403/404 mapping + git.cfg parsing, added post-sync index.json & modal/inspector refresh, selective sync_enabled enforcement, [SYNC: --] state, and modal context_project() fix. Zero editor.cpp changes; 9/9 ASan/UBSan suites (phase5 117 checks) and LVGL 9.6 WASM (9204090241bf) passing.",
@@ -1140,7 +1156,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "c0d655b",
+      "commitSha": "bfec614",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
       "notes": "Replaced Fx and Alt/Opt shortcuts in Help, footers, and handlers with letter / Cmd+Ctrl bindings (Ctrl+M Menu, Ctrl+/ Help, Ctrl+E Binder, Ctrl+U Outliner, Ctrl+K Pin Note, U/D Outliner reorder, Ctrl+D Web Files, Ctrl+\\ Full screen). phase2/3/5 ASan tests and LVGL 9.6 WASM build d1b6d4a35b27 passing.",
@@ -1152,7 +1168,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "1696a7e",
+      "commitSha": "0abe250",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
       "notes": "Updated build_help_text() in editor_ui.cpp to list Action -> Key with one action per line (no batched shortcuts). LVGL 9.6 WASM build 5393d9eb9034 passing.",
@@ -1164,7 +1180,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "0405e3e",
+      "commitSha": "d98c6ee",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
       "notes": "Replaced legacy Draftling EPUB/Book/flat-browser help text in editor_ui.cpp with concise PocketScribe-native Help page (Homescreen, Binder N/F/M, Outliner Tab/E/S, Split-Pane Inspector, Web Simulator) and Phase 5 1-bit chrome (X4 button rail, breadcrumb header, footer). LVGL 9.6 WASM build 2124a3545f78 passing.",
@@ -1176,7 +1192,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "57d6137",
+      "commitSha": "177b892",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
       "notes": "Streamlined F1 Menu and Settings in editor_ui.cpp: removed Open a book..., Fountain screenplay toggles (Suggest character names, Capitalize scene headings), Files outside projects..., and redundant Close menu (Esc / F1); flattened Synchronize and Connect to a GitHub repo... onto root F1 menu. LVGL 9.6 WASM build f1c2cdb22a2d passing.",
@@ -1188,7 +1204,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "ad129c7",
+      "commitSha": "272c2c5",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
       "notes": "Restyled F1 Menu and Settings screens in editor_ui.cpp to match PocketScribe's Phase 5 1-bit card aesthetic: breadcrumb headers, zero-gap bordered rows with 5 px left selection bars, right-hand clickable X4 button rail, and bottom shortcut footers. Built LVGL 9.6 WASM (3ec49192370a) and visually verified in browser.",
@@ -1200,10 +1216,10 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "e105423",
+      "commitSha": "5cd1338",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
-      "notes": "Esc from an open project file in Prose Editor now goes one level up to that project's Folder Binder (with the file selected), and Esc from Binder returns to Project Homescreen. Includes narrow-screen F1:Menu status bar fallback and split-pane Inspector init guard (cd5f0c3). phase5_test PASS (77 checks), LVGL 9.6 WASM build passing.",
+      "notes": "Esc from an open project file in Prose Editor now goes one level up to that project's Folder Binder (with the file selected), and Esc from Binder returns to Project Homescreen. Includes narrow-screen F1:Menu status bar fallback and split-pane Inspector init guard (88ca986). phase5_test PASS (77 checks), LVGL 9.6 WASM build passing.",
       "storyIds": [
         "US-017",
         "US-020"
@@ -1213,7 +1229,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "a55628a",
+      "commitSha": "16fd592",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
       "notes": "Added BinderModel::list_folders() and move_selected_file() (M key) in binder_ui.cpp and pocketscribe_nav.cpp with 1-bit destination folder picker, atomic .pocketscribe/index.json key migration, and no-clobber protection. phase5_test PASS (71 checks), LVGL 9.6 WASM build passing.",
@@ -1225,7 +1241,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "a30d689",
+      "commitSha": "d28b930",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
       "notes": "Added BinderModel::create_file() (N) and create_folder() (F) in binder_ui.cpp and pocketscribe_nav.cpp with inline prompts, parent-folder scoping, strict --- YAML frontmatter, and path-traversal rejection. phase5_test PASS (59 checks), LVGL 9.6 WASM build passing.",
@@ -1237,7 +1253,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "e0a0ec4",
+      "commitSha": "b460ff4",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
       "notes": "Routed split-pane (s_pane_count > 1) file browser calls in editor_ui_show_file_browser() directly to PocketScribe's Project Homescreen (ps_open_modal('h')) instead of Draftling's legacy in-pane file browser.",
@@ -1249,7 +1265,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "18923d8",
+      "commitSha": "9790f4f",
       "date": "2026-12-12",
       "initiativeId": "RD-005",
       "notes": "Phase 5 complete: Cold-boot and Esc routing to Project Homescreen, Enter->Binder, Esc->Homescreen, tight 0 px zero-gap XType-inspired 1-bit cards with 5 px left selection bar, + New project / + New scene action rows, distinct 1-line Binder tree vs 2-line Outliner story cards with Tab cues, X4 button rail on X4 Classic and Web simulator across modals and Split-Pane Inspector, zero editor.cpp changes, 9/9 ASan/UBSan host suites passing (phase5 42 checks), LVGL 9.6 WASM visually verified in browser, and adversarial audit PASS.",
@@ -1266,7 +1282,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "eec0ccf",
+      "commitSha": "8dc9473",
       "date": "2026-12-12",
       "initiativeId": "RD-004",
       "notes": "Set Black on white (0x000000 on 0xFFFFFF) as the default theme for CONFIG_DRAFTLING_MODEL_WEB in editor_ui.cpp so the LVGL 9.6 WebAssembly simulator matches the Xteink X4 E-Ink paper aesthetic across editor, file browser, and PocketScribe overlays.",
@@ -1280,7 +1296,7 @@
       "backlogIds": [
         "BL-004"
       ],
-      "commitSha": "3108f7b",
+      "commitSha": "b78a520",
       "date": "2026-12-12",
       "initiativeId": "RD-004",
       "notes": "Phase 4 complete: X4 v2 pin map verified with configurable 5-20 MHz SPI clock, CrossPoint-aligned 6.25 MB dual-boot partition table (BL-004) + direct BootRecord otadata switcher (dual_boot.cpp), minimalist rotation- and margin-aware white-background Sleep Stats Screen (sleep_stats.cpp), zero changes to editor.cpp, 8/8 ASan/UBSan host suites passing (phase4 151 checks), LVGL 9.6 WASM build passing, and adversarial audit PASS.",
@@ -1295,7 +1311,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "6e28f71",
+      "commitSha": "ad4d3df",
       "date": "2026-12-12",
       "initiativeId": "RD-003",
       "notes": "Phase 3 complete: Isolated inspector_ui.cpp driving Draftling's s_panes[1] and EDITOR_MAX_DOCS=2 pool with Linked Frontmatter Inspector (auto-follow, inline strict-fence YAML editing, flag cycling), Alt+P fuzzy quick picker with recents-first ranking, per-project split_ratio & last_pinned_file persistence in .pocketscribe/config.json, zero changes to editor.cpp, 7 ASan/UBSan host suites passing, LVGL 9.6 WASM build passing, and adversarial audit PASS.",
@@ -1310,7 +1326,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "c0ae661",
+      "commitSha": "2779df7",
       "date": "2026-12-12",
       "initiativeId": "RD-002",
       "notes": "Removed 7 leftover Fountain scan_ck_ftn references and fixed s_newfmt_opt_lbl bounds reset in editor_ui.cpp uncovered during full LVGL 9.6 / WebAssembly firmware compilation.",
@@ -1322,7 +1338,7 @@
     },
     {
       "backlogIds": [],
-      "commitSha": "e62ce3c",
+      "commitSha": "5dea229",
       "date": "2026-12-12",
       "initiativeId": "RD-002",
       "notes": "Phase 2 complete: Project Homescreen with selective sync toggle (.pocketscribe/config.json), Modal Folder/File Binder (Alt+B), Scene Outliner (Alt+O) with Alt+Up/Down atomic ws-structure.md reordering and inline synopsis/flag editing, and Tab/Alt+B/Alt+O modal navigation verified across 800x480 & 480x800 layouts (6 ASan/UBSan host suites passing).",
@@ -1341,7 +1357,7 @@
         "BL-002",
         "BL-003"
       ],
-      "commitSha": "7d0b688",
+      "commitSha": "84badd0",
       "date": "2026-12-12",
       "initiativeId": "RD-001",
       "notes": "Phase 1 complete: Markdown-only Draftling fork, strict --- YAML frontmatter splitter/writer, Word-Smith ws-structure.md atomic parser/writer with .pocketscribe/index.json cache, and recursive nested-folder 3-way Git sync (all 5 ASan/UBSan host suites passing).",
@@ -1880,7 +1896,7 @@
     {
       "id": "RD-026",
       "title": "Sleep/Driver Concurrency, Modularization, Runtime Efficiency & History Cleanup",
-      "horizon": "now",
+      "horizon": "done",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.1",
       "domain": "Firmware Stability & Architecture",
@@ -1903,7 +1919,8 @@
         "BL-042",
         "BL-043"
       ],
-      "release": null
+      "release": "v0.20.2",
+      "commits": "9ab2a5c..2c752cf"
     },
     {
       "id": "RD-019",
@@ -2059,7 +2076,7 @@
       "initiative": "RD-026",
       "targetKR": "OKR-04.1",
       "backlogId": "BL-043",
-      "status": "In Progress"
+      "status": "Done"
     },
     {
       "id": "US-049",
@@ -3386,13 +3403,13 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "14 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 graduated in RD-024; BL-034..BL-040 graduated in RD-025; BL-041..BL-042 Done in RD-026; BL-043 remaining in RD-026)",
+          "current": "15 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 graduated in RD-024; BL-034..BL-040 graduated in RD-025; BL-041..BL-043 graduated in RD-026 / v0.20.2)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
           "linkedInitiative": "RD-023, RD-024, RD-025, RD-026",
           "metric": "pre-public licensing, privacy, security, and concurrency audit backlog items (BL-029..BL-043)",
-          "score": 0.93,
+          "score": 1.0,
           "target": "15 of 15 resolved (100%)",
           "verb": "Resolve"
         },

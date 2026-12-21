@@ -6,23 +6,13 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-026` — Sleep/Driver Concurrency, Modularization, Runtime Efficiency & History Cleanup
-- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-01.1` & `OKR-03.1`)*
-- **Domain:** Firmware Stability & Architecture | **Priority:** Medium | **Value / Effort:** High / Large
-- **Traceability:** `BL-041`, `BL-042`, `BL-043`
-- **Problem:** Deep-sleep teardown runs inside the 3.5 KB `esp_timer` task with split LVGL locks and USB MSC FAT32 risk; cross-task races affect key-repeat, `wifi_state_cb`, BLE LEDs, and EPD SPI-DMA; `editor_ui.cpp` and `main.cpp` remain monolithic; and pre-public git history retains private repo names.
-- **Outcome:** Sleep, USB MSC, Wi-Fi, BLE, and EPD DMA are race-free, `editor_ui.cpp` and `main.cpp` are cleanly modularized, hot non-typing paths are optimized, and git history is cleanly scrubbed via Option B1 (`git-filter-repo`) before going public.
-- **Active Stories:**
-  - `US-081` (`BL-041`, **Done**) — Atomic once-guard in `standby_enter_sleep()`, offload inactivity sleep & `ble_keyboard_forget_all()` out of `esp_timer`, USB MSC idle-inhibit + FatFs write skip + spinlock `s_lock` init, and single continuous LVGL lock through deep-sleep teardown (`F-20`, `F-21`, `F-22`).
-  - `US-082` (`BL-042`, **Done**) — Fix `s_repeat_*` race (`F-23`), `wifi_state_cb()` AB-BA deadlock (`F-24`), BLE `send_leds()` UAF/RPA bonds/boot-ext, EPD SPI-DMA semaphore, `wifi_manager_disconnect()` mutex, `fmt_task`/`git_sync_cb` LVGL marshaling, and `battery`/`lvgl_port`/`sd_card` hygiene.
-  - `US-083` (`BL-043`, **In Progress**) — Landed & audited: `power_sleep.{h,cpp}`, `text_counts.{h,cpp}`, and `editor_ui_fmt.{h,cpp}` extracted (`v0.20.1`, `f8f5744`); PSRAM `git_merge` + controller-specific EPD buffers; binary-search `off_map_get()`; FNV-1a `git_oidset_has()`; and allocation-free `QuickPinPickerModel::fuzzy_score()`. Remaining: Option B1 (`git-filter-repo`) history scrub patch.
-- **Definition of Done (Initiative-Level Gate):** `0` diff lines on `editor.cpp`, host ASan/UBSan suites passing, `web_client` WASM passing, `linux/tools/gen_sdkconfig.py` passing, ESP-IDF `xteink_x4_classic` build passing, and independent read-only auditor subagent `APPROVED` verdict with `file:line` citations.
+> None currently active — `RD-026` graduated to **🟢 DONE** (`v0.20.2`). Promote the next initiative from **🔭 LATER** (e.g. `RD-019` or `RD-018`) to begin the next cycle.
 
 ---
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
-> `RD-026` promoted to **🔥 NOW** above.
+> None currently queued — promote the next initiative from **🔭 LATER** (e.g. `RD-019` or `RD-018`) to begin the next cycle.
 
 ---
 
@@ -86,16 +76,25 @@
 
 ## 🟢 DONE (Shipped Capabilities)
 
+### `RD-026` — Sleep/Driver Concurrency, Modularization, Runtime Efficiency & History Cleanup *(`v0.20.2`)*
+- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-01.1` & `OKR-03.1`, Score: `1.00`)*
+- **Domain:** Firmware Stability & Architecture | **Priority:** Medium | **Commits:** `9ab2a5c`..`2c752cf` | **Release:** `v0.20.2`
+- **Shipped Capabilities (Production Bedrock):**
+  - Offloaded inactivity sleep & `ble_keyboard_forget_all()` out of the 3.5 KB `esp_timer` task with atomic once-guard, USB MSC idle-inhibit + FatFs write skip + spinlock `s_lock` init, and single continuous LVGL lock through deep-sleep teardown (`US-081`, `BL-041`, `9ab2a5c`).
+  - Fixed cross-task UI/driver races: spinlock-guarded `s_repeat_*`, lock-free spinlock FIFO for `wifi_state_cb()` & `git_sync_cb()`, `fmt_task()` `lv_async_call` marshaling, `wifi_manager_disconnect()` mutex, BLE `s_hidh_lock` / bond removal / `REPORT_FMT_BOOT_EXT`, EPD SPI-DMA completion semaphore, and `battery`/`lvgl_port`/`sd_card` hygiene (`US-082`, `BL-042`, `b1051ff`).
+  - Extracted `power_sleep.{h,cpp}` from `main.cpp` and `text_counts.{h,cpp}` / `editor_ui_fmt.{h,cpp}` from `editor_ui.cpp`; landed binary-search `off_map_get()`, FNV-1a `git_oidset_has()`, PSRAM `git_merge`, controller-specific EPD scratch buffers, and allocation-free `QuickPinPickerModel::fuzzy_score()` (`US-083`, `BL-043`, `307a6f8`, `98544bc`).
+  - Executed Option B1 (`git-filter-repo`) history scrub across all `102` commits (removing historical internal governance/hook files and replacing private repo/project names with sanitized placeholders) with verified `0` remaining hits and identical `HEAD^{tree}` (`US-083`, `BL-043`, `v0.20.2`).
+
 ### `RD-025` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening *(`v0.19.0`)*
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`, `OKR-01.2` & `OKR-03.1`, Score: `1.00`)*
-- **Domain:** Firmware Security & Reliability | **Priority:** High | **Commits:** `a30e9b1`..`9410b07` | **Release:** `v0.19.0` (`9410b07`)
+- **Domain:** Firmware Security & Reliability | **Priority:** High | **Commits:** `4dbc644`..`c6fe7a9` | **Release:** `v0.19.0` (`c6fe7a9`)
 - **Shipped Capabilities (Production Bedrock):**
-  - Hardened `git_sync` (`US-074`, `BL-034`, `a30e9b1`): OID/symref validation, `SIZE_MAX` buffer/object guards, `strtoul` hardening, `run_sync()`/`git_http_push()` bounds, `GIT_MAX_TREE_DEPTH = 16`, `https://` + redacted URLs + `mbedtls_platform_zeroize()`, `pack[320]`/`resp_path[336]` truncation checks, pack v2/`OFS_DELTA`/SHA-1/body-bounds checks, zero-OID equality & `git_merge.c` NULL guards.
-  - Hardened BLE keyboard (`US-075`, `BL-035`, `21962a5`): bond-only auto-reconnect, explicit Pairing Mode (`s_pairing_mode`), `ESP_BLE_SM_ONLY_ACCEPT_SPECIFIED_SEC_AUTH`, physical Confirm/Back Numeric Comparison confirmation, immediate disconnect & `s_link_authenticated` gating, and PINs removed from `ESP_LOGI`.
-  - Hardened Wi-Fi/Reset/Logs (`US-076`, `BL-036`, `3822247`): wiped `/sdcard/wifi.cfg` on forget & Factory Reset, skipped `editor_ui_save_all_docs()`/`save_before()` on reset with explicit SD/`git.cfg` warning, enforced `WIFI_AUTH_WPA2_PSK` + PMF, zeroized remaining secret RAM buffers via `mbedtls_platform_zeroize()`, switched release default log level to `WARN` (~38 KB flash saved), and documented dual-boot Secure Boot/Flash Encryption trade-offs in `docs/ARCHITECTURE.md` §11.
-  - Enforced shared `ps_path.h` `.md`-only containment on `@` pins, `last_rel`, and `Save As` (`US-077`, `BL-037`, `35fae24`).
-  - Added full `esp_image_verify(ESP_IMAGE_VERIFY, ...)` + `chip_id`, `esp_ota_get_app_partition_count()`, save-error abort, and `usb_msc`/`ble_keyboard_shutdown()` teardown to dual-boot switching (`US-078`, `BL-038`, `056ab75`).
-  - Consolidated 6 non-crash-safe writers, file readers, and JSON parsers into shared `ps_fs.h`/`ps_json.h` with `.dtmp`/`fsync`/`sd_card_replace_with()`/`.bak` rollback, `kMaxTreeDepth = 16`, `kMaxDepth = 32`, UTF-16 surrogate pair decoding, and clamped `parse_uint32()` (`US-079`, `BL-039`, `8a97027`, ~7.5 KB flash saved).
+  - Hardened `git_sync` (`US-074`, `BL-034`, `4dbc644`): OID/symref validation, `SIZE_MAX` buffer/object guards, `strtoul` hardening, `run_sync()`/`git_http_push()` bounds, `GIT_MAX_TREE_DEPTH = 16`, `https://` + redacted URLs + `mbedtls_platform_zeroize()`, `pack[320]`/`resp_path[336]` truncation checks, pack v2/`OFS_DELTA`/SHA-1/body-bounds checks, zero-OID equality & `git_merge.c` NULL guards.
+  - Hardened BLE keyboard (`US-075`, `BL-035`, `9295ee1`): bond-only auto-reconnect, explicit Pairing Mode (`s_pairing_mode`), `ESP_BLE_SM_ONLY_ACCEPT_SPECIFIED_SEC_AUTH`, physical Confirm/Back Numeric Comparison confirmation, immediate disconnect & `s_link_authenticated` gating, and PINs removed from `ESP_LOGI`.
+  - Hardened Wi-Fi/Reset/Logs (`US-076`, `BL-036`, `2bcffae`): wiped `/sdcard/wifi.cfg` on forget & Factory Reset, skipped `editor_ui_save_all_docs()`/`save_before()` on reset with explicit SD/`git.cfg` warning, enforced `WIFI_AUTH_WPA2_PSK` + PMF, zeroized remaining secret RAM buffers via `mbedtls_platform_zeroize()`, switched release default log level to `WARN` (~38 KB flash saved), and documented dual-boot Secure Boot/Flash Encryption trade-offs in `docs/ARCHITECTURE.md` §11.
+  - Enforced shared `ps_path.h` `.md`-only containment on `@` pins, `last_rel`, and `Save As` (`US-077`, `BL-037`, `5e2e835`).
+  - Added full `esp_image_verify(ESP_IMAGE_VERIFY, ...)` + `chip_id`, `esp_ota_get_app_partition_count()`, save-error abort, and `usb_msc`/`ble_keyboard_shutdown()` teardown to dual-boot switching (`US-078`, `BL-038`, `0332074`).
+  - Consolidated 6 non-crash-safe writers, file readers, and JSON parsers into shared `ps_fs.h`/`ps_json.h` with `.dtmp`/`fsync`/`sd_card_replace_with()`/`.bak` rollback, `kMaxTreeDepth = 16`, `kMaxDepth = 32`, UTF-16 surrogate pair decoding, and clamped `parse_uint32()` (`US-079`, `BL-039`, `bec425c`, ~7.5 KB flash saved).
   - Fixed editor module correctness bugs `F-28`–`F-32` (`pocketscribe_nav`, `inspector_ui`, `keymap` staged + fixed-point swap load & bare `Space`/`Tab`, `md_editor` UAI + static `md_line_info_t`, `sleep_stats` `HISTORY_MARK_END` & `INT64_MIN` UB) (`US-080`, `BL-040`).
   - Verified full gate: `0` diff on `editor.cpp`, 6/6 host ASan/UBSan suites passing, `web_client` WASM passing, `linux/tools/gen_sdkconfig.py` passing, ESP-IDF `xteink_x4_classic` passing (`0x2f85f0` bytes, `52%` free), and every story independently audited `APPROVED`.
 - **Delivered Stories:** `US-074`, `US-075`, `US-076`, `US-077`, `US-078`, `US-079`, `US-080`
@@ -103,7 +102,7 @@
 
 ### `RD-024` — Public Open-Source Release Gate (Licensing, Privacy, Web & Linux Hardening) *(`v0.18.0`)*
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`, Score: `1.00`)*
-- **Domain:** Open-Source Readiness & Security | **Priority:** Critical | **Commits:** `6d822e9`..`fa26ec0` | **Release:** `v0.18.0` (`b145f7e`)
+- **Domain:** Open-Source Readiness & Security | **Priority:** Critical | **Commits:** `f7040c5`..`6eb4378` | **Release:** `v0.18.0` (`5c9971b`)
 - **Shipped Capabilities (Production Bedrock):**
   - Added root `THIRD_PARTY_LICENSES.md` (verbatim SIL OFL 1.1 for Lexend Deca, Montserrat, Noto Sans Mono; Bitstream Vera + MIT for Hack; MIT/ISC/Apache-2.0 for all retained libs) and `NOTICE` (linked from `LICENSE` & `README.md`), updated `linux/packaging/deb/copyright` to post-`RD-023` paths, and added XType MIT attribution header to `dual_boot.cpp` (`US-069`, `BL-030`).
   - Scrubbed private repo/project names across 10 tracked docs, comments, and test files; hardened `.gitignore` (`git.cfg`, `wifi.cfg`, `settings.nvs`, `.env`, `.pm-backup/`, `*.dSYM/`, `__pycache__/`, `compile_commands.json`, `AGENTS.md`, `Documentation/governance.md`); added `CONTRIBUTING.md`; removed duplicate `scripts/verify-story.{js,cjs}` and `.githooks/commit-msg`; rebranded `web_client`/`linux` packaging metadata and expanded `README.md` with build/flash/test instructions + MicroSlate inspiration credit (`US-070`, `BL-031`).
@@ -115,7 +114,7 @@
 
 ### `RD-023` — Lean X4 Codebase Pruning & Dead Upstream Feature Removal *(`v0.17.0`)*
 - **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-04.1` & `OKR-01.2`, Score: `1.00`)*
-- **Domain:** Firmware & Codebase Hygiene | **Priority:** High | **Release:** `v0.17.0` (`ef3284a`)
+- **Domain:** Firmware & Codebase Hygiene | **Priority:** High | **Release:** `v0.17.0` (`79d97e3`)
 - **Shipped Capabilities (Production Bedrock):**
   - Removed unreachable/dormant upstream components (`fw_update`, `wifi_file_server`, `kermit`, `draftbox`, `draftling_logo`, `espressif/mdns`, `CONFIG_TINYUSB_CDC_ENABLED`, `CONFIG_LV_USE_QRCODE`, `CONFIG_LV_USE_LODEPNG`) and ~3,230 LOC of dead UI in `editor_ui.cpp` (EPUB, Draftbox, Kermit, Wi-Fi File Server, FW Update, Fountain autocomplete, OOB 1-option `newfmt` picker — closing `F-01`, `F-07`, `F-17`, `F-26`) (`US-064`).
   - Pruned multi-script fonts (`beng`, `cjk`, `deva`, `tamil`, `telu`), `harfbuzz/`, `ime/`, `lowres*`, unused Hack/Montserrat sizes, and 27 unused LVGL widgets + examples/demos; switched `web_client` and `linux` to Latin-only `PACK=default` while preserving all 6 Lexend Deca prose sizes (`US-065`).
@@ -195,7 +194,7 @@
 
 ### `RD-009` — Custom PocketScribe Boot Loading Screen, Brand Identity & Rolodex UI *(`v0.9.0`–`v0.9.5`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
-- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.9.0` (`8ac9d32`) .. `v0.9.5` (`4dd2d6e`)
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.9.0` (`da0139a`) .. `v0.9.5` (`6e2e843`)
 - **Shipped Capabilities (Production Bedrock):**
   - Built the shared `96×72` 1-bit sculpted keycap (`¶`) + ruled folded page motif and `392×47` smooth Montserrat wordmark (`ps_motif_data.h`, `ps_icons.h`, `ps_icons.c`), wired into both the cold-boot splash (`s_scr_ble_prompt`, `1500 ms` timer in `editor_ui.cpp` / `main.cpp`) and Sleep Stats (`sleep_stats.cpp`) with self-contained Montserrat `16 / 22 / 32` glyph tables (`ps_sleep_font.h`) (`US-035`, `US-036`).
   - Unified UI typography onto `Montserrat 16 / 22` (`sdkconfig.defaults`, `lv_conf.h`), redesigned Homescreen, Outliner, and `F1` Menu/Settings with Rolodex selection (`2 px` box + `6 px` left accent bar, zero horizontal dividers), page-chunked pagination, full-width layout (reclaiming `28 px` touch rail), `"PocketScribe > Projects (N)"` header, and FATFS atomic overwrite fixes (`project_config.cpp`, `ws_structure.cpp`, `outliner_ui.cpp`, `inspector_ui.cpp`), verified on physical X4 v2 with zero changes to `editor.cpp` (`US-037`).
@@ -203,7 +202,7 @@
 
 ### `RD-010` — X4-Native Typography, 1-Bit Iconography, Card Hierarchy & Editor Feel (`Option A`) *(`v0.8.0`–`v0.8.4`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
-- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.8.0` (`5f7f5f6`) .. `v0.8.4` (`03f8c2d`)
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.8.0` (`7098cb7`) .. `v0.8.4` (`953f9e4`)
 - **Shipped Capabilities (Production Bedrock):**
   - Upgraded Homescreen, Binder, Outliner (`pocketscribe_nav.cpp`), and `F1` Menu/Settings/Help (`editor_ui.cpp`) to crisp 1-bit `19 px` (`hires_11`) titles and `16 px` (`hires_9` with `DRAFTLING_HIRES_SLOT_9` / `FONT_9` fallback) metadata while keeping `LV_SYMBOL_*` on `LV_FONT_DEFAULT` in the X4 rail (`US-031`).
   - Added 8 `16×16` `LV_COLOR_FORMAT_I1` 1-bit icons (`ps_icons.h`, `ps_icons.c`: project, closed/open folder, scene, sync on/off, battery, BLE keyboard) wired into Homescreen, Binder, Outliner, and header status indicators (`US-032`).
@@ -234,7 +233,7 @@
 
 ### `RD-005` — X4-Native E-Ink Homescreen, Card UI & Guided User Flows *(Phase 5 — `v0.5.0`–`v0.5.9`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
-- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.5.0` (`18923d8`) .. `v0.5.9` (`74092dc`)
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.5.0` (`9790f4f`) .. `v0.5.9` (`ebd8acf`)
 - **Shipped Capabilities (Production Bedrock):**
   - Default cold-boot routing to PocketScribe's Project Homescreen (`pocketscribe_nav.cpp` / `editor_ui.cpp`), `Enter` on project -> Folder Binder, one-level-up `Esc` (`Editor -> Binder -> Homescreen`), and wake-from-sleep direct Editor resume (`US-017`).
   - Tight `0 px` vertical-gap XType-inspired 1-bit cards with `5 px` solid black left selection bars, `+ New project` / `+ New scene` action rows, and distinct 1-line Binder tree (`22 px`) vs. 2-line Outliner story cards (`46 px`) with `Tab` header cues (`US-018`, `US-019`).
@@ -244,7 +243,7 @@
 
 ### `RD-004` — Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen *(Phase 4 — `v0.4.0`)*
 - **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(also advances `OKR-01.1`)*
-- **Domain:** Hardware & Firmware | **Priority:** Critical | **Release:** `v0.4.0` (`3108f7b`)
+- **Domain:** Hardware & Firmware | **Priority:** Critical | **Release:** `v0.4.0` (`b78a520`)
 - **Shipped Capabilities (Production Bedrock):**
   - Verified `boards/xteink_x4_classic.h` against XType `[env:x4c]` / FreeInk SDK pin assignments with `SSD1677`/`UC8179` Quick LUTs enabled by default and `CONFIG_DRAFTLING_XTEINK_SPI_CLOCK_MHZ` (`5..20` MHz, default `5`) in `Kconfig.projbuild` and `display_xteink_epd.cpp` (`US-013`).
   - Resolved `BL-004`: aligned `partitions_xteink_x4_classic.csv` and added `partitions_dual.csv` to CrossPoint/XType's exact 16 MB dual-boot layout (`nvs` @ `0x9000/0x5000`, `otadata` @ `0xE000/0x2000`, 6.25 MB `ota_0`/`ota_1` @ `0x10000`/`0x650000`, `spiffs` @ `0xC90000`, `coredump` @ `0xFF0000`) and implemented direct `BootRecord` `otadata` slot switching (`dual_boot.cpp`) in `F1 -> System & Storage` (`US-014`).
@@ -255,7 +254,7 @@
 
 ### `RD-003` — Split-Pane Frontmatter Inspector & Pinned Research Reference *(Phase 3 — `v0.3.0`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` (Score: `1.00`)
-- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.3.0` (`6e28f71`)
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.3.0` (`ad4d3df`)
 - **Shipped Capabilities (Production Bedrock):**
   - Linked Frontmatter Inspector mode (`inspector_ui.cpp`) defaulting in `s_panes[1]`, auto-following Pane 0's active scene YAML properties and Word-Smith flag/target metadata with inline editing (`Enter`/`E`), flag cycling (`S`), strict `---` atomic write-back, and incremental `.pocketscribe/index.json` updates (`US-009`).
   - Keyboard-only `Alt+P` fuzzy quick picker with recents-first ranking to pin any project `.md` reference into `s_panes[1]` via `EDITOR_MAX_DOCS=2`, `Ctrl+Tab` pane switching, and unpinning via `[Inspector: Active Scene]` (`US-010`).
@@ -265,7 +264,7 @@
 
 ### `RD-002` — Minimalist Project Homescreen, Folder Binder & Scene Outliner *(Phase 2 — `v0.2.0` / `v0.2.1`)*
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2`
-- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.2.0` (`e62ce3c`), `v0.2.1` (`c0ae661`)
+- **Domain:** Pocket Writing UX | **Priority:** High | **Release:** `v0.2.0` (`5dea229`), `v0.2.1` (`2779df7`)
 - **Shipped Capabilities (Production Bedrock):**
   - Minimalist Project Homescreen (`Alt+H`) & atomic `.pocketscribe/config.json` selective sync toggle (`project_config.cpp`) with nested path support in `projects.cpp` (`US-005`).
   - Modal Folder/File Binder (`Alt+B`, `binder_ui.cpp`) mirroring arbitrary-depth folders in `ws-structure.md` order with rolled-up folder word counts (`US-006`).
@@ -275,7 +274,7 @@
 
 ### `RD-001` — Seamless Obsidian Word-Smith Data Model & Nested Git Sync *(Phase 1 — `v0.1.0`)*
 - **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1` (Score: `1.00`)
-- **Domain:** Obsidian Sync & Data | **Priority:** Critical | **Release:** `v0.1.0` (`7d0b688`)
+- **Domain:** Obsidian Sync & Data | **Priority:** Critical | **Release:** `v0.1.0` (`84badd0`)
 - **Shipped Capabilities (Production Bedrock):**
   - Markdown-only Draftling firmware base with `.fountain`, `.txt`, and EPUB reader removed (`US-001`).
   - Word-Smith-safe YAML frontmatter parser/writer (`frontmatter.cpp`) with strict `---` fences and prose-offset hiding (`US-002`, `BL-002`).

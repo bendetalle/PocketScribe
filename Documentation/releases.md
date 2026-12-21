@@ -4,9 +4,22 @@
 
 ---
 
+## `v0.20.2` — Option B1 (`git-filter-repo`) History Scrub & Graduate `RD-026`
+- **Date:** 2026-12-21
+- **Commit:** `2c752cf` *(rewritten base HEAD prior to `v0.20.2` SSOT/version stamp; `RD-026` commits: `9ab2a5c`..`2c752cf`)*
+- **Initiative:** `RD-026` (`OKR-04.1`) — **graduated to `DONE`** (`15 of 15` `OKR-04.1` items resolved)
+- **Stories:** `US-083` (`Done`), `BL-043` (`Done`)
+- **Highlights:**
+  - Created full local mirror backup before rewriting history (`PocketScribe-backup-20261221.git`).
+  - Executed Option B1 (`git-filter-repo` 2.47.0) across all `102` commits:
+    - Removed historical internal governance and hook files from git history (`--invert-paths`), preserving local gitignored copies on disk.
+    - Replaced all historical private repo/project names with sanitized placeholders (`owner/sample-novel`, `SampleNovelFolder`, `Sample Novel`, `SAMPLE_NOVEL`, `sample_novel`).
+  - **Verification:** Scanned all `1,032` unique paths, `1,533` unique text blobs, and all commit messages — `0` remaining private-name, internal-path, local-user-path, or token hits; `HEAD^{tree}` matches the pre-scrub backup byte-for-byte (`cd459be2bd5be481f746a38c68ca5f8f1d63c452`); `.git` reduced `17M` → `14M`; `0` changes to `editor.cpp`.
+  - Bumped `PROJECT_VER` to `0.20.2` (`firmware/CMakeLists.txt`). Local only — held for user inspection prior to force-pushing `origin/main`.
+
 ## `v0.20.1` — Extract `text_counts` & `editor_ui_fmt` Modules from `editor_ui.cpp` (`RD-026` / `US-083`)
 - **Date:** 2026-12-21
-- **Commit:** `f8f5744` *(US-083 modularization slice: extract `text_counts.{h,cpp}` and `editor_ui_fmt.{h,cpp}`, bump `PROJECT_VER` to `0.20.1`)*
+- **Commit:** `98544bc` *(US-083 modularization slice: extract `text_counts.{h,cpp}` and `editor_ui_fmt.{h,cpp}`, bump `PROJECT_VER` to `0.20.1`)*
 - **Initiative:** `RD-026` (`OKR-04.1`) — *remains **NOW** for the Option B1 (`git-filter-repo`) history scrub patch.*
 - **Stories:** `US-083` (`In Progress` — Option B1 history scrub remaining)
 - **Highlights:**
@@ -17,18 +30,18 @@
 
 ## `v0.20.0` — Sleep/Driver Concurrency Fixes, PSRAM/Search Efficiency Wins & `power_sleep` Split (`RD-026`)
 - **Date:** 2026-12-21
-- **Commit:** `2023846` *(US-081 `9b4b0cd`, US-082 `a61ab5f`, US-083 efficiency/`power_sleep` batch `2023846`)*
+- **Commit:** `307a6f8` *(US-081 `9ab2a5c`, US-082 `b1051ff`, US-083 efficiency/`power_sleep` batch `307a6f8`)*
 - **Initiative:** `RD-026` (`OKR-04.1`) — *remains **NOW** for follow-up patch releases covering `editor_ui.cpp` modularization and Option B1 (`git-filter-repo`) history scrub.*
 - **Stories:** `US-081` (`Done`), `US-082` (`Done`), `US-083` (`In Progress` — efficiency wins & `power_sleep` split shipped; `editor_ui.cpp` split and Option B1 scrub queued as patches)
 - **Highlights:**
-  - **Sleep, `esp_timer` Offload & USB MSC Guard (`US-081`, `BL-041`, `9b4b0cd`):** Atomic once-guard in `standby_enter_sleep()`, deferred sleep & `ble_keyboard_forget_all()` out of `esp_timer` onto LVGL task, USB MSC idle-inhibit + FatFs write skip + spinlock-protected `s_lock` init, and single continuous LVGL lock through deep-sleep teardown (`F-20`–`F-22`).
-  - **Cross-Task UI & Driver Concurrency Fixes (`US-082`, `BL-042`, `a61ab5f`):** Spinlock-guarded `s_repeat_*` (`F-23`), lock-free spinlock FIFO for `wifi_state_cb()` (`F-24`) & `git_sync_cb()` drained in `key_drain_cb()`, `fmt_task()` `lv_async_call` marshaling, `wifi_manager_disconnect()` mutex, `ble_keyboard` `s_hidh_lock` + full stack bond removal + `REPORT_FMT_BOOT_EXT` offset fix, `display_xteink_epd.cpp` `on_color_trans_done` SPI-DMA semaphore, `battery.cpp` spinlock `s_adc_lock` init, `lvgl_port.cpp` alloc-before-free & NULL mutex guards, and `sd_card.cpp` `snprintf`/`LONG_MAX`/truncation guards.
-  - **Efficiency Wins & `power_sleep` Extraction (`US-083` batch 1, `2023846`):** Extracted `firmware/main/power_sleep.{h,cpp}` from `main.cpp`; added binary-search `off_map_get()` (`git_pack.c`), FNV-1a open-addressing `git_oidset_has()` with OOM linear-scan fallback (`git_core.h`, `git_odb.c`), PSRAM `heap_caps_calloc` in `git_merge.c`, controller-specific EPD scratch buffer allocation (~120 KB saved on SSD1677, ~48 KB on UC8179/UC8279 in `display_xteink_epd.cpp`), and allocation-free `QuickPinPickerModel::fuzzy_score()` (`inspector_ui.cpp`).
+  - **Sleep, `esp_timer` Offload & USB MSC Guard (`US-081`, `BL-041`, `9ab2a5c`):** Atomic once-guard in `standby_enter_sleep()`, deferred sleep & `ble_keyboard_forget_all()` out of `esp_timer` onto LVGL task, USB MSC idle-inhibit + FatFs write skip + spinlock-protected `s_lock` init, and single continuous LVGL lock through deep-sleep teardown (`F-20`–`F-22`).
+  - **Cross-Task UI & Driver Concurrency Fixes (`US-082`, `BL-042`, `b1051ff`):** Spinlock-guarded `s_repeat_*` (`F-23`), lock-free spinlock FIFO for `wifi_state_cb()` (`F-24`) & `git_sync_cb()` drained in `key_drain_cb()`, `fmt_task()` `lv_async_call` marshaling, `wifi_manager_disconnect()` mutex, `ble_keyboard` `s_hidh_lock` + full stack bond removal + `REPORT_FMT_BOOT_EXT` offset fix, `display_xteink_epd.cpp` `on_color_trans_done` SPI-DMA semaphore, `battery.cpp` spinlock `s_adc_lock` init, `lvgl_port.cpp` alloc-before-free & NULL mutex guards, and `sd_card.cpp` `snprintf`/`LONG_MAX`/truncation guards.
+  - **Efficiency Wins & `power_sleep` Extraction (`US-083` batch 1, `307a6f8`):** Extracted `firmware/main/power_sleep.{h,cpp}` from `main.cpp`; added binary-search `off_map_get()` (`git_pack.c`), FNV-1a open-addressing `git_oidset_has()` with OOM linear-scan fallback (`git_core.h`, `git_odb.c`), PSRAM `heap_caps_calloc` in `git_merge.c`, controller-specific EPD scratch buffer allocation (~120 KB saved on SSD1677, ~48 KB on UC8179/UC8279 in `display_xteink_epd.cpp`), and allocation-free `QuickPinPickerModel::fuzzy_score()` (`inspector_ui.cpp`).
   - **Measured Impact:** `0` changes to `editor.cpp`; 9/9 host ASan/UBSan suites, `web_client` WASM, and ESP-IDF `xteink_x4_classic` pass cleanly; `pocketscribe.bin` `52%` free in `6.25 MB` `ota_0`.
 
 ## `v0.19.2` — Normalize `releases[].commitSha` Schema
 - **Date:** 2026-12-21
-- **Commit:** `33b229e` *(normalize legacy `releases[].commit` keys to canonical `commitSha` in `Documentation/pm-data.json`)*
+- **Commit:** `f9def82` *(normalize legacy `releases[].commit` keys to canonical `commitSha` in `Documentation/pm-data.json`)*
 - **Highlights:**
   - Migrated all `41` legacy `releases[]` entries in `Documentation/pm-data.json` from `commit` → `commitSha`.
   - Removed `3` redundant `commit` keys (`v0.19.1`, `v0.19.0`, `v0.18.0`) where `commitSha` already matched identically (`0` mismatches).
@@ -36,21 +49,21 @@
 
 ## `v0.19.1` — PM Dashboard Canonical Schema Migration
 - **Date:** 2026-12-21
-- **Commit:** `12df778` *(PM Dashboard canonical schema cleanup in `Documentation/pm-data.json`)*
+- **Commit:** `aec14b9` *(PM Dashboard canonical schema cleanup in `Documentation/pm-data.json`)*
 - **Highlights:**
   - Migrated all `26` `roadmap[]` entries in `Documentation/pm-data.json` to carry only `"horizon": "now" | "next" | "later" | "done"` (removing `26` redundant `column` keys and `17` redundant `status` keys).
   - Kept top-level `version` omitted (derived from the newest SemVer entry in `releases`).
   - Preserved all `stories[]`, `backlog[]`, and `releases[]` fields verbatim.
-  - **`US-081` (`BL-041` / `9b4b0cd`)** remains unshipped in **`RD-026`** (**🔥 NOW**) and will be included in the next minor release (`v0.20.0`).
+  - **`US-081` (`BL-041` / `9ab2a5c`)** remains unshipped in **`RD-026`** (**🔥 NOW**) and will be included in the next minor release (`v0.20.0`).
 
 ## `v0.19.0` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening (`RD-025`)
 - **Date:** 2026-12-21
-- **Commit:** `9410b07` *(RD-025 firmware security, crash-safe ps_fs/ps_json, dual-boot verification & editor module correctness fixes + X4 v2 BLE compatibility fix)*
+- **Commit:** `c6fe7a9` *(RD-025 firmware security, crash-safe ps_fs/ps_json, dual-boot verification & editor module correctness fixes + X4 v2 BLE compatibility fix)*
 - **Initiative:** `RD-025` (`OKR-04.1`)
 - **Stories:** `US-074`–`US-080`
 - **Highlights:**
   - **`git_sync` Hardening (`US-074`, `BL-034`):** OID/symref validation, `SIZE_MAX` buffer/object guards, `strtoul` hardening, `run_sync()`/`git_http_push()` bounds, `GIT_MAX_TREE_DEPTH = 16`, `https://` + redacted URLs + `mbedtls_platform_zeroize()`, `pack[320]`/`resp_path[336]` truncation checks, pack v2/`OFS_DELTA`/SHA-1/body-bounds checks, zero-OID equality & `git_merge.c` NULL guards.
-  - **BLE Pairing & Reconnect (`US-075`, `BL-035`, `9410b07`):** Bond-only auto-reconnect, explicit Pairing Mode (`s_pairing_mode`), physical Confirm/Back Numeric Comparison confirmation, immediate disconnect & `s_link_authenticated` gating, PINs removed from `ESP_LOGI`, and `ESP_BLE_ONLY_ACCEPT_SPECIFIED_AUTH_DISABLE` after X4 v2 hardware testing verified compatibility with `NoInputNoOutput` HID keyboards.
+  - **BLE Pairing & Reconnect (`US-075`, `BL-035`, `c6fe7a9`):** Bond-only auto-reconnect, explicit Pairing Mode (`s_pairing_mode`), physical Confirm/Back Numeric Comparison confirmation, immediate disconnect & `s_link_authenticated` gating, PINs removed from `ESP_LOGI`, and `ESP_BLE_ONLY_ACCEPT_SPECIFIED_AUTH_DISABLE` after X4 v2 hardware testing verified compatibility with `NoInputNoOutput` HID keyboards.
   - **Wi-Fi / Reset / Logs (`US-076`, `BL-036`):** Wiped `/sdcard/wifi.cfg` on forget & Factory Reset, skipped `editor_ui_save_all_docs()`/`save_before()` on reset with explicit SD/`git.cfg` warning, enforced `WIFI_AUTH_WPA2_PSK` + PMF, zeroized remaining secret RAM buffers via `mbedtls_platform_zeroize()`, switched release default log level to `WARN` (~38 KB flash saved), and documented dual-boot Secure Boot/Flash Encryption trade-offs in `docs/ARCHITECTURE.md` §11.
   - **Path Containment & Dual-Boot Verification (`US-077`–`US-078`, `BL-037`–`BL-038`):** Added shared `ps_path.h` `.md`-only containment on `@` pins, `last_rel`, and `Save As`; added full `esp_image_verify(ESP_IMAGE_VERIFY, ...)` + `chip_id`, `esp_ota_get_app_partition_count()`, save-error abort, and `usb_msc`/`ble_keyboard_shutdown()` teardown to dual-boot switching.
   - **Crash-Safe Storage & Editor Bug Fixes (`US-079`–`US-080`, `BL-039`–`BL-040`):** Consolidated 6 atomic writers, file readers, and JSON parsers into `ps_fs.h`/`ps_json.h` (`.dtmp`/`fsync`/`sd_card_replace_with()`/`.bak` rollback, `kMaxTreeDepth = 16`, `kMaxDepth = 32`, UTF-16 surrogate pairs, clamped `parse_uint32()`); fixed `F-28`–`F-32` across `pocketscribe_nav`, `inspector_ui`, `keymap` (staged + fixed-point swap load & bare `Space`/`Tab`), `md_editor` (`md_enter()` UAI + static `md_line_info_t`), and `sleep_stats` (`HISTORY_MARK_END`, `INT64_MIN` UB).
@@ -58,7 +71,7 @@
 
 ## `v0.18.0` — Public Open-Source Release Gate (`RD-024`)
 - **Date:** 2026-12-20
-- **Commit:** `b145f7e` *(RD-024 public-release gate: licensing, privacy scrub, web_client & linux/ hardening, and pinned downloads)*
+- **Commit:** `5c9971b` *(RD-024 public-release gate: licensing, privacy scrub, web_client & linux/ hardening, and pinned downloads)*
 - **Initiative:** `RD-024` (`OKR-04.1`)
 - **Stories:** `US-069`–`US-073`
 - **Highlights:**
@@ -70,7 +83,7 @@
 
 ## `v0.17.0` — Lean X4 Codebase Pruning & Upstream Provenance Ledger (`RD-023`)
 - **Date:** 2026-12-20
-- **Commit:** `ef3284a` *(RD-023: prune unused upstream Draftling components, multi-script fonts/HarfBuzz/IME, ~25 non-X4 boards/drivers, unused LVGL widgets, and dead editor_ui features; document provenance in SSOT)*
+- **Commit:** `79d97e3` *(RD-023: prune unused upstream Draftling components, multi-script fonts/HarfBuzz/IME, ~25 non-X4 boards/drivers, unused LVGL widgets, and dead editor_ui features; document provenance in SSOT)*
 - **Initiative:** `RD-023` (`OKR-03.1`, `OKR-01.2`)
 - **Stories:** `US-064`, `US-065`, `US-066`, `US-067`, `US-068`
 - **Highlights:**
@@ -82,7 +95,7 @@
 
 ## `v0.16.1` — Move `Shortcuts...` Under `Device...` & Consolidate `Cycle Flag` (`RD-006`)
 - **Date:** 2026-12-18
-- **Commit:** `ec37aca` *(Hotfix patch on v0.16.0: move Shortcuts... under Settings -> Device..., consolidate duplicate Cycle Flag [S] binding, and graduate RD-006 to DONE)*
+- **Commit:** `4a7fa3c` *(Hotfix patch on v0.16.0: move Shortcuts... under Settings -> Device..., consolidate duplicate Cycle Flag [S] binding, and graduate RD-006 to DONE)*
 - **Initiative:** `RD-006` (`OKR-01.2`)
 - **Highlights:**
   - Moved `Shortcuts...` from `Settings` (`MENU_LVL_DEVICE`) into `Settings -> Device...` (`SET_ITEM_SHORTCUTS` -> `MENU_LVL_SHORTCUTS`) with `Back (Esc)` returning directly to `Device...` (`editor_ui.cpp`).
@@ -91,7 +104,7 @@
 
 ## `v0.16.0` — User-Customizable Keyboard Shortcuts (`RD-006`)
 - **Date:** 2026-12-18
-- **Commit:** `60b22f7` *(RD-006: action-dispatch keymap table, .pocketscribe/keymap.json persistence, dynamic footers/menus/Help, and Settings -> Shortcuts rebind flow)*
+- **Commit:** `ac4f143` *(RD-006: action-dispatch keymap table, .pocketscribe/keymap.json persistence, dynamic footers/menus/Help, and Settings -> Shortcuts rebind flow)*
 - **Initiative:** `RD-006` (`OKR-01.2`)
 - **Stories:** `US-060`, `US-061`, `US-062`, `US-063`
 - **Highlights:**
@@ -102,26 +115,26 @@
 
 ## `v0.15.2` — Persistent Git Sync Status Bar & `Ctrl+P` Modal Sleep Hotfix
 - **Date:** 2026-12-17
-- **Commit:** `eaf2363` *(Hotfix patch on v0.15.1: keep Git sync status messages in the bottom bar without reverting to helper actions mid-sync, plus Ctrl+P sleep from Homescreen/Binder/Outliner and Menu)*
+- **Commit:** `44fb7a6` *(Hotfix patch on v0.15.1: keep Git sync status messages in the bottom bar without reverting to helper actions mid-sync, plus Ctrl+P sleep from Homescreen/Binder/Outliner and Menu)*
 - **Initiative:** `RD-016` (`OKR-01.2`)
 - **Highlights:**
   - Fixed `set_status_with_timeout()` (`editor_ui.cpp`) to update `pocketscribe_modal_set_status(msg)` even when `timeout_ms == 0`, switched all in-progress Wi-Fi connecting and Git sync queue status messages (`sync_queue_next_async()`, `sync_project()`, `start_project_sync()`) to persistent `timeout_ms == 0`, and guarded `restore_default_status()` while a sync is running so helper actions never flash back between sync states.
-  - Wired `Ctrl+P` sleep (`editor_ui_request_sleep()`) inside `pocketscribe_modal_is_open()` and `handle_menu_key()` (`d9c44bc`, `editor_ui.cpp`).
+  - Wired `Ctrl+P` sleep (`editor_ui_request_sleep()`) inside `pocketscribe_modal_is_open()` and `handle_menu_key()` (`7738543`, `editor_ui.cpp`).
   - Bumped `PROJECT_VER` to `0.15.2` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, host ASan/UBSan suites (`phase5_test` 142, `phase4_test` 194, `phase3_test` 81, `phase2`), LVGL 9.6 WASM, and ESP-IDF `xteink_x4_classic` build & flash to physical X4 v2.
 
 ## `v0.15.1` — `Ctrl+M` Menu Shortcut, `Action: [Key]` Help Bars & `Ctrl+M -> Sync` Sublevel
 - **Date:** 2026-12-17
-- **Commit:** `6337018` *(Hotfix patch on v0.15.0: all-project Git sync, per-project Sync sublevel with toggle + latest commit, Ctrl+M menu shortcut, Action: [Key] bottom help bars, and Homescreen Sync footer cleanup)*
+- **Commit:** `6e8164d` *(Hotfix patch on v0.15.0: all-project Git sync, per-project Sync sublevel with toggle + latest commit, Ctrl+M menu shortcut, Action: [Key] bottom help bars, and Homescreen Sync footer cleanup)*
 - **Initiative:** `RD-016` (`OKR-01.2`)
 - **Highlights:**
-  - Updated `Ctrl+G` and `Sync -> Synchronize all` to sync all enabled projects with `git.cfg` (`bad19fb`).
-  - Moved per-project `Sync: ON/OFF` toggle and latest commit SHA + date into `Menu -> Sync -> <Project>` (`MENU_LVL_SYNC_PROJ`) and removed the Homescreen sync toggle & `Sync: [Space/S]` footer/help row (`d03fb3a`, `0053588`, `project_config.cpp`, `editor_ui.cpp`).
+  - Updated `Ctrl+G` and `Sync -> Synchronize all` to sync all enabled projects with `git.cfg` (`22ddbfc`).
+  - Moved per-project `Sync: ON/OFF` toggle and latest commit SHA + date into `Menu -> Sync -> <Project>` (`MENU_LVL_SYNC_PROJ`) and removed the Homescreen sync toggle & `Sync: [Space/S]` footer/help row (`8d7a083`, `ead6a49`, `project_config.cpp`, `editor_ui.cpp`).
   - Assigned `Ctrl+M` as the Menu shortcut across all screens (`handle_menu_key`, `handle_inpane_browser_key`, and status/guidance strings in `editor_ui.cpp`) and reversed all bottom help/status bars to `Action: [Key]` across `project_config.cpp`, `binder_ui.cpp`, `outliner_ui.cpp`, `pocketscribe_nav.cpp`, `inspector_ui.cpp`, and `editor_ui.cpp`.
   - Bumped `PROJECT_VER` to `0.15.1` (`firmware/CMakeLists.txt`). Verified zero changes to `editor.cpp`, host ASan/UBSan suites (`phase5_test` 142, `phase4_test` 194, `phase3_test` 81, `phase2`), LVGL 9.6 WASM, and ESP-IDF `xteink_x4_classic` build & flash to physical X4 v2.
 
 ## `v0.15.0` — Wrap-Around Navigation, UI Visual Scale-Up & 6-Step Lexend Deca Editor Sizes (`RD-016`)
 - **Date:** 2026-12-17
-- **Commit:** `d474f44` *(RD-016: wrap-around Up/Down navigation across all menus/lists, PocketScribe header cleanup, scaled-up Homescreen/Binder/Outliner/Menu/Settings visuals, and 6 distinct Lexend Deca editor font sizes)*
+- **Commit:** `7619f0a` *(RD-016: wrap-around Up/Down navigation across all menus/lists, PocketScribe header cleanup, scaled-up Homescreen/Binder/Outliner/Menu/Settings visuals, and 6 distinct Lexend Deca editor font sizes)*
 - **Initiative:** `RD-016` (`OKR-01.2`)
 - **Stories:** `US-057`, `US-058`, `US-059`
 - **Highlights:**
@@ -132,7 +145,7 @@
 
 ## `v0.14.0` — Extended Sleep Stats & `Word-Smith/ws-history.md` Session Telemetry (`RD-014`)
 - **Date:** 2026-12-17
-- **Commit:** `890c3fa` *(RD-014: Word-Smith/ws-history.md parser & atomic updater, .pocketscribe/sleep_state.json session delta with Git-sync baseline reset, Today/Session/Streak Sleep Stats, and file/files wording)*
+- **Commit:** `392bc17` *(RD-014: Word-Smith/ws-history.md parser & atomic updater, .pocketscribe/sleep_state.json session delta with Git-sync baseline reset, Today/Session/Streak Sleep Stats, and file/files wording)*
 - **Initiative:** `RD-014` (`OKR-03.1`, `OKR-02.1`)
 - **Stories:** `US-054`, `US-055`, `US-056`
 - **Highlights:**
@@ -143,7 +156,7 @@
 
 ## `v0.13.0` — Minimalist `F1` Menu Hierarchy, Non-Editor E-Ink Flicker Reduction & Web Server Removal (`RD-015`)
 - **Date:** 2026-12-17
-- **Commit:** `5bd1a07` *(RD-015: streamlined F1 Menu sublevels, per-project Sync list, inline shortcuts, Web Server/Sync-via-browser removal, UC8279 partial-refresh nav, black-on-white Version screen, and 168x126 PocketScribe icon)*
+- **Commit:** `e562562` *(RD-015: streamlined F1 Menu sublevels, per-project Sync list, inline shortcuts, Web Server/Sync-via-browser removal, UC8279 partial-refresh nav, black-on-white Version screen, and 168x126 PocketScribe icon)*
 - **Initiative:** `RD-015` (`OKR-01.1`, `OKR-01.2`)
 - **Stories:** `US-049`, `US-050`, `US-051`, `US-052`, `US-053`
 - **Highlights:**
@@ -155,7 +168,7 @@
 
 ## `v0.12.0` — Markdown Drafting Ergonomics (`RD-013`)
 - **Date:** 2026-12-17
-- **Commit:** `24d681c` *(RD-013: PgUp/PgDn nav shortcuts, auto-bullets on Enter, .md filenames in Binder/Outliner, cross-project Alt+P pinning, onboard [X] Del, and in-place prompt typing)*
+- **Commit:** `3c7e7a7` *(RD-013: PgUp/PgDn nav shortcuts, auto-bullets on Enter, .md filenames in Binder/Outliner, cross-project Alt+P pinning, onboard [X] Del, and in-place prompt typing)*
 - **Initiative:** `RD-013` (`OKR-01.2`)
 - **Stories:** `US-044`, `US-045`, `US-046`, `US-047`, `US-048`
 - **Highlights:**
@@ -168,7 +181,7 @@
 
 ## `v0.11.0` — X4 Bezel Margins, Lexend Deca 14pt Typography & E-Ink Flicker Reduction (`RD-012`)
 - **Date:** 2026-12-17
-- **Commit:** `f968cdf` *(RD-012: 12px X4 vertical bezel margins, remove secondary-pane right rail, partial-refresh prompt & inspector caching, anti-aliased Lexend Deca 14pt editor font)*
+- **Commit:** `9a89102` *(RD-012: 12px X4 vertical bezel margins, remove secondary-pane right rail, partial-refresh prompt & inspector caching, anti-aliased Lexend Deca 14pt editor font)*
 - **Initiative:** `RD-012` (`OKR-01.1`, `OKR-01.2`)
 - **Stories:** `US-040`, `US-041`, `US-042`, `US-043`
 - **Highlights:**
@@ -180,7 +193,7 @@
 
 ## `v0.10.0` — Optional Sibling `Word-Smith/` Companion Git Sync & PocketScribe Branding (`RD-011`)
 - **Date:** 2026-12-17
-- **Commit:** `7bf91f7` *(RD-011: automatic sibling Word-Smith/ companion sync when Word-Smith/git.cfg is present, plus PocketScribe commit/UI/Wi-Fi server branding)*
+- **Commit:** `d605b5a` *(RD-011: automatic sibling Word-Smith/ companion sync when Word-Smith/git.cfg is present, plus PocketScribe commit/UI/Wi-Fi server branding)*
 - **Initiative:** `RD-011` (`OKR-02.1`)
 - **Stories:** `US-038`, `US-039`
 - **Highlights:**
@@ -190,7 +203,7 @@
 
 ## `v0.9.6` — Montserrat Editor, `12 px` X4 Margins, `Ctrl+G` Modal Sync & Outliner Polish (`RD-009`)
 - **Date:** 2026-12-14
-- **Commit:** `52f1416` *(Editor & UX polish: Montserrat editor font scale, 12 px X4 default margins, Ctrl+G modal sync, 6x50 menu accent bar fix, Outliner [E] Tag / + New beat & top-cursor defaults)*
+- **Commit:** `169c908` *(Editor & UX polish: Montserrat editor font scale, 12 px X4 default margins, Ctrl+G modal sync, 6x50 menu accent bar fix, Outliner [E] Tag / + New beat & top-cursor defaults)*
 - **Initiative:** `RD-009` (`OKR-01.2`)
 - **Stories:** `US-035`, `US-036`, `US-037`
 - **Highlights:**
@@ -203,7 +216,7 @@
 
 ## `v0.9.5` — Full-Width UI, FATFS Atomic Overwrite Fix & Rolodex Settings (`RD-009`)
 - **Date:** 2026-12-14
-- **Commit:** `4dd2d6e` *(Phase 8 polish: remove right-hand touch rail to reclaim 28 px, fix ESP-IDF FATFS rename() overwrite in atomic writers, apply Rolodex styling to F1 Menu & Settings)*
+- **Commit:** `6e2e843` *(Phase 8 polish: remove right-hand touch rail to reclaim 28 px, fix ESP-IDF FATFS rename() overwrite in atomic writers, apply Rolodex styling to F1 Menu & Settings)*
 - **Initiative:** `RD-009` (`OKR-01.2`)
 - **Stories:** `US-035`, `US-036`, `US-037`
 - **Highlights:**
@@ -214,7 +227,7 @@
 
 ## `v0.9.4` — Page-Chunked Pagination, 2× Boot/Sleep Brand & Montserrat Sleep Stats (`RD-009`)
 - **Date:** 2026-12-14
-- **Commit:** `f5b9750` *(Phase 8 polish: page-chunked Homescreen/Binder/Outliner pagination, 96x72 motif + 392x47 Montserrat wordmark, Montserrat Sleep Stats, Outliner U/D immediate flush)*
+- **Commit:** `72ad2fa` *(Phase 8 polish: page-chunked Homescreen/Binder/Outliner pagination, 96x72 motif + 392x47 Montserrat wordmark, Montserrat Sleep Stats, Outliner U/D immediate flush)*
 - **Initiative:** `RD-009` (`OKR-01.2`)
 - **Stories:** `US-035`, `US-036`, `US-037`
 - **Highlights:**
@@ -226,7 +239,7 @@
 
 ## `v0.9.3` — Unified Montserrat Sans, Rolodex Cards & Refined Brand Lockup (`RD-009`)
 - **Date:** 2026-12-14
-- **Commit:** `53dd812` *(Phase 8 polish: Montserrat 16/22/36 UI typography, Rolodex Homescreen/Outliner cards, generous padding, and PocketScribe top bar)*
+- **Commit:** `91065a5` *(Phase 8 polish: Montserrat 16/22/36 UI typography, Rolodex Homescreen/Outliner cards, generous padding, and PocketScribe top bar)*
 - **Initiative:** `RD-009` (`OKR-01.2`)
 - **Stories:** `US-035`, `US-036`, `US-037`
 - **Highlights:**
@@ -237,7 +250,7 @@
 
 ## `v0.9.2` — Keycap (`¶`) & Folded Page Motif (`RD-009`)
 - **Date:** 2026-12-14
-- **Commit:** `9f26dcf` *(Phase 8 polish: 48x36 keycap with minimal pilcrow + folded page motif across boot & Sleep Stats)*
+- **Commit:** `22a10dc` *(Phase 8 polish: 48x36 keycap with minimal pilcrow + folded page motif across boot & Sleep Stats)*
 - **Initiative:** `RD-009` (`OKR-01.2`)
 - **Stories:** `US-035`, `US-036`, `US-037`
 - **Highlights:**
@@ -246,7 +259,7 @@
 
 ## `v0.9.1` — Minimalist `48×36` Motif & `PocketScribe` Wordmark Across Boot & Sleep (`RD-009`)
 - **Date:** 2026-12-14
-- **Commit:** `50d040a` *(Phase 8 polish: simplified 48x36 portable-typewriter motif shared with Sleep Stats + PocketScribe wordmark)*
+- **Commit:** `2b21a2d` *(Phase 8 polish: simplified 48x36 portable-typewriter motif shared with Sleep Stats + PocketScribe wordmark)*
 - **Initiative:** `RD-009` (`OKR-01.2`)
 - **Stories:** `US-035`, `US-036`, `US-037`
 - **Highlights:**
@@ -256,7 +269,7 @@
 
 ## `v0.9.0` — Custom PocketScribe Boot Loading Screen & Brand Identity (`RD-009`)
 - **Date:** 2026-12-14
-- **Commit:** `8ac9d32` *(Phase 8 custom 1-bit boot emblem, PocketScribe wordmark & cold-boot splash release)*
+- **Commit:** `da0139a` *(Phase 8 custom 1-bit boot emblem, PocketScribe wordmark & cold-boot splash release)*
 - **Initiative:** `RD-009` (`OKR-01.2`)
 - **Stories:** `US-035`, `US-036`, `US-037`
 - **Highlights:**
@@ -267,7 +280,7 @@
 
 ## `v0.8.4` — X4 Power `2 s` Hold Sleep & `Up` `2 s` Hold Forget Keyboards (`RD-007`)
 - **Date:** 2026-12-14
-- **Commit:** `03f8c2d` *(Hardware ergonomics: Power 2 s hold -> deep sleep via editor_ui_request_sleep(), Up 2 s hold -> forget BLE keyboards)*
+- **Commit:** `953f9e4` *(Hardware ergonomics: Power 2 s hold -> deep sleep via editor_ui_request_sleep(), Up 2 s hold -> forget BLE keyboards)*
 - **Initiative:** `RD-007` (`OKR-03.1`)
 - **Highlights:**
   - Updated `xteink_x4_classic_power_key_poll_cb()` (`firmware/main/main.cpp`) so holding the Power button (`GPIO3`) for `2 s` triggers `editor_ui_request_sleep()` (prompts to save/discard if unsaved changes exist, otherwise enters deep sleep with the Sleep Stats Screen).
@@ -276,7 +289,7 @@
 
 ## `v0.8.3` — Hide `Word-Smith/` Internal Folder Across Binder & Homescreen (`BL-006`)
 - **Date:** 2026-12-14
-- **Commit:** `471a432` *(BL-006: skip Word-Smith/ and ws-settings.md in Binder, Move Picker, Homescreen, and project stats)*
+- **Commit:** `fb836f9` *(BL-006: skip Word-Smith/ and ws-settings.md in Binder, Move Picker, Homescreen, and project stats)*
 - **Initiative:** `RD-007` (`OKR-02.1`)
 - **Backlog Items:** `BL-006`
 - **Highlights:**
@@ -286,7 +299,7 @@
 
 ## `v0.8.2` — Word-Smith Default `Word-Smith/ws-structure.md` Resolution (`BL-005`)
 - **Date:** 2026-12-14
-- **Commit:** `c61f81e` *(BL-005: unified Word-Smith/ws-structure.md lookup across Inspector, Sleep Stats & Binder)*
+- **Commit:** `9f34755` *(BL-005: unified Word-Smith/ws-structure.md lookup across Inspector, Sleep Stats & Binder)*
 - **Initiative:** `RD-007` (`OKR-02.1`)
 - **Backlog Items:** `BL-005`
 - **Highlights:**
@@ -295,7 +308,7 @@
 
 ## `v0.8.1` — Build Version Header & Direct Cold-Boot Homescreen (`RD-010`)
 - **Date:** 2026-12-14
-- **Commit:** `c61f81e` *(Phase 7 patch: visible version badge & direct Homescreen cold boot; committed alongside v0.8.2)*
+- **Commit:** `9f34755` *(Phase 7 patch: visible version badge & direct Homescreen cold boot; committed alongside v0.8.2)*
 - **Initiative:** `RD-010` (`OKR-01.2`)
 - **Stories:** `US-031`, `US-033`
 - **Highlights:**
@@ -305,7 +318,7 @@
 
 ## `v0.8.0` — X4-Native Typography, 1-Bit Iconography, Card Hierarchy & Editor Polish (`RD-010`)
 - **Date:** 2026-12-14
-- **Commit:** `5f7f5f6` *(Phase 7 X4-native typography, iconography, card spacing & Option A editor polish release)*
+- **Commit:** `7098cb7` *(Phase 7 X4-native typography, iconography, card spacing & Option A editor polish release)*
 - **Initiative:** `RD-010` (`OKR-01.2`)
 - **Stories:** `US-031`, `US-032`, `US-033`, `US-034`
 - **Highlights:**
@@ -317,7 +330,7 @@
 
 ## `v0.7.0` — Physical Xteink X4 v2 Hardware Bring-Up, `UC8279` Tuning & Dual-Boot Verification (`RD-007`)
 - **Date:** 2026-12-14
-- **Commit:** `072c736` *(Phase 6 physical X4 v2 hardware bring-up release)*
+- **Commit:** `f0c018c` *(Phase 6 physical X4 v2 hardware bring-up release)*
 - **Initiative:** `RD-007` (`OKR-01.1`, `OKR-03.1`)
 - **Stories:** `US-027`, `US-028`, `US-029`, `US-030`
 - **Highlights:**
@@ -329,7 +342,7 @@
 
 ## `v0.6.0` — Live GitHub + Obsidian Word-Smith Two-Way Vault Sync (`RD-008`)
 - **Date:** 2026-12-13
-- **Commit:** `a4bb883` *(RD-008 GitHub & Obsidian sync release)*
+- **Commit:** `9bfa9eb` *(RD-008 GitHub & Obsidian sync release)*
 - **Initiative:** `RD-008` (`OKR-02.1`)
 - **Stories:** `US-023`, `US-024`, `US-025`, `US-026`
 - **Highlights:**
@@ -340,7 +353,7 @@
 
 ## `v0.5.9` — Letter & `Cmd`/`Ctrl` Shortcuts Replacing `Fx` & `Opt`/`Alt` (`RD-005`)
 - **Date:** 2026-12-12
-- **Commit:** `c0d655b` *(Phase 5 shortcut ergonomics release)*
+- **Commit:** `bfec614` *(Phase 5 shortcut ergonomics release)*
 - **Initiative:** `RD-005` (`OKR-01.2`)
 - **Stories:** `US-020`
 - **Highlights:**
@@ -351,7 +364,7 @@
 
 ## `v0.5.8` — Help Page Action-First Format (`RD-005`)
 - **Date:** 2026-12-12
-- **Commit:** `1696a7e` *(Phase 5 Help formatting release)*
+- **Commit:** `0abe250` *(Phase 5 Help formatting release)*
 - **Initiative:** `RD-005` (`OKR-01.2`)
 - **Stories:** `US-020`
 - **Highlights:**
@@ -359,7 +372,7 @@
 
 ## `v0.5.7` — PocketScribe-Native Help Page (`RD-005`)
 - **Date:** 2026-12-12
-- **Commit:** `0405e3e` *(Phase 5 Help page release)*
+- **Commit:** `d98c6ee` *(Phase 5 Help page release)*
 - **Initiative:** `RD-005` (`OKR-01.2`)
 - **Stories:** `US-020`
 - **Highlights:**
@@ -368,16 +381,16 @@
 
 ## `v0.5.6` — Streamlined `F1` Menu & Settings (`RD-005`)
 - **Date:** 2026-12-12
-- **Commit:** `57d6137` *(Phase 5 menu streamline release)*
+- **Commit:** `177b892` *(Phase 5 menu streamline release)*
 - **Initiative:** `RD-005` (`OKR-01.2`)
 - **Stories:** `US-020`
 - **Highlights:**
   - Removed legacy Draftling menu/settings items (`Open a book...`, Fountain `Suggest character names` & `Capitalize scene headings`, `Files outside projects...`, and redundant `Close menu (Esc / F1)`).
-  - Flattened `Synchronize: <project>` and `Connect to a GitHub repo...` directly onto the root `F1` menu (`editor_ui.cpp`), with `LV_FONT_DEFAULT` + `Quit PocketScribe` branding (`a7adf23`, `4916ac7`, `f4c002a`).
+  - Flattened `Synchronize: <project>` and `Connect to a GitHub repo...` directly onto the root `F1` menu (`editor_ui.cpp`), with `LV_FONT_DEFAULT` + `Quit PocketScribe` branding (`c3d8dd7`, `ce82a9c`, `b2ffeee`).
 
 ## `v0.5.5` — X4-Native 1-Bit Card Styling for `F1` Menu & Settings (`RD-005`)
 - **Date:** 2026-12-12
-- **Commit:** `ad129c7` *(Phase 5 Menu/Settings aesthetic release)*
+- **Commit:** `272c2c5` *(Phase 5 Menu/Settings aesthetic release)*
 - **Initiative:** `RD-005` (`OKR-01.2`)
 - **Stories:** `US-020`
 - **Highlights:**
@@ -386,16 +399,16 @@
 
 ## `v0.5.4` — Editor `Esc` One-Level-Up Routing & Status Bar Visibility (`RD-005`)
 - **Date:** 2026-12-12
-- **Commit:** `e105423` *(Phase 5 Esc hierarchy release)*
+- **Commit:** `5cd1338` *(Phase 5 Esc hierarchy release)*
 - **Initiative:** `RD-005` (`OKR-01.2`)
 - **Stories:** `US-017`, `US-020`
 - **Highlights:**
   - Updated `editor_ui_show_file_browser()` (`editor_ui.cpp`) and `NavController::open_binder()` (`pocketscribe_nav.cpp`) so pressing `Esc` from an open project file goes **one level up** to that project's Folder Binder (with the file selected), and `Esc` from Binder goes one level up to the Project Homescreen (`sd_root_` auto-resolved).
-  - Included `cd5f0c3` status bar fallback (`F1:Menu` on narrow screens) and split-pane Inspector initialization guard. Expanded `phase5_test` to `77` checks (`PASS`).
+  - Included `88ca986` status bar fallback (`F1:Menu` on narrow screens) and split-pane Inspector initialization guard. Expanded `phase5_test` to `77` checks (`PASS`).
 
 ## `v0.5.3` — Binder Move File to Folder (`RD-005`)
 - **Date:** 2026-12-12
-- **Commit:** `a55628a` *(Phase 5 Binder move release)*
+- **Commit:** `16fd592` *(Phase 5 Binder move release)*
 - **Initiative:** `RD-005` (`OKR-01.2`)
 - **Stories:** `US-022`
 - **Highlights:**
@@ -404,7 +417,7 @@
 
 ## `v0.5.2` — Binder In-Place File (`N`) & Folder (`F`) Creation (`RD-005`)
 - **Date:** 2026-12-12
-- **Commit:** `a30d689` *(Phase 5 Binder create release)*
+- **Commit:** `d28b930` *(Phase 5 Binder create release)*
 - **Initiative:** `RD-005` (`OKR-01.2`)
 - **Stories:** `US-021`
 - **Highlights:**
@@ -413,7 +426,7 @@
 
 ## `v0.5.1` — Split-Pane File Browser Routed to PocketScribe Homescreen (`RD-005`)
 - **Date:** 2026-12-12
-- **Commit:** `e0a0ec4`
+- **Commit:** `b460ff4`
 - **Initiative:** `RD-005` (`OKR-01.2`)
 - **Stories:** `US-017`
 - **Highlights:**
@@ -421,7 +434,7 @@
 
 ## `v0.5.0` — Phase 5: X4-Native E-Ink Homescreen, Card UI & Guided User Flows (`RD-005`)
 - **Date:** 2026-12-12
-- **Commit:** `18923d8`
+- **Commit:** `9790f4f`
 - **Initiative:** `RD-005` (`OKR-01.2`)
 - **Stories Delivered:** `US-017`, `US-018`, `US-019`, `US-020`
 - **Highlights:**
@@ -433,7 +446,7 @@
 
 ## `v0.4.1` — WebAssembly Simulator Black-on-White E-Ink Theme Default (`RD-004`)
 - **Date:** 2026-12-12
-- **Commit:** `eec0ccf`
+- **Commit:** `8dc9473`
 - **Initiative:** `RD-004` (`OKR-01.2`)
 - **Highlights:**
   - Added `"Black on white"` (`0x000000` on `0xFFFFFF`) as the default color theme (`s_theme_idx = 0`) for `CONFIG_DRAFTLING_MODEL_WEB` in `firmware/components/editor/editor_ui.cpp`, unifying the WebAssembly simulator's Prose Editor and File Browser with PocketScribe's E-Ink overlays (`pocketscribe_nav.cpp`, `inspector_ui.cpp`).
@@ -441,7 +454,7 @@
 
 ## `v0.4.0` — Phase 4: Xteink X4 v2 Hardware Bring-Up, CrossPoint Dual-Boot & Sleep Stats Screen (`RD-004`)
 - **Date:** 2026-12-12
-- **Commit:** `3108f7b`
+- **Commit:** `b78a520`
 - **Initiative:** `RD-004` (`OKR-03.1`, `OKR-01.1`)
 - **Stories Delivered:** `US-013`, `US-014`, `US-015`, `US-016`
 - **Backlog Resolved:** `BL-004`
@@ -454,7 +467,7 @@
 
 ## `v0.3.0` — Phase 3: Split-Pane Frontmatter Inspector & Pinned Research Reference (`RD-003`)
 - **Date:** 2026-12-12
-- **Commit:** `6e28f71`
+- **Commit:** `ad4d3df`
 - **Initiative:** `RD-003` (`OKR-01.2`)
 - **Stories Delivered:** `US-009`, `US-010`, `US-011`, `US-012`
 - **Highlights:**
@@ -466,7 +479,7 @@
 
 ## `v0.2.1` — LVGL 9.6 / WASM Full-Build Cleanup (`RD-002`)
 - **Date:** 2026-12-12
-- **Commit:** `c0ae661`
+- **Commit:** `2779df7`
 - **Initiative:** `RD-002` (`OKR-01.2`)
 - **Highlights:**
   - Removed 7 leftover Fountain (`scan_ck_ftn` / `ftn_state_t`) references in `editor_ui.cpp` uncovered by full Emscripten + LVGL 9.6 WebAssembly compilation.
@@ -475,7 +488,7 @@
 
 ## `v0.2.0` — Phase 2: Project Homescreen, Modal Binder & Scene Outliner (`RD-002`)
 - **Date:** 2026-12-12
-- **Commit:** `e62ce3c`
+- **Commit:** `5dea229`
 - **Initiative:** `RD-002` (`OKR-01.2`)
 - **Stories Delivered:** `US-005`, `US-006`, `US-007`, `US-008`
 - **Highlights:**
@@ -487,7 +500,7 @@
 
 ## `v0.1.0` — Phase 1: Obsidian Word-Smith Data Model & Recursive Nested Git Sync (`RD-001`)
 - **Date:** 2026-12-12
-- **Commit:** `7d0b688`
+- **Commit:** `84badd0`
 - **Initiative:** `RD-001` (`OKR-02.1`)
 - **Stories Delivered:** `US-001`, `US-002`, `US-003`, `US-004`
 - **Backlog Resolved:** `BL-001`, `BL-002`, `BL-003`
