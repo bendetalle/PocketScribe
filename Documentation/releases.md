@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.20.0` — Sleep/Driver Concurrency Fixes, PSRAM/Search Efficiency Wins & `power_sleep` Split (`RD-026`)
+- **Date:** 2026-12-21
+- **Commit:** `2023846` *(US-081 `9b4b0cd`, US-082 `a61ab5f`, US-083 efficiency/`power_sleep` batch `2023846`)*
+- **Initiative:** `RD-026` (`OKR-04.1`) — *remains **NOW** for follow-up patch releases covering `editor_ui.cpp` modularization and Option B1 (`git-filter-repo`) history scrub.*
+- **Stories:** `US-081` (`Done`), `US-082` (`Done`), `US-083` (`In Progress` — efficiency wins & `power_sleep` split shipped; `editor_ui.cpp` split and Option B1 scrub queued as patches)
+- **Highlights:**
+  - **Sleep, `esp_timer` Offload & USB MSC Guard (`US-081`, `BL-041`, `9b4b0cd`):** Atomic once-guard in `standby_enter_sleep()`, deferred sleep & `ble_keyboard_forget_all()` out of `esp_timer` onto LVGL task, USB MSC idle-inhibit + FatFs write skip + spinlock-protected `s_lock` init, and single continuous LVGL lock through deep-sleep teardown (`F-20`–`F-22`).
+  - **Cross-Task UI & Driver Concurrency Fixes (`US-082`, `BL-042`, `a61ab5f`):** Spinlock-guarded `s_repeat_*` (`F-23`), lock-free spinlock FIFO for `wifi_state_cb()` (`F-24`) & `git_sync_cb()` drained in `key_drain_cb()`, `fmt_task()` `lv_async_call` marshaling, `wifi_manager_disconnect()` mutex, `ble_keyboard` `s_hidh_lock` + full stack bond removal + `REPORT_FMT_BOOT_EXT` offset fix, `display_xteink_epd.cpp` `on_color_trans_done` SPI-DMA semaphore, `battery.cpp` spinlock `s_adc_lock` init, `lvgl_port.cpp` alloc-before-free & NULL mutex guards, and `sd_card.cpp` `snprintf`/`LONG_MAX`/truncation guards.
+  - **Efficiency Wins & `power_sleep` Extraction (`US-083` batch 1, `2023846`):** Extracted `firmware/main/power_sleep.{h,cpp}` from `main.cpp`; added binary-search `off_map_get()` (`git_pack.c`), FNV-1a open-addressing `git_oidset_has()` with OOM linear-scan fallback (`git_core.h`, `git_odb.c`), PSRAM `heap_caps_calloc` in `git_merge.c`, controller-specific EPD scratch buffer allocation (~120 KB saved on SSD1677, ~48 KB on UC8179/UC8279 in `display_xteink_epd.cpp`), and allocation-free `QuickPinPickerModel::fuzzy_score()` (`inspector_ui.cpp`).
+  - **Measured Impact:** `0` changes to `editor.cpp`; 9/9 host ASan/UBSan suites, `web_client` WASM, and ESP-IDF `xteink_x4_classic` pass cleanly; `pocketscribe.bin` `52%` free in `6.25 MB` `ota_0`.
+
 ## `v0.19.2` — Normalize `releases[].commitSha` Schema
 - **Date:** 2026-12-21
 - **Commit:** `33b229e` *(normalize legacy `releases[].commit` keys to canonical `commitSha` in `Documentation/pm-data.json`)*

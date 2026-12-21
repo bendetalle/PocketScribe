@@ -639,9 +639,9 @@
       "id": "BL-043",
       "impact": "Split editor_ui.cpp into 6-7 modules and main.cpp + power_sleep.cpp; move git_merge_trees_flat() to PSRAM; binary-search off_map_get() & optimize git_oidset_has(); single-stat dir walk + dirty index.json; controller-specific EPD PSRAM buffers; allocation-free QuickPinPickerModel / fast try_fast_selection_update / sleep_stats dedup; execute Option B1 (git-filter-repo) history scrub (private names + historical AGENTS.md / Documentation/governance.md) before public launch.",
       "linkedInitiative": "RD-026",
-      "resolution": "",
+      "resolution": "Partial (audited APPROVED): power_sleep.{h,cpp} extracted from main.cpp; git_pack.c binary-search off_map_get(); git_odb.c FNV-1a open-addressing git_oidset_has() with OOM linear-scan fallback; git_merge.c PSRAM heap_caps_calloc; display_xteink_epd.cpp controller-specific PSRAM buffers; allocation-free QuickPinPickerModel::fuzzy_score(). Remaining (awaiting explicit approval): editor_ui.cpp multi-module split and Option B1 git-filter-repo history scrub.",
       "severity": "Medium",
-      "status": "Open",
+      "status": "In Progress",
       "targetOKR": "OKR-04.1",
       "title": "editor_ui.cpp / main.cpp modularization, runtime/RAM efficiency & Option B1 git history scrub (§5C-2/3, §5D, P-03 Option B1)"
     },
@@ -662,6 +662,26 @@
     }
   ],
   "releases": [
+    {
+      "backlogIds": [
+        "BL-041",
+        "BL-042",
+        "BL-043"
+      ],
+      "commitSha": "2023846",
+      "date": "2026-12-21",
+      "initiativeId": "RD-026",
+      "notes": "Shipped US-081 (9b4b0cd), US-082 (a61ab5f), and US-083 batch 1 (2023846: power_sleep.{h,cpp} split, git_pack binary-search off_map_get, git_odb FNV-1a oidset hash with OOM fallback, git_merge PSRAM heap_caps_calloc, controller-specific EPD PSRAM buffers, allocation-free QuickPinPickerModel::fuzzy_score). Zero editor.cpp changes; 9/9 host ASan/UBSan suites, web_client WASM, and ESP-IDF xteink_x4_classic pass. RD-026 remains NOW for follow-up patches (editor_ui.cpp multi-module split and Option B1 git-filter-repo history scrub).",
+      "repoUrl": "https://github.com/bendetalle/PocketScribe",
+      "storyIds": [
+        "US-081",
+        "US-082",
+        "US-083"
+      ],
+      "title": "Sleep/Driver Concurrency Fixes, PSRAM/Search Efficiency Wins & power_sleep Split",
+      "type": "minor",
+      "version": "v0.20.0"
+    },
     {
       "backlogIds": [],
       "commitSha": "33b229e",
@@ -2023,7 +2043,7 @@
       "initiative": "RD-026",
       "targetKR": "OKR-04.1",
       "backlogId": "BL-043",
-      "status": "Todo"
+      "status": "In Progress"
     },
     {
       "id": "US-049",

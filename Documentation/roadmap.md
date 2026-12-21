@@ -15,7 +15,7 @@
 - **Active Stories:**
   - `US-081` (`BL-041`, **Done**) — Atomic once-guard in `standby_enter_sleep()`, offload inactivity sleep & `ble_keyboard_forget_all()` out of `esp_timer`, USB MSC idle-inhibit + FatFs write skip + spinlock `s_lock` init, and single continuous LVGL lock through deep-sleep teardown (`F-20`, `F-21`, `F-22`).
   - `US-082` (`BL-042`, **Done**) — Fix `s_repeat_*` race (`F-23`), `wifi_state_cb()` AB-BA deadlock (`F-24`), BLE `send_leds()` UAF/RPA bonds/boot-ext, EPD SPI-DMA semaphore, `wifi_manager_disconnect()` mutex, `fmt_task`/`git_sync_cb` LVGL marshaling, and `battery`/`lvgl_port`/`sd_card` hygiene.
-  - `US-083` (`BL-043`) — Split `editor_ui.cpp` and `main.cpp` + `power_sleep.cpp`; PSRAM `git_merge` + controller-specific EPD buffers; binary-search `off_map_get()` / `git_oidset_has()`; single-stat dir walk + dirty `index.json`; `QuickPinPicker`/`nav`/`sleep_stats` wins; Option B1 (`git-filter-repo`) history scrub before public launch.
+  - `US-083` (`BL-043`, **In Progress**) — Landed & audited: `power_sleep.{h,cpp}` split, PSRAM `git_merge` + controller-specific EPD buffers, binary-search `off_map_get()`, FNV-1a `git_oidset_has()`, and allocation-free `QuickPinPickerModel::fuzzy_score()`. Remaining (gated on explicit approval): `editor_ui.cpp` multi-module split and Option B1 (`git-filter-repo`) history scrub.
 - **Definition of Done (Initiative-Level Gate):** `0` diff lines on `editor.cpp`, host ASan/UBSan suites passing, `web_client` WASM passing, `linux/tools/gen_sdkconfig.py` passing, ESP-IDF `xteink_x4_classic` build passing, and independent read-only auditor subagent `APPROVED` verdict with `file:line` citations.
 
 ---
