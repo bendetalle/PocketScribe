@@ -31,6 +31,8 @@
 #include "freertos/queue.h"
 
 #include "editor_ui.h"
+#include "editor_ui_fmt.h"
+#include "text_counts.h"
 #include "ps_path.h"
 #include "editor.h"
 #include "md_parser.h"
@@ -9531,45 +9533,12 @@ static void help_row(std::string &out, int cols, int keycol,
     key = mac_key_names(key);   /* before the columns are measured */
     desc = mac_key_names(desc);
 #endif
-    int klen = (int)strlen(key);
-    out += key;
-    if (klen >= keycol) {
-        out += '\n';
-        out.append(keycol, ' ');
-    } else {
-        out.append(keycol - klen, ' ');
-    }
-    int dw = cols - keycol;
-    if (dw < 8) dw = 8;
-    int col = 0;
-    const char *p = desc;
-    while (*p) {
-        const char *w = p;
-        while (*w && *w != ' ') w++;
-        int wl = (int)(w - p);
-        if (col > 0 && col + 1 + wl > dw) {
-            out += '\n';
-            out.append(keycol, ' ');
-            col = 0;
-        } else if (col > 0) {
-            out += ' ';
-            col++;
-        }
-        out.append(p, wl);
-        col += wl;
-        while (*w == ' ') w++;
-        p = w;
-    }
-    out += '\n';
+    ps_help_row(out, cols, keycol, key, desc);
 }
 
 static void help_heading(std::string &out, const char *title)
 {
-    if (!out.empty()) out += '\n';
-    out += title;
-    out += '\n';
-    out.append(strlen(title), '-');
-    out += '\n';
+    ps_help_heading(out, title);
 }
 
 static void build_help_text(std::string &out, help_origin_t origin, int cols)
@@ -9641,28 +9610,15 @@ static int help_cols(void)
 }
 
 /* Decimal size ("31.9 GB", "512 MB"), as SD cards are labelled. */
-static void format_size(char *buf, size_t len, uint64_t bytes)
+static inline void format_size(char *buf, size_t len, uint64_t bytes)
 {
-    uint64_t mb = bytes / 1000000ULL;
-    if (mb >= 1000) {
-        uint64_t tenths = (bytes + 50000000ULL) / 100000000ULL;
-        snprintf(buf, len, "%u.%u GB", (unsigned)(tenths / 10),
-                 (unsigned)(tenths % 10));
-    } else {
-        snprintf(buf, len, "%u MB", (unsigned)mb);
-    }
+    ps_format_size(buf, len, bytes);
 }
 
 /* Binary size ("512 KB", "8 MB", "1.5 MB"), as memory is measured. */
-static void format_mem(char *buf, size_t len, uint64_t bytes)
+static inline void format_mem(char *buf, size_t len, uint64_t bytes)
 {
-    if (bytes >= (1ULL << 20)) {
-        unsigned tenths = (unsigned)((bytes * 10 + (1ULL << 19)) >> 20);
-        if (tenths % 10) snprintf(buf, len, "%u.%u MB", tenths / 10, tenths % 10);
-        else             snprintf(buf, len, "%u MB", tenths / 10);
-    } else {
-        snprintf(buf, len, "%u KB", (unsigned)(bytes >> 10));
-    }
+    ps_format_mem(buf, len, bytes);
 }
 
 /* "<free> free of <total>" row for a heap with the given caps. */
@@ -9676,10 +9632,9 @@ static void hwinfo_heap_row(std::string &out, int cols, int kc,
     help_row(out, cols, kc, label, buf);
 }
 
-static void format_mac(char *buf, size_t len, const uint8_t *m)
+static inline void format_mac(char *buf, size_t len, const uint8_t *m)
 {
-    snprintf(buf, len, "%02X:%02X:%02X:%02X:%02X:%02X",
-             m[0], m[1], m[2], m[3], m[4], m[5]);
+    ps_format_mac(buf, len, m);
 }
 
 static void hwinfo_mac_row(std::string &out, int cols, int kc,
@@ -10011,62 +9966,8 @@ static void handle_version_key(const kb_event_t *e)
 /* A word is a run of non-space characters with at least one letter or
  * digit (any non-ASCII byte counts as a letter), so Markdown markers
  * like "#", "-" or "---" are not counted. A paragraph is a block of
- * non-blank lines between blank lines that holds at least one word. */
-/* Word / paragraph / line / character counts, fed piece by piece
- * (a file in the browser is read in chunks, never whole). */
-typedef struct {
-    unsigned words, paras, lines, chars;
-    size_t   size;
-    bool     in_word, word_ok, line_blank, para_counted;
-    char     last;
-} text_counts_t;
-
-static void counts_init(text_counts_t *c)
-{
-    memset(c, 0, sizeof(*c));
-    c->line_blank = true;
-}
-
-static void counts_byte(text_counts_t *c, unsigned char ch)
-{
-    bool space = ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r' ||
-                 ch == '\f' || ch == '\v';
-    if (space) {
-        if (c->in_word && c->word_ok) {
-            c->words++;
-            if (!c->para_counted) { c->paras++; c->para_counted = true; }
-        }
-        c->in_word = c->word_ok = false;
-    } else {
-        c->in_word = true;
-        if (ch >= 0x80 || isalnum(ch)) c->word_ok = true;
-        c->line_blank = false;
-    }
-    if (ch == '\n') {
-        if (c->line_blank) c->para_counted = false;
-        c->line_blank = true;
-    }
-}
-
-static void counts_feed(text_counts_t *c, const char *t, size_t len)
-{
-    for (size_t i = 0; i < len; i++) {
-        unsigned char ch = (unsigned char)t[i];
-        if ((ch & 0xC0) != 0x80) c->chars++;
-        if (ch == '\n') c->lines++;
-        counts_byte(c, ch);
-    }
-    if (len) c->last = t[len - 1];
-    c->size += len;
-}
-
-/* A word needs a letter or digit; a paragraph is a blank-line-separated
- * block with a word; the last line counts even without a newline. */
-static void counts_finish(text_counts_t *c)
-{
-    counts_byte(c, '\n');                  /* ends the last word */
-    if (c->size && c->last != '\n') c->lines++;
-}
+ * non-blank lines between blank lines that holds at least one word.
+ * Implementation lives in text_counts.{h,cpp} (US-083 / RD-026). */
 
 /* project is the document's project and name its bare file name, or
  * NULL when the document is not saved in a project; data/len is the
