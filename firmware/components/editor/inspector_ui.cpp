@@ -4,6 +4,7 @@
  * Strictly isolated from editor.cpp's keystroke path (0 ms typing overhead).
  */
 #include "inspector_ui.h"
+#include "ps_path.h"
 #include "keymap.h"
 
 #include <algorithm>
@@ -64,21 +65,8 @@ SplitRatio split_ratio_from_draftling_mode(int mode)
 
 bool inspector_is_safe_rel_path(const std::string &rel_path)
 {
-    if (rel_path.empty()) return false;
-    if (rel_path[0] == '/') return false;
-    if (rel_path.find('\\') != std::string::npos) return false;
     if (rel_path.find('\0') != std::string::npos) return false;
-
-    size_t pos = 0;
-    while (pos <= rel_path.size()) {
-        size_t slash = rel_path.find('/', pos);
-        size_t end = (slash == std::string::npos) ? rel_path.size() : slash;
-        std::string seg = rel_path.substr(pos, end - pos);
-        if (seg.empty() || seg == "." || seg == "..") return false;
-        if (slash == std::string::npos) break;
-        pos = slash + 1;
-    }
-    return true;
+    return ps_is_safe_md_rel_path(rel_path.c_str());
 }
 
 static std::string parent_dir_of(const std::string &path)
@@ -105,15 +93,20 @@ static std::string resolve_pin_abs_path(const std::string &project_root,
                                         const std::string &pin_ref)
 {
     if (project_root.empty() || pin_ref.empty()) return "";
+    if (pin_ref.find('\0') != std::string::npos) return "";
+    char abs_buf[512];
     if (pin_ref.size() > 1 && pin_ref[0] == '@') {
         std::string sub = pin_ref.substr(1);
-        if (!inspector_is_safe_rel_path(sub)) return "";
         std::string sd_root = parent_dir_of(project_root);
-        if (sd_root.empty()) return "";
-        return sd_root + "/" + sub;
+        if (!ps_join_safe_cross_project_path(sd_root.c_str(), sub.c_str(),
+                                             abs_buf, sizeof(abs_buf)))
+            return "";
+        return std::string(abs_buf);
     }
-    if (!inspector_is_safe_rel_path(pin_ref)) return "";
-    return project_root + "/" + pin_ref;
+    if (!ps_join_safe_path(project_root.c_str(), pin_ref.c_str(),
+                           abs_buf, sizeof(abs_buf)))
+        return "";
+    return std::string(abs_buf);
 }
 
 static bool file_exists_regular(const std::string &path)

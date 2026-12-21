@@ -1,5 +1,6 @@
 /* Phase 3 ASan/UBSan host tests (RD-003: US-009, US-010, US-011, US-012). */
 #include "inspector_ui.h"
+#include "ps_path.h"
 #include "frontmatter.h"
 #include "project_config.h"
 #include "ws_structure.h"
@@ -83,6 +84,25 @@ static void test_path_safety_and_ratios()
     check(!inspector_is_safe_rel_path("a/../b.md"), "reject mid traversal");
     check(!inspector_is_safe_rel_path("a/./b.md"), "reject dot segment");
     check(!inspector_is_safe_rel_path("a\\b.md"), "reject backslash");
+    check(!inspector_is_safe_rel_path("wifi.cfg"), "reject wifi.cfg");
+    check(!inspector_is_safe_rel_path("git.cfg"), "reject git.cfg");
+    check(!inspector_is_safe_rel_path(".project.meta"), "reject .project.meta");
+    check(!inspector_is_safe_rel_path(".pocketscribe/config.json"), "reject dotdir");
+    check(!inspector_is_safe_rel_path("notes.txt"), "reject non-md");
+    check(!inspector_is_safe_rel_path(".md"), "reject bare .md");
+    check(ps_is_safe_md_rel_path("Notes/Ref.MD"), "accept uppercase .MD");
+
+    char out_path[128];
+    check(ps_join_safe_path("/sdcard/NovelA", "Manuscript/Ch1.md", out_path, sizeof(out_path)) &&
+          strcmp(out_path, "/sdcard/NovelA/Manuscript/Ch1.md") == 0, "join valid rel");
+    check(!ps_join_safe_path("/sdcard/NovelA", "../wifi.cfg", out_path, sizeof(out_path)), "join reject traversal");
+    check(!ps_join_safe_path("/sdcard/NovelA", "git.cfg", out_path, sizeof(out_path)), "join reject git.cfg");
+    check(!ps_join_safe_cross_project_path("/sdcard", "wifi.cfg", out_path, sizeof(out_path)), "cross-proj reject root wifi.cfg");
+    check(!ps_join_safe_cross_project_path("/sdcard", "Other/git.cfg", out_path, sizeof(out_path)), "cross-proj reject git.cfg");
+    check(!ps_join_safe_cross_project_path("/sdcard", "Word-Smith/note.md", out_path, sizeof(out_path)), "cross-proj reject Word-Smith");
+    check(!ps_join_safe_cross_project_path("/sdcard", "root.md", out_path, sizeof(out_path)), "cross-proj require sibling folder");
+    check(ps_join_safe_cross_project_path("/sdcard", "NovelB/Characters/Elena.md", out_path, sizeof(out_path)) &&
+          strcmp(out_path, "/sdcard/NovelB/Characters/Elena.md") == 0, "cross-proj accept sibling md");
 
     check(split_ratio_to_string(SplitRatio::Half) == "50/50", "Half -> 50/50");
     check(split_ratio_to_string(SplitRatio::TwoThirds) == "2/3", "TwoThirds -> 2/3");

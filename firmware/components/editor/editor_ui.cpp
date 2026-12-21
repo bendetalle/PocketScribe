@@ -31,6 +31,7 @@
 #include "freertos/queue.h"
 
 #include "editor_ui.h"
+#include "ps_path.h"
 #include "editor.h"
 #include "md_parser.h"
 #include "editor_format.h"
@@ -10980,8 +10981,8 @@ static void save_prompt_confirm(void)
         return;
     }
     char path[512];
-    if (snprintf(path, sizeof(path), "%s/%s", s_rename_src, s_save_buf) >= (int)sizeof(path)) {
-        editor_ui_set_status("Name too long");
+    if (!ps_join_safe_path(s_rename_src, s_save_buf, path, sizeof(path))) {
+        editor_ui_set_status("Name must be a valid .md filename");
         return;
     }
     esp_err_t err = editor_save_file_as(path);
@@ -13232,8 +13233,8 @@ static void ps_open_modal(char ak)
         project_dir(pname, pdir, sizeof(pdir));
         if (last_rel && last_rel[0]) {
             char abs_p[512];
-            snprintf(abs_p, sizeof(abs_p), "%s/%s", pdir, last_rel);
-            if (sd_card_file_exists(abs_p)) {
+            if (ps_join_safe_path(pdir, last_rel, abs_p, sizeof(abs_p)) &&
+                sd_card_file_exists(abs_p)) {
                 open_path_in_editor(abs_p);
                 return;
             }
