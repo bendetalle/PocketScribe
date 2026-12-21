@@ -664,6 +664,17 @@
   "releases": [
     {
       "backlogIds": [],
+      "commitSha": "33b229e",
+      "date": "2026-12-21",
+      "notes": "Normalized all 44 releases[] entries in Documentation/pm-data.json to canonical commitSha (migrated 41 legacy commit keys, removed 3 redundant commit keys on v0.19.1/v0.19.0/v0.18.0, 0 mismatches). All other fields and firmware sources untouched.",
+      "repoUrl": "https://github.com/bendetalle/PocketScribe",
+      "storyIds": [],
+      "title": "Normalize releases[].commitSha Schema",
+      "type": "patch",
+      "version": "v0.19.2"
+    },
+    {
+      "backlogIds": [],
       "commitSha": "12df778",
       "date": "2026-12-21",
       "notes": "Migrated all 26 roadmap[] entries in Documentation/pm-data.json to the canonical PM Dashboard schema (horizon only; removed 26 redundant column keys and 17 status keys; top-level version omitted). US-081 (BL-041 / 9b4b0cd) remains in RD-026 (NOW) for the next minor release (v0.20.0).",

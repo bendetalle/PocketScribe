@@ -4,6 +4,14 @@
 
 ---
 
+## `v0.19.2` — Normalize `releases[].commitSha` Schema
+- **Date:** 2026-12-21
+- **Commit:** `33b229e` *(normalize legacy `releases[].commit` keys to canonical `commitSha` in `Documentation/pm-data.json`)*
+- **Highlights:**
+  - Migrated all `41` legacy `releases[]` entries in `Documentation/pm-data.json` from `commit` → `commitSha`.
+  - Removed `3` redundant `commit` keys (`v0.19.1`, `v0.19.0`, `v0.18.0`) where `commitSha` already matched identically (`0` mismatches).
+  - Kept all other fields, stories, backlog items, and firmware sources untouched.
+
 ## `v0.19.1` — PM Dashboard Canonical Schema Migration
 - **Date:** 2026-12-21
 - **Commit:** `12df778` *(PM Dashboard canonical schema cleanup in `Documentation/pm-data.json`)*
