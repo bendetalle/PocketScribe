@@ -2351,14 +2351,15 @@ static void ble_init_task(void *arg)
      * These are set AFTER HIDH init and GAP callback registration
      * to keep the BTC queue empty during HIDH's synchronous GATTC
      * registration. */
-    /* Use BOND+MITM (0x05) with ONLY_ACCEPT_SPECIFIED_AUTH_ENABLE so
-     * Just Works downgrade is strictly blocked while remaining compatible
-     * with HID keyboards that support Legacy MITM+Bonding (0x05) without
-     * LE Secure Connections (0x0D). */
-    esp_ble_auth_req_t auth_req = ESP_LE_AUTH_REQ_BOND_MITM;
+    /* Request SC+MITM+Bond (0x0D) so capable keyboards negotiate full
+     * LE Secure Connections + MITM passkey/NC pairing, while keeping
+     * ONLY_ACCEPT_SPECIFIED_AUTH_DISABLE so real-world NoInputNoOutput
+     * BLE HID keyboards can still pair during explicit Pairing Mode
+     * (auto-reconnect remains strictly bond-only via s_pairing_mode). */
+    esp_ble_auth_req_t auth_req = ESP_LE_AUTH_REQ_SC_MITM_BOND;
     esp_ble_io_cap_t io_cap = ESP_IO_CAP_OUT;
     uint8_t key_size = 16;
-    uint8_t auth_option = ESP_BLE_ONLY_ACCEPT_SPECIFIED_AUTH_ENABLE;
+    uint8_t auth_option = ESP_BLE_ONLY_ACCEPT_SPECIFIED_AUTH_DISABLE;
     uint8_t init_key = ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK;
     uint8_t rsp_key  = ESP_BLE_ENC_KEY_MASK | ESP_BLE_ID_KEY_MASK;
 
