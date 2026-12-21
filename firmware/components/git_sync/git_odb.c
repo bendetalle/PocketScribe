@@ -902,15 +902,63 @@ out:
 /* history walk                                                       */
 /* ------------------------------------------------------------------ */
 
+static uint32_t oid_hash32(const git_oid *o)
+{
+    uint32_t h = 2166136261u;
+    for (int i = 0; i < 16; i++) {
+        h ^= (uint8_t)o->hex[i];
+        h *= 16777619u;
+    }
+    return h;
+}
+
+static void oidset_ht_insert(git_oidset *s, int idx)
+{
+    if (!s->ht || s->ht_cap <= 0) return;
+    uint32_t mask = (uint32_t)(s->ht_cap - 1);
+    uint32_t pos = oid_hash32(&s->v[idx]) & mask;
+    while (s->ht[pos] >= 0) {
+        pos = (pos + 1) & mask;
+    }
+    s->ht[pos] = idx;
+}
+
+static void oidset_ht_rebuild(git_oidset *s, int new_cap)
+{
+    int *nht = heap_caps_malloc((size_t)new_cap * sizeof(int), MALLOC_CAP_SPIRAM);
+    if (!nht) nht = malloc((size_t)new_cap * sizeof(int));
+    if (!nht) {
+        if (s->ht) { heap_caps_free(s->ht); s->ht = NULL; s->ht_cap = 0; }
+        return; /* gracefully fall back to linear scan */
+    }
+    for (int i = 0; i < new_cap; i++) nht[i] = -1;
+    if (s->ht) heap_caps_free(s->ht);
+    s->ht = nht;
+    s->ht_cap = new_cap;
+    for (int i = 0; i < s->n; i++) oidset_ht_insert(s, i);
+}
+
 void git_oidset_free(git_oidset *s)
 {
     if (s->v) heap_caps_free(s->v);
+    if (s->ht) heap_caps_free(s->ht);
     s->v = NULL;
-    s->n = s->cap = 0;
+    s->ht = NULL;
+    s->n = s->cap = s->ht_cap = 0;
 }
 
 bool git_oidset_has(const git_oidset *s, const git_oid *o)
 {
+    if (s->n == 0) return false;
+    if (s->ht && s->ht_cap > 0) {
+        uint32_t mask = (uint32_t)(s->ht_cap - 1);
+        uint32_t pos = oid_hash32(o) & mask;
+        while (s->ht[pos] >= 0) {
+            if (git_oid_eq(&s->v[s->ht[pos]], o)) return true;
+            pos = (pos + 1) & mask;
+        }
+        return false;
+    }
     for (int i = 0; i < s->n; i++)
         if (git_oid_eq(&s->v[i], o)) return true;
     return false;
@@ -927,7 +975,17 @@ bool git_oidset_add(git_oidset *s, const git_oid *o)
         s->v = nv;
         s->cap = nc;
     }
-    s->v[s->n++] = *o;
+    int idx = s->n++;
+    s->v[idx] = *o;
+    if (s->n >= 16) {
+        if (!s->ht || s->n * 2 > s->ht_cap) {
+            int hc = s->ht_cap ? s->ht_cap * 2 : 128;
+            while (hc < s->n * 2) hc *= 2;
+            oidset_ht_rebuild(s, hc);
+        } else {
+            oidset_ht_insert(s, idx);
+        }
+    }
     return true;
 }
 

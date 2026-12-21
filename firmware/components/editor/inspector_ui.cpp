@@ -599,39 +599,69 @@ InspectorScreenBuffer FrontmatterInspectorModel::render(int width_px, int height
 
 /* ---- QuickPinPickerModel (Alt+P) ---- */
 
+static inline char ascii_lo(char ch)
+{
+    return (ch >= 'A' && ch <= 'Z') ? (char)(ch + ('a' - 'A')) : ch;
+}
+
 int QuickPinPickerModel::fuzzy_score(const std::string &query, const std::string &candidate)
 {
     if (query.empty()) return 1;
-    std::string q = lower_ascii(query);
-    std::string c = lower_ascii(candidate);
+    const size_t qn = query.size();
+    const size_t cn = candidate.size();
 
-    /* Exact basename match gets highest priority */
-    size_t slash = c.rfind('/');
-    std::string base = (slash == std::string::npos) ? c : c.substr(slash + 1);
-    if (base == q || base == q + ".md") return 1000;
-
-    /* Exact substring match */
-    size_t sub = c.find(q);
-    if (sub != std::string::npos) {
-        int score = 500;
-        if (sub == 0 || c[sub - 1] == '/' || c[sub - 1] == '_' || c[sub - 1] == '-' || c[sub - 1] == ' ')
-            score += 120;
-        if (slash != std::string::npos && sub > slash)
-            score += 80; /* match inside basename */
-        score -= (int)c.size();
-        return score > 10 ? score : 10;
+    /* Exact basename match gets highest priority (allocation-free). */
+    size_t slash = candidate.rfind('/');
+    size_t bstart = (slash == std::string::npos) ? 0 : (slash + 1);
+    size_t bn = cn - bstart;
+    if (bn == qn || (bn == qn + 3 &&
+                     ascii_lo(candidate[cn - 3]) == '.' &&
+                     ascii_lo(candidate[cn - 2]) == 'm' &&
+                     ascii_lo(candidate[cn - 1]) == 'd')) {
+        bool match = true;
+        for (size_t i = 0; i < qn; i++) {
+            if (ascii_lo(candidate[bstart + i]) != ascii_lo(query[i])) {
+                match = false;
+                break;
+            }
+        }
+        if (match) return 1000;
     }
 
-    /* Ordered subsequence fuzzy match */
+    /* Case-insensitive substring match (allocation-free). */
+    if (qn <= cn) {
+        for (size_t pos = 0; pos + qn <= cn; pos++) {
+            bool match = true;
+            for (size_t i = 0; i < qn; i++) {
+                if (ascii_lo(candidate[pos + i]) != ascii_lo(query[i])) {
+                    match = false;
+                    break;
+                }
+            }
+            if (match) {
+                int score = 500;
+                if (pos == 0 || candidate[pos - 1] == '/' || candidate[pos - 1] == '_' ||
+                    candidate[pos - 1] == '-' || candidate[pos - 1] == ' ')
+                    score += 120;
+                if (slash != std::string::npos && pos > slash)
+                    score += 80; /* match inside basename */
+                score -= (int)cn;
+                return score > 10 ? score : 10;
+            }
+        }
+    }
+
+    /* Ordered subsequence fuzzy match (allocation-free). */
     size_t qi = 0;
     int score = 0;
     int streak = 0;
-    for (size_t ci = 0; ci < c.size() && qi < q.size(); ci++) {
-        if (c[ci] == q[qi]) {
+    for (size_t ci = 0; ci < cn && qi < qn; ci++) {
+        if (ascii_lo(candidate[ci]) == ascii_lo(query[qi])) {
             qi++;
             streak++;
             score += 10 + streak * 5;
-            if (ci == 0 || c[ci - 1] == '/' || c[ci - 1] == '_' || c[ci - 1] == '-' || c[ci - 1] == ' ')
+            if (ci == 0 || candidate[ci - 1] == '/' || candidate[ci - 1] == '_' ||
+                candidate[ci - 1] == '-' || candidate[ci - 1] == ' ')
                 score += 15;
             if (slash != std::string::npos && ci > slash)
                 score += 8;
@@ -639,8 +669,8 @@ int QuickPinPickerModel::fuzzy_score(const std::string &query, const std::string
             streak = 0;
         }
     }
-    if (qi < q.size()) return 0; /* not all query chars matched */
-    score -= (int)(c.size() / 2);
+    if (qi < qn) return 0; /* not all query chars matched */
+    score -= (int)(cn / 2);
     return score > 1 ? score : 1;
 }
 

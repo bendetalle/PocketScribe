@@ -271,7 +271,7 @@ esp_err_t git_commit_list_linear(const git_oid *base, const git_oid *head, int m
 
 /* Collect every object oid reachable from `heads` but not from `haves`
  * (commits, trees, blobs).  Used to build a push packfile. */
-typedef struct { git_oid *v; int n, cap; } git_oidset;
+typedef struct { git_oid *v; int n, cap; int *ht; int ht_cap; } git_oidset;
 void git_oidset_free(git_oidset *s);
 bool git_oidset_add(git_oidset *s, const git_oid *o);
 bool git_oidset_has(const git_oidset *s, const git_oid *o);

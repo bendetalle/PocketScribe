@@ -528,8 +528,11 @@ static esp_err_t diff3_merge(const char *base, const char *ours, const char *the
         ret = side_scan(sd[i], pre);
     }
     if (ret == ESP_OK) {
-        ma = calloc((size_t)(O.L.n ? O.L.n : 1), sizeof(int));
-        mb = calloc((size_t)(O.L.n ? O.L.n : 1), sizeof(int));
+        size_t mcnt = (size_t)(O.L.n ? O.L.n : 1);
+        ma = heap_caps_calloc(mcnt, sizeof(int), MALLOC_CAP_SPIRAM);
+        if (!ma) ma = calloc(mcnt, sizeof(int));
+        mb = heap_caps_calloc(mcnt, sizeof(int), MALLOC_CAP_SPIRAM);
+        if (!mb) mb = calloc(mcnt, sizeof(int));
         if (!ma || !mb ||
             !lcs_align(O.L.h, O.L.n, A.L.h, A.L.n, ma) ||
             !lcs_align(O.L.h, O.L.n, B.L.h, B.L.n, mb) ||
@@ -647,8 +650,10 @@ static esp_err_t merge_trees_flat_depth(const git_oid *base_oid,
     if ((ret = git_tree_load(theirs_oid, &theirs)) != ESP_OK) goto done;
 
     int cap = base.count + ours.count + theirs.count + 1;
-    char (*names)[256] = calloc((size_t)cap, sizeof(*names));
-    git_merge_path_result *res = calloc((size_t)cap, sizeof(*res));
+    char (*names)[256] = heap_caps_calloc((size_t)cap, sizeof(*names), MALLOC_CAP_SPIRAM);
+    if (!names) names = calloc((size_t)cap, sizeof(*names));
+    git_merge_path_result *res = heap_caps_calloc((size_t)cap, sizeof(*res), MALLOC_CAP_SPIRAM);
+    if (!res) res = calloc((size_t)cap, sizeof(*res));
     if (!names || !res) { free(names); free(res); ret = ESP_ERR_NO_MEM; goto done; }
     int nn = 0;
 

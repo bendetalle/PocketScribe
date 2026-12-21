@@ -24,7 +24,7 @@ static const char *TAG = "git.pack";
 /* ------------------------------------------------------------------ */
 
 typedef struct { long off; git_oid oid; git_obj_type type; } off_ent;
-typedef struct { off_ent *v; int n, cap; } off_map;
+typedef struct { off_ent *v; int n, cap; bool sorted; } off_map;
 
 static bool off_map_add(off_map *m, long off, const git_oid *oid, git_obj_type t)
 {
@@ -35,6 +35,11 @@ static bool off_map_add(off_map *m, long off, const git_oid *oid, git_obj_type t
         m->v = nv;
         m->cap = nc;
     }
+    if (m->n == 0) {
+        m->sorted = true;
+    } else if (m->sorted && off <= m->v[m->n - 1].off) {
+        m->sorted = false;
+    }
     m->v[m->n].off = off;
     m->v[m->n].oid = *oid;
     m->v[m->n].type = t;
@@ -44,6 +49,17 @@ static bool off_map_add(off_map *m, long off, const git_oid *oid, git_obj_type t
 
 static const off_ent *off_map_get(const off_map *m, long off)
 {
+    if (m->sorted) {
+        int lo = 0, hi = m->n - 1;
+        while (lo <= hi) {
+            int mid = lo + (hi - lo) / 2;
+            long mo = m->v[mid].off;
+            if (mo == off) return &m->v[mid];
+            if (mo < off) lo = mid + 1;
+            else hi = mid - 1;
+        }
+        return NULL;
+    }
     for (int i = 0; i < m->n; i++)
         if (m->v[i].off == off) return &m->v[i];
     return NULL;

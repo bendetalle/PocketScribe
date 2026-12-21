@@ -942,24 +942,6 @@ extern "C" void display_init(int, int, int, int, int, int, int width, int height
 {
     if (s_initialized) return;
 
-    s_fb = (uint8_t *)heap_caps_malloc(FRAMEBUFFER_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (!s_fb) s_fb = (uint8_t *)heap_caps_malloc(FRAMEBUFFER_BYTES, MALLOC_CAP_8BIT);
-    s_scratch = (uint8_t *)heap_caps_malloc(UC81XX_SCRATCH_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (!s_scratch) s_scratch = (uint8_t *)heap_caps_malloc(UC81XX_SCRATCH_BYTES, MALLOC_CAP_8BIT);
-    /* Separate, constant all-white buffer for the OLD-plane write in
-     * uc8179/uc8279_display_full() -- see the race-condition comment
-     * there. Never mutated after this point. */
-    s_white_scratch = (uint8_t *)heap_caps_malloc(UC81XX_SCRATCH_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (!s_white_scratch) s_white_scratch = (uint8_t *)heap_caps_malloc(UC81XX_SCRATCH_BYTES, MALLOC_CAP_8BIT);
-    s_fb_inv = (uint8_t *)heap_caps_malloc(FRAMEBUFFER_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
-    if (!s_fb_inv) s_fb_inv = (uint8_t *)heap_caps_malloc(FRAMEBUFFER_BYTES, MALLOC_CAP_8BIT);
-    if (!s_fb || !s_scratch || !s_white_scratch || !s_fb_inv) {
-        ESP_LOGE(TAG, "Framebuffer/scratch allocation failed");
-        return;
-    }
-    memset(s_fb, 0xFF, FRAMEBUFFER_BYTES);
-    memset(s_white_scratch, 0xFF, UC81XX_SCRATCH_BYTES);
-
     s_width = PANEL_WIDTH;
     s_height = PANEL_HEIGHT;
     if (width != s_width || height != s_height) {
@@ -968,8 +950,33 @@ extern "C" void display_init(int, int, int, int, int, int, int width, int height
     }
 
     /* Identify the panel controller before the SPI peripheral claims
-     * the pins -- see the probe_* functions above. */
+     * the pins -- see the probe_* functions above. Doing this before
+     * allocating scratch buffers lets us skip unused controller buffers
+     * (~120 KB saved on SSD1677, ~48 KB saved on UC8179/UC8279). */
     s_ctrl = probe_controller();
+
+    s_fb = (uint8_t *)heap_caps_malloc(FRAMEBUFFER_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+    if (!s_fb) s_fb = (uint8_t *)heap_caps_malloc(FRAMEBUFFER_BYTES, MALLOC_CAP_8BIT);
+    bool alloc_ok = (s_fb != NULL);
+    if (s_ctrl == XTEINK_CTRL_SSD1677) {
+        s_fb_inv = (uint8_t *)heap_caps_malloc(FRAMEBUFFER_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (!s_fb_inv) s_fb_inv = (uint8_t *)heap_caps_malloc(FRAMEBUFFER_BYTES, MALLOC_CAP_8BIT);
+        alloc_ok = alloc_ok && (s_fb_inv != NULL);
+    } else {
+        s_scratch = (uint8_t *)heap_caps_malloc(UC81XX_SCRATCH_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (!s_scratch) s_scratch = (uint8_t *)heap_caps_malloc(UC81XX_SCRATCH_BYTES, MALLOC_CAP_8BIT);
+        /* Separate, constant all-white buffer for the OLD-plane write in
+         * uc8179/uc8279_display_full(). Never mutated after this point. */
+        s_white_scratch = (uint8_t *)heap_caps_malloc(UC81XX_SCRATCH_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+        if (!s_white_scratch) s_white_scratch = (uint8_t *)heap_caps_malloc(UC81XX_SCRATCH_BYTES, MALLOC_CAP_8BIT);
+        alloc_ok = alloc_ok && (s_scratch != NULL) && (s_white_scratch != NULL);
+    }
+    if (!alloc_ok) {
+        ESP_LOGE(TAG, "Framebuffer/scratch allocation failed");
+        return;
+    }
+    memset(s_fb, 0xFF, FRAMEBUFFER_BYTES);
+    if (s_white_scratch) memset(s_white_scratch, 0xFF, UC81XX_SCRATCH_BYTES);
 
     spi_bus_config_t bus_cfg = {};
     bus_cfg.mosi_io_num   = EPD_MOSI_PIN;
