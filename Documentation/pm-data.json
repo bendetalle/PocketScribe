@@ -2061,15 +2061,16 @@
       "domain": "Release Engineering",
       "priority": "Low",
       "problem": "PocketScribe has no v* git tags or GitHub Releases yet, so writers who want to try it on an Xteink X4 v2 must install ESP-IDF v6.1+, clone the repository, and compile pocketscribe.bin locally.",
-      "outcome": "Users can download verified, ready-to-flash pocketscribe.bin binaries directly from a permanent GitHub Release URL (e.g. v0.20.2 or the next tagged release) without setting up a build toolchain.",
-      "hypothesis": "Tag release commits with vMAJOR.MINOR.PATCH, publish GitHub Releases with prebuilt pocketscribe.bin + SHA-256 checksums and release notes, and optionally automate builds via GitHub Actions on v* tag pushes.",
+      "outcome": "Users can download verified, ready-to-flash pocketscribe.bin binaries directly from a permanent GitHub Release URL (e.g. v0.20.2 or the next tagged release) or flash straight from Chrome/Edge over USB-C in ~30 seconds with zero installs — no ESP-IDF, Python, esptool, or terminal required.",
+      "hypothesis": "Tag release commits with vMAJOR.MINOR.PATCH, publish GitHub Releases with prebuilt pocketscribe.bin (app-only for ota_0/dual-boot) + merged full-flash .bin + SHA-256 checksums and release notes, optionally automate builds via GitHub Actions on v* tag pushes, and host a tiny static GitHub Pages installer using ESP Web Tools with a manifest.json referencing the release .bins so writers plug in via USB-C, click Install PocketScribe, pick the serial port, and finish in ~30 seconds.",
       "userStories": [],
       "backlogIds": [],
       "release": null,
       "themes": [
         "SemVer Git Tagging (v*)",
         "Prebuilt pocketscribe.bin GitHub Releases",
-        "Automated Tag-Triggered CI Builds"
+        "Automated Tag-Triggered CI Builds",
+        "Zero-Install Browser Flasher (ESP Web Tools on GitHub Pages)"
       ]
     }
   ],
