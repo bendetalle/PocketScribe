@@ -1829,8 +1829,8 @@
         "BL-039",
         "BL-040"
       ],
-      "release": null,
-      "column": "now"
+      "release": "v0.18.0",
+      "column": "done"
     },
     {
       "id": "RD-026",

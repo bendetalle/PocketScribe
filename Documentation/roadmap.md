@@ -85,9 +85,9 @@
 
 ## 🟢 DONE (Shipped Capabilities)
 
-### `RD-025` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening *(Graduated on `v0.17.0` base)*
+### `RD-025` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening *(`v0.18.0`)*
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-02.1`, `OKR-01.2` & `OKR-03.1`, Score: `1.00`)*
-- **Domain:** Firmware Security & Reliability | **Priority:** High | **Commits:** `a30e9b1`..`HEAD`
+- **Domain:** Firmware Security & Reliability | **Priority:** High | **Commits:** `a30e9b1`..`9410b07` | **Release:** `v0.18.0` (`7976bc3`)
 - **Shipped Capabilities (Production Bedrock):**
   - Hardened `git_sync` (`US-074`, `BL-034`, `a30e9b1`): OID/symref validation, `SIZE_MAX` buffer/object guards, `strtoul` hardening, `run_sync()`/`git_http_push()` bounds, `GIT_MAX_TREE_DEPTH = 16`, `https://` + redacted URLs + `mbedtls_platform_zeroize()`, `pack[320]`/`resp_path[336]` truncation checks, pack v2/`OFS_DELTA`/SHA-1/body-bounds checks, zero-OID equality & `git_merge.c` NULL guards.
   - Hardened BLE keyboard (`US-075`, `BL-035`, `21962a5`): bond-only auto-reconnect, explicit Pairing Mode (`s_pairing_mode`), `ESP_BLE_SM_ONLY_ACCEPT_SPECIFIED_SEC_AUTH`, physical Confirm/Back Numeric Comparison confirmation, immediate disconnect & `s_link_authenticated` gating, and PINs removed from `ESP_LOGI`.
