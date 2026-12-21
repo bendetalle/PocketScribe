@@ -663,19 +663,14 @@
   ],
   "releases": [
     {
-      "backlogIds": [
-        "BL-041"
-      ],
-      "commit": "9b4b0cd",
-      "commitSha": "9b4b0cd",
+      "backlogIds": [],
+      "commit": "12df778",
+      "commitSha": "12df778",
       "date": "2026-12-21",
-      "initiativeId": "RD-026",
-      "notes": "US-081 (BL-041) patch release: atomic once-guard in standby_enter_sleep(), offload sleep & ble_keyboard_forget_all() out of esp_timer onto LVGL task, USB MSC idle-inhibit + FatFs write skip + spinlock-protected s_lock init, single continuous LVGL lock through deep-sleep teardown (F-20..F-22), and PROJECT_VER bumped to 0.19.1.",
+      "notes": "Migrated all 26 roadmap[] entries in Documentation/pm-data.json to the canonical PM Dashboard schema (horizon only; removed 26 redundant column keys and 17 status keys; top-level version omitted). US-081 (BL-041 / 9b4b0cd) remains in RD-026 (NOW) for the next minor release (v0.20.0).",
       "repoUrl": "https://github.com/bendetalle/PocketScribe",
-      "storyIds": [
-        "US-081"
-      ],
-      "title": "Deep-Sleep Once-Guard, esp_timer Offload, USB MSC Guard & Single-Lock Teardown",
+      "storyIds": [],
+      "title": "PM Dashboard Canonical Schema Migration",
       "type": "patch",
       "version": "v0.19.1"
     },

@@ -4,16 +4,14 @@
 
 ---
 
-## `v0.19.1` — Deep-Sleep Once-Guard, `esp_timer` Offload, USB MSC Guard & Single-Lock Teardown (`RD-026` / `US-081`)
+## `v0.19.1` — PM Dashboard Canonical Schema Migration
 - **Date:** 2026-12-21
-- **Commit:** `9b4b0cd` *(US-081: atomic once-guard, offload sleep & BLE forget from esp_timer, USB MSC idle-inhibit/FatFs guard/spinlock, and single continuous LVGL lock through deep-sleep teardown)*
-- **Initiative:** `RD-026` (`OKR-04.1`)
-- **Stories:** `US-081`
+- **Commit:** `12df778` *(PM Dashboard canonical schema cleanup in `Documentation/pm-data.json`)*
 - **Highlights:**
-  - **Atomic Once-Guard & `esp_timer` Offload (`F-20`):** Guarded `standby_enter_sleep()` with `__atomic_exchange_n` and deferred inactivity sleep, no-keyboard timeout, Power-button sleep, and `ble_keyboard_forget_all()` out of the `esp_timer` task onto the LVGL task.
-  - **USB MSC FAT32 Guard & Spinlock Init (`F-21`):** Added `standby_set_idle_inhibit(true)` while USB MSC is active, skipped FatFs writes (`editor_ui_save_all_docs()` and `editor_ui_render_sleep_stats()`) during sleep if MSC was active, and guarded lazy `s_lock` creation in `usb_msc.cpp` with a `portMUX_TYPE` spinlock.
-  - **Single Continuous LVGL Lock (`F-22`):** Acquired `draftling_lvgl_port_lock(5000)` once at the start of deep-sleep teardown and held it continuously across autosave, Sleep Stats, `sd_card_deinit()`, and `display_deep_sleep_prepare()` into `esp_deep_sleep_start()`.
-  - **Version Bump:** Bumped `PROJECT_VER` to `0.19.1` in `firmware/CMakeLists.txt`.
+  - Migrated all `26` `roadmap[]` entries in `Documentation/pm-data.json` to carry only `"horizon": "now" | "next" | "later" | "done"` (removing `26` redundant `column` keys and `17` redundant `status` keys).
+  - Kept top-level `version` omitted (derived from the newest SemVer entry in `releases`).
+  - Preserved all `stories[]`, `backlog[]`, and `releases[]` fields verbatim.
+  - **`US-081` (`BL-041` / `9b4b0cd`)** remains unshipped in **`RD-026`** (**🔥 NOW**) and will be included in the next minor release (`v0.20.0`).
 
 ## `v0.19.0` — Firmware Security, Crash-Safe Storage & Editor Data-Integrity Hardening (`RD-025`)
 - **Date:** 2026-12-21
