@@ -14,10 +14,12 @@
 #include <cstring>
 
 #if defined(ESP_PLATFORM)
+#include <esp_image_format.h>
 #include <esp_log.h>
 #include <esp_ota_ops.h>
 #include <esp_partition.h>
 #include <esp_rom_crc.h>
+#include "sdkconfig.h"
 #endif
 
 namespace pocketscribe {
@@ -263,12 +265,52 @@ extern "C" void dual_boot_other_app_label(char *out, size_t out_sz)
     }
 }
 
+static bool verify_app_partition_full(const esp_partition_t *part)
+{
+    if (!part) return false;
+    const esp_partition_pos_t pos = {
+        .offset = part->address,
+        .size   = part->size,
+    };
+    esp_image_metadata_t meta = {};
+    esp_err_t err = esp_image_verify(ESP_IMAGE_VERIFY, &pos, &meta);
+    if (err != ESP_OK) {
+        ESP_LOGE(TAG_DB, "Alternate image failed full verification (%s)",
+                 esp_err_to_name(err));
+        return false;
+    }
+    if (meta.image.chip_id != CONFIG_IDF_FIRMWARE_CHIP_ID) {
+        ESP_LOGE(TAG_DB, "Alternate image chip_id mismatch: got 0x%x, expected 0x%x",
+                 (unsigned)meta.image.chip_id, (unsigned)CONFIG_IDF_FIRMWARE_CHIP_ID);
+        return false;
+    }
+    return true;
+}
+
 extern "C" bool dual_boot_switch_to_other_app(void)
 {
+    uint32_t app_count = esp_ota_get_app_partition_count();
+    if (app_count < 2u) {
+        ESP_LOGW(TAG_DB, "Need >= 2 OTA app partitions to switch (found %u)",
+                 (unsigned)app_count);
+        return false;
+    }
+
     const esp_partition_t *dest = find_other_app_partition(NULL, 0);
     const esp_partition_t *otadata = find_otadata_partition();
     if (!dest || !otadata) {
         ESP_LOGW(TAG_DB, "No valid alternate OTA app or otadata partition");
+        return false;
+    }
+
+    uint32_t dest_slot = (dest->subtype == ESP_PARTITION_SUBTYPE_APP_OTA_1) ? 1u : 0u;
+    if (dest_slot >= app_count) {
+        ESP_LOGE(TAG_DB, "Destination slot %u out of range (app_count=%u)",
+                 (unsigned)dest_slot, (unsigned)app_count);
+        return false;
+    }
+
+    if (!verify_app_partition_full(dest)) {
         return false;
     }
 
@@ -280,7 +322,6 @@ extern "C" bool dual_boot_switch_to_other_app(void)
         return false;
     }
 
-    uint32_t dest_slot = (dest->subtype == ESP_PARTITION_SUBTYPE_APP_OTA_1) ? 1u : 0u;
     pocketscribe::DualBootPlan plan = {};
     if (!pocketscribe::dual_boot_plan_switch(slots, dest_slot, &plan)) {
         ESP_LOGE(TAG_DB, "Failed to plan otadata switch to slot %u", (unsigned)dest_slot);

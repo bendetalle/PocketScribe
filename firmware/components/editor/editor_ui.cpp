@@ -9165,8 +9165,17 @@ static void menu_activate_item(int row)
         break;
     case MENU_ITEM_DUAL_BOOT_SWITCH:
         close_menu();
-        editor_ui_save_all_docs();
+        if (editor_ui_save_all_docs() != 0) {
+            editor_ui_set_status("Switch aborted: save failed");
+            break;
+        }
         if (dual_boot_switch_to_other_app()) {
+#if defined(CONFIG_DRAFTLING_HAS_USB_MSC)
+            if (usb_msc_get_mode() != USB_MSC_MODE_OFF) {
+                usb_msc_set_mode(USB_MSC_MODE_OFF);
+            }
+#endif
+            ble_keyboard_shutdown();
             sd_card_deinit();
             esp_restart();
         } else {

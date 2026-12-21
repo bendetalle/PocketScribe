@@ -564,9 +564,9 @@
       "id": "BL-038",
       "impact": "Run esp_image_verify(ESP_IMAGE_VERIFY, ...) + chip_id check before writing otadata; query esp_ota_get_app_partition_count() instead of % 2u; check save errors and stop usb_msc/ble_keyboard before esp_restart().",
       "linkedInitiative": "RD-025",
-      "resolution": "",
+      "resolution": "Added verify_app_partition_full() calling esp_image_verify(ESP_IMAGE_VERIFY, ...) + chip_id == CONFIG_IDF_FIRMWARE_CHIP_ID before touching otadata; checked esp_ota_get_app_partition_count() (app_count >= 2, dest_slot < app_count); checked editor_ui_save_all_docs() != 0 and stopped usb_msc + ble_keyboard_shutdown() before sd_card_deinit()/esp_restart() (US-078, Auditor APPROVED).",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "targetOKR": "OKR-04.1",
       "title": "Shallow dual_boot.cpp image verification & unsafe caller teardown (F-25)"
     },
@@ -3183,7 +3183,7 @@
       "id": "US-078",
       "initiativeId": "RD-025",
       "targetOKR": "OKR-04.1",
-      "status": "To Do",
+      "status": "Done",
       "title": "Verify Alternate Dual-Boot App Image & Safe Teardown Before Switching (BL-038)",
       "persona": "Xteink X4 dual-boot owner switching between PocketScribe and CrossPoint/CrossInk",
       "want": "dual_boot.cpp to run full esp_image_verify() and chip_id validation, query the real partition count, check save errors, and shut down USB MSC/BLE cleanly before rebooting",
@@ -3292,13 +3292,13 @@
       "krs": [
         {
           "baseline": "0 of 15 resolved (0%)",
-          "current": "9 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 complete in RD-024; BL-034..BL-037 complete in RD-025 / US-074..US-077; BL-038..BL-043 remaining)",
+          "current": "10 of 15 resolved (BL-029 graduated in RD-023 / v0.17.0; BL-030..BL-033 complete in RD-024; BL-034..BL-038 complete in RD-025 / US-074..US-078; BL-039..BL-043 remaining)",
           "decision": "Continue",
           "guardrail": "Zero changes to editor.cpp keystroke path and 100% pass rate across host ASan/UBSan, WASM, and ESP-IDF builds",
           "id": "OKR-04.1",
           "linkedInitiative": "RD-023, RD-024, RD-025, RD-026",
           "metric": "pre-public licensing, privacy, security, and concurrency audit backlog items (BL-029..BL-043)",
-          "score": 0.6,
+          "score": 0.67,
           "target": "15 of 15 resolved (100%)",
           "verb": "Resolve"
         },
