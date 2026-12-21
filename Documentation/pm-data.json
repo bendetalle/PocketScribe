@@ -664,6 +664,41 @@
   "releases": [
     {
       "backlogIds": [
+        "BL-030",
+        "BL-031",
+        "BL-032",
+        "BL-033",
+        "BL-034",
+        "BL-035",
+        "BL-036",
+        "BL-037",
+        "BL-038",
+        "BL-039",
+        "BL-040"
+      ],
+      "commit": "9410b07",
+      "date": "2026-12-21",
+      "initiativeId": "RD-025",
+      "notes": "Shipped RD-024 (public release licensing/privacy/web/linux hardening & pinned downloads) and RD-025 (git_sync OID/overflow/HTTPS/packfile hardening, BLE bond-only reconnect + physical NC confirm + PIN log hygiene + NoInputNoOutput compat fix, wifi.cfg wipe + WPA2/PMF + mbedtls_platform_zeroize + WARN logs, shared ps_path.h containment, dual_boot esp_image_verify + chip_id + safe teardown, consolidated crash-safe ps_fs.h/ps_json.h, and F-28..F-32 editor module fixes). pocketscribe.bin shrank 0x3012d0 -> 0x2f85e0 (52% free, ~36 KB saved); zero editor.cpp changes; verified on physical Xteink X4 v2.",
+      "storyIds": [
+        "US-069",
+        "US-070",
+        "US-071",
+        "US-072",
+        "US-073",
+        "US-074",
+        "US-075",
+        "US-076",
+        "US-077",
+        "US-078",
+        "US-079",
+        "US-080"
+      ],
+      "title": "Security, Crash-Safe Storage & Editor Data-Integrity Hardening (RD-024, RD-025)",
+      "version": "v0.18.0"
+    },
+    {
+      "backlogIds": [
         "BL-029"
       ],
       "commit": "ef3284a",

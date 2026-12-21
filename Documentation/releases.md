@@ -4,6 +4,20 @@
 
 ---
 
+## `v0.18.0` — Security, Crash-Safe Storage & Editor Data-Integrity Hardening (`RD-024`, `RD-025`)
+- **Date:** 2026-12-21
+- **Commit:** `9410b07` *(RD-024 public-release gate + RD-025 firmware security, crash-safe ps_fs/ps_json, dual-boot verification & editor module correctness fixes + X4 v2 BLE compatibility fix)*
+- **Initiatives:** `RD-024`, `RD-025` (`OKR-04.1`)
+- **Stories:** `US-069`–`US-080`
+- **Highlights:**
+  - **Public Release Gate (`RD-024`, `BL-030`–`BL-033`):** Root `THIRD_PARTY_LICENSES.md` + `NOTICE` (SIL OFL 1.1, Bitstream Vera, MIT/ISC/Apache-2.0), `deb/copyright`, `dual_boot.cpp` XType header, private name scrub + `.gitignore` + `CONTRIBUTING.md` + expanded `README.md`, `web_client` & `linux/` hardening, and SHA-256 / commit-SHA pinning across Makefiles.
+  - **`git_sync` Hardening (`US-074`, `BL-034`):** OID/symref validation, `SIZE_MAX` buffer/object guards, `strtoul` hardening, `run_sync()`/`git_http_push()` bounds, `GIT_MAX_TREE_DEPTH = 16`, `https://` + redacted URLs + `mbedtls_platform_zeroize()`, `pack[320]`/`resp_path[336]` truncation checks, pack v2/`OFS_DELTA`/SHA-1/body-bounds checks, zero-OID equality & `git_merge.c` NULL guards.
+  - **BLE Pairing & Reconnect (`US-075`, `BL-035`, `9410b07`):** Bond-only auto-reconnect, explicit Pairing Mode (`s_pairing_mode`), physical Confirm/Back Numeric Comparison confirmation, immediate disconnect & `s_link_authenticated` gating, PINs removed from `ESP_LOGI`, and `ESP_BLE_ONLY_ACCEPT_SPECIFIED_AUTH_DISABLE` after X4 v2 hardware testing verified compatibility with `NoInputNoOutput` HID keyboards.
+  - **Wi-Fi / Reset / Logs (`US-076`, `BL-036`):** Wiped `/sdcard/wifi.cfg` on forget & Factory Reset, skipped `editor_ui_save_all_docs()`/`save_before()` on reset with explicit SD/`git.cfg` warning, enforced `WIFI_AUTH_WPA2_PSK` + PMF, zeroized remaining secret RAM buffers via `mbedtls_platform_zeroize()`, switched release default log level to `WARN` (~38 KB flash saved), and documented dual-boot Secure Boot/Flash Encryption trade-offs in `docs/ARCHITECTURE.md` §11.
+  - **Path Containment & Dual-Boot Verification (`US-077`–`US-078`, `BL-037`–`BL-038`):** Added shared `ps_path.h` `.md`-only containment on `@` pins, `last_rel`, and `Save As`; added full `esp_image_verify(ESP_IMAGE_VERIFY, ...)` + `chip_id`, `esp_ota_get_app_partition_count()`, save-error abort, and `usb_msc`/`ble_keyboard_shutdown()` teardown to dual-boot switching.
+  - **Crash-Safe Storage & Editor Bug Fixes (`US-079`–`US-080`, `BL-039`–`BL-040`):** Consolidated 6 atomic writers, file readers, and JSON parsers into `ps_fs.h`/`ps_json.h` (`.dtmp`/`fsync`/`sd_card_replace_with()`/`.bak` rollback, `kMaxTreeDepth = 16`, `kMaxDepth = 32`, UTF-16 surrogate pairs, clamped `parse_uint32()`); fixed `F-28`–`F-32` across `pocketscribe_nav`, `inspector_ui`, `keymap` (staged + fixed-point swap load & bare `Space`/`Tab`), `md_editor` (`md_enter()` UAI + static `md_line_info_t`), and `sleep_stats` (`HISTORY_MARK_END`, `INT64_MIN` UB).
+  - **Measured Impact:** `pocketscribe.bin` shrank `0x3012d0` → `0x2f85e0` (`0x347a20` / **`52%` free** in `6.25 MB` `ota_0`, ~36 KB saved); `editor.cpp` has `0` changes; all 6 host ASan/UBSan suites, `web_client` WASM, `linux` Kconfig, and ESP-IDF `xteink_x4_classic` pass; verified on physical Xteink X4 v2.
+
 ## `v0.17.0` — Lean X4 Codebase Pruning & Upstream Provenance Ledger (`RD-023`)
 - **Date:** 2026-12-20
 - **Commit:** `ef3284a` *(RD-023: prune unused upstream Draftling components, multi-script fonts/HarfBuzz/IME, ~25 non-X4 boards/drivers, unused LVGL widgets, and dead editor_ui features; document provenance in SSOT)*
