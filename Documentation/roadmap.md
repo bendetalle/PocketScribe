@@ -72,6 +72,14 @@
 - **Candidate Solution / Hypothesis:** Implement Typewriter and Pagination strictly in the modularized LVGL viewport layer (after `RD-026`) with zero changes to `editor.cpp`.
 - **Themes:** Centered Typewriter Flow · E-Ink Full-Page Flip Pagination · Composable Focus Mode (`Ctrl+H`)
 
+### `RD-027` — Git Tagging, Prebuilt GitHub Releases & Automated Firmware CI
+- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(Quality Guardrail: published binaries remain under the `6.25 MB` `ota_0`/`ota_1` budget with matching SHA-256 checksums and zero secrets in CI)*
+- **Domain:** Release Engineering | **Priority:** Low | **Value / Effort:** Medium / Small
+- **Problem:** PocketScribe has no `v*` git tags or GitHub Releases yet, so writers who want to try it on an Xteink X4 v2 must install ESP-IDF v6.1+, clone the repository, and compile `pocketscribe.bin` locally.
+- **Outcome:** Users can download verified, ready-to-flash `pocketscribe.bin` binaries directly from a permanent GitHub Release URL (e.g., `v0.20.2` or the next tagged release) without setting up a build toolchain.
+- **Candidate Solution / Hypothesis:** Tag release commits with `vMAJOR.MINOR.PATCH`, publish GitHub Releases with prebuilt `pocketscribe.bin` + SHA-256 checksums and release notes, and optionally automate builds via GitHub Actions on `v*` tag pushes.
+- **Themes:** SemVer Git Tagging (`v*`) · Prebuilt `pocketscribe.bin` GitHub Releases · Automated Tag-Triggered CI Builds
+
 ---
 
 ## 🟢 DONE (Shipped Capabilities)

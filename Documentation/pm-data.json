@@ -2051,6 +2051,26 @@
         "E-Ink Full-Page Flip Pagination",
         "Composable Focus Mode (Ctrl+H)"
       ]
+    },
+    {
+      "id": "RD-027",
+      "title": "Git Tagging, Prebuilt GitHub Releases & Automated Firmware CI",
+      "horizon": "later",
+      "parentObjective": "OKR-04",
+      "targetKR": "OKR-04.1",
+      "domain": "Release Engineering",
+      "priority": "Low",
+      "problem": "PocketScribe has no v* git tags or GitHub Releases yet, so writers who want to try it on an Xteink X4 v2 must install ESP-IDF v6.1+, clone the repository, and compile pocketscribe.bin locally.",
+      "outcome": "Users can download verified, ready-to-flash pocketscribe.bin binaries directly from a permanent GitHub Release URL (e.g. v0.20.2 or the next tagged release) without setting up a build toolchain.",
+      "hypothesis": "Tag release commits with vMAJOR.MINOR.PATCH, publish GitHub Releases with prebuilt pocketscribe.bin + SHA-256 checksums and release notes, and optionally automate builds via GitHub Actions on v* tag pushes.",
+      "userStories": [],
+      "backlogIds": [],
+      "release": null,
+      "themes": [
+        "SemVer Git Tagging (v*)",
+        "Prebuilt pocketscribe.bin GitHub Releases",
+        "Automated Tag-Triggered CI Builds"
+      ]
     }
   ],
   "stories": [
