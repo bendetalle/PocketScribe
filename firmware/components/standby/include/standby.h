@@ -39,6 +39,15 @@ typedef void (*standby_pre_sleep_cb_t)(void);
 void standby_set_pre_sleep_cb(standby_pre_sleep_cb_t cb);
 
 /*
+ * Register a callback invoked when an esp_timer inactivity or
+ * no-keyboard countdown wants to enter deep sleep. Used to defer
+ * standby_enter_sleep() off the small esp_timer task onto the LVGL
+ * task. If NULL, timer callbacks call standby_enter_sleep() directly.
+ */
+typedef void (*standby_sleep_request_cb_t)(void);
+void standby_set_sleep_request_cb(standby_sleep_request_cb_t cb);
+
+/*
  * Keep the device awake while inhibited: the inactivity and
  * no-keyboard timers do nothing and standby_enter_sleep() returns at
  * once, so every sleep request (Ctrl+P, power buttons) is ignored.

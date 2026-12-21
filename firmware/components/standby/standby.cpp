@@ -64,6 +64,8 @@ static const char *TAG = "Standby";
 static uint32_t s_timeout_sec = STANDBY_DEFAULT_TIMEOUT_SEC;
 static esp_timer_handle_t s_timer = NULL;
 static standby_pre_sleep_cb_t s_pre_sleep_cb = NULL;
+static standby_sleep_request_cb_t s_sleep_request_cb = NULL;
+static bool s_sleep_entering = false;
 static volatile bool s_inhibit = false;    /* see standby_set_inhibit() */
 static volatile bool s_idle_inhibit = false; /* see standby_set_idle_inhibit() */
 
@@ -84,6 +86,15 @@ static volatile bool s_display_off = false;
 
 /* ---- timer callback ---- */
 
+static void request_timer_sleep(void)
+{
+    if (s_sleep_request_cb) {
+        s_sleep_request_cb();
+    } else {
+        standby_enter_sleep();
+    }
+}
+
 static void inactivity_cb(void *arg)
 {
     (void)arg;
@@ -91,8 +102,8 @@ static void inactivity_cb(void *arg)
         ESP_LOGI(TAG, "Inactivity timeout reached, idle sleep inhibited");
         return;
     }
-    ESP_LOGI(TAG, "Inactivity timeout reached -- entering deep sleep");
-    standby_enter_sleep();
+    ESP_LOGI(TAG, "Inactivity timeout reached -- requesting deep sleep");
+    request_timer_sleep();
 }
 
 #if CONFIG_DRAFTLING_NO_KEYBOARD_SLEEP_SEC > 0 && defined(CONFIG_DRAFTLING_HAS_BATTERY)
@@ -125,9 +136,9 @@ static void kb_wait_cb(void *arg)
         ESP_LOGI(TAG, "No-keyboard timer fired but a BLE keyboard is connected -- staying awake");
         return;
     }
-    ESP_LOGI(TAG, "No keyboard connected within %d s -- entering deep sleep",
+    ESP_LOGI(TAG, "No keyboard connected within %d s -- requesting deep sleep",
              CONFIG_DRAFTLING_NO_KEYBOARD_SLEEP_SEC);
-    standby_enter_sleep();
+    request_timer_sleep();
 }
 #endif
 
@@ -238,6 +249,11 @@ extern "C" void standby_set_timeout(uint32_t seconds)
 extern "C" void standby_set_pre_sleep_cb(standby_pre_sleep_cb_t cb)
 {
     s_pre_sleep_cb = cb;
+}
+
+extern "C" void standby_set_sleep_request_cb(standby_sleep_request_cb_t cb)
+{
+    s_sleep_request_cb = cb;
 }
 
 /* Pick the EXT0 wake GPIO. By default this is the per-board BOOT
@@ -383,6 +399,10 @@ extern "C" void standby_enter_sleep(void)
     enter_display_off();
     return;
 #else
+    if (__atomic_exchange_n(&s_sleep_entering, true, __ATOMIC_ACQ_REL)) {
+        ESP_LOGI(TAG, "Sleep already in progress -- ignoring duplicate request");
+        return;
+    }
 
     if (s_pre_sleep_cb) {
         s_pre_sleep_cb();

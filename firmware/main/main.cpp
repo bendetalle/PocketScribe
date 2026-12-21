@@ -55,37 +55,47 @@ static void inject_key(uint8_t keycode)
 
 /* ---- Pre-sleep autosave, Sleep Stats screen & peripheral teardown ---- */
 
-static void pre_sleep_autosave(void)
+static void pre_sleep_autosave(bool lvgl_locked)
 {
     ESP_LOGI(TAG, "Pre-sleep: autosave + Sleep Stats screen");
+    bool msc_was_active = false;
 #if defined(CONFIG_DRAFTLING_HAS_USB_MSC)
-    usb_msc_set_mode(USB_MSC_MODE_OFF);
+    if (usb_msc_get_mode() != USB_MSC_MODE_OFF) {
+        msc_was_active = true;
+        usb_msc_set_mode(USB_MSC_MODE_OFF);
+    }
 #endif
-    bool doc_locked = draftling_lvgl_port_lock(5000);
+    if (msc_was_active) {
+        ESP_LOGW(TAG, "USB MSC was active before sleep -- skipping FatFs writes "
+                      "to avoid corrupting stale FAT caches");
+        display_clear(0xFF);
+        display_full_refresh();
+        return;
+    }
+    if (!lvgl_locked) {
+        ESP_LOGW(TAG, "pre_sleep: LVGL lock not acquired in 5 s, skipping FatFs/LVGL ops");
+        return;
+    }
     editor_ui_save_all_docs();
-    if (doc_locked) draftling_lvgl_port_unlock();
-
-    bool locked = draftling_lvgl_port_lock(5000);
     editor_ui_render_sleep_stats(DISPLAY_LOGICAL_WIDTH, DISPLAY_LOGICAL_HEIGHT,
                                  DISPLAY_ROTATE_EFFECTIVE,
                                  battery_read_percent(),
                                  display_clear, display_set_pixel);
     display_full_refresh();
-    if (locked) {
-        draftling_lvgl_port_unlock();
-    } else {
-        ESP_LOGW(TAG, "pre_sleep wipe: LVGL lock not acquired in 5 s, proceeded anyway");
-    }
 }
 
 static void pre_sleep_xteink_x4_classic_deinit(void)
 {
     ESP_LOGI(TAG, "Pre-sleep: Xteink X4 Classic peripheral teardown");
-    pre_sleep_autosave();
-    (void)sd_card_deinit();
+    /* Acquire once and hold continuously through autosave, Sleep Stats,
+     * SD teardown, display sleep prepare, and esp_deep_sleep_start(). */
     bool locked = draftling_lvgl_port_lock(5000);
+    if (!locked) {
+        ESP_LOGW(TAG, "pre_sleep: LVGL lock not acquired in 5 s");
+    }
+    pre_sleep_autosave(locked);
+    (void)sd_card_deinit();
     display_deep_sleep_prepare();
-    if (locked) draftling_lvgl_port_unlock();
     gpio_deep_sleep_hold_en();
 }
 
@@ -170,8 +180,8 @@ static void xteink_x4_classic_nav_poll_cb(void *arg)
                        XTEINK_X4C_DEBOUNCE_SAMPLES, BTN_LONG_PRESS_TICKS)) {
     case BTN_EV_LONG:
         ESP_LOGI(TAG, "X4 Classic Up button: 2 s long press -- "
-                      "forgetting all keyboards (GPIO%d)", BTN_LEFT_PIN);
-        ble_keyboard_forget_all();
+                      "requesting forget all keyboards (GPIO%d)", BTN_LEFT_PIN);
+        editor_ui_request_forget_ble();
         break;
     case BTN_EV_SHORT:
         inject_key(KB_KEY_UP);
@@ -373,6 +383,7 @@ extern "C" void app_main(void)
     ESP_LOGI(TAG, "Initializing standby manager...");
     standby_init();
     standby_set_pre_sleep_cb(pre_sleep_xteink_x4_classic_deinit);
+    standby_set_sleep_request_cb(editor_ui_request_idle_sleep);
 
     xteink_x4_classic_btn_init();
 

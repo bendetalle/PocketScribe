@@ -22,6 +22,15 @@ void editor_ui_set_status(const char *msg);
  * task; the request is handled by the UI task. */
 void editor_ui_request_sleep(void);
 
+/* Ask the editor to enter autonomous deep sleep (inactivity / no-KB
+ * timer) on the UI task without prompting. Safe to call from esp_timer
+ * or any task. */
+void editor_ui_request_idle_sleep(void);
+
+/* Defer ble_keyboard_forget_all() onto the UI task. Safe to call from
+ * esp_timer or any task. */
+void editor_ui_request_forget_ble(void);
+
 /* Save every open document with unsaved changes -- an untitled one with
  * text under a new draft_NNN name in the last project, since nothing
  * else keeps it over a deep sleep or a restart -- and write every

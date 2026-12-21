@@ -6747,6 +6747,7 @@ static void commit_usb_msc_pending_mode(void)
     editor_ui_set_status(s_usbmsc_pending_mode == USB_MSC_MODE_READ_WRITE
                           ? "SD card via USB: Read-write"
                           : "SD card via USB: Read-only");
+    standby_set_idle_inhibit(true);
 }
 #endif
 
@@ -11456,7 +11457,13 @@ static void ptimer_stop(void)
         s_pt_timer = NULL;
     }
     wg_reset();
+#if defined(CONFIG_DRAFTLING_HAS_USB_MSC)
+    if (usb_msc_get_mode() == USB_MSC_MODE_OFF) {
+        standby_set_idle_inhibit(false);
+    }
+#else
     standby_set_idle_inhibit(false);
+#endif
     if (s_pt_bar) lv_obj_add_flag(s_pt_bar, LV_OBJ_FLAG_HIDDEN);
     s_pt_bar_h = -1;
     s_ptimer_strip = 0;
@@ -14701,6 +14708,8 @@ static void poll_usb_msc_auto_off(void)
 
 static void apply_pending_passkey(void);
 static void apply_pending_sleep_request(void);
+static void apply_pending_idle_sleep_request(void);
+static void apply_pending_forget_ble_request(void);
 
 static void key_drain_cb(lv_timer_t *timer)
 {
@@ -14719,6 +14728,8 @@ static void key_drain_cb(lv_timer_t *timer)
     apply_pending_ble_status_text();
     apply_pending_connect_state();
     apply_pending_passkey();
+    apply_pending_forget_ble_request();
+    apply_pending_idle_sleep_request();
     apply_pending_sleep_request();
 #if defined(CONFIG_DRAFTLING_HAS_USB_MSC)
     poll_usb_msc_auto_off();
@@ -14868,12 +14879,38 @@ static void passkey_display_cb(uint32_t passkey)
 /* Run on the LVGL task (from key_drain_cb), mutex already held. */
 /* Set by editor_ui_request_sleep() (button poller task), handled in
  * the UI task by apply_pending_sleep_request(). */
-static volatile bool s_sleep_requested = false;
+static bool s_sleep_requested = false;
+static bool s_idle_sleep_requested = false;
+static bool s_forget_ble_requested = false;
 
 extern "C" void editor_ui_request_sleep(void)
 {
     standby_reset_timer();
-    s_sleep_requested = true;
+    __atomic_store_n(&s_sleep_requested, true, __ATOMIC_RELEASE);
+}
+
+extern "C" void editor_ui_request_idle_sleep(void)
+{
+    __atomic_store_n(&s_idle_sleep_requested, true, __ATOMIC_RELEASE);
+}
+
+extern "C" void editor_ui_request_forget_ble(void)
+{
+    __atomic_store_n(&s_forget_ble_requested, true, __ATOMIC_RELEASE);
+}
+
+static void apply_pending_forget_ble_request(void)
+{
+    if (!__atomic_exchange_n(&s_forget_ble_requested, false, __ATOMIC_ACQ_REL)) return;
+#if !defined(CONFIG_DRAFTLING_NO_BLUETOOTH)
+    ble_keyboard_forget_all();
+#endif
+}
+
+static void apply_pending_idle_sleep_request(void)
+{
+    if (!__atomic_exchange_n(&s_idle_sleep_requested, false, __ATOMIC_ACQ_REL)) return;
+    standby_enter_sleep();
 }
 
 /* A Power-button sleep request, treated like Ctrl+P / "Sleep now":
@@ -14884,8 +14921,7 @@ extern "C" void editor_ui_request_sleep(void)
  * running (busy pop-up, e.g. formatting the card) it is ignored. */
 static void apply_pending_sleep_request(void)
 {
-    if (!s_sleep_requested) return;
-    s_sleep_requested = false;
+    if (!__atomic_exchange_n(&s_sleep_requested, false, __ATOMIC_ACQ_REL)) return;
 
     if (s_msg_open && s_msg_busy) return;
     if (!s_editor_screen_active || !editor_is_modified()) {

@@ -26,6 +26,7 @@
 static const char *TAG = "USBMsc";
 
 static SemaphoreHandle_t s_lock = NULL;
+static portMUX_TYPE s_lock_mux = portMUX_INITIALIZER_UNLOCKED;
 
 /* volatile: usb_msc_get_mode() / tud_msc_is_writable_cb() read this
  * from other tasks (LVGL, TinyUSB) without taking s_lock -- writes
@@ -219,9 +220,17 @@ static void idle_timer_cb(void *arg)
 
 static esp_err_t ensure_lock(void)
 {
-    if (s_lock) return ESP_OK;
-    s_lock = xSemaphoreCreateMutex();
-    return s_lock ? ESP_OK : ESP_ERR_NO_MEM;
+    if (__atomic_load_n(&s_lock, __ATOMIC_ACQUIRE)) return ESP_OK;
+    SemaphoreHandle_t tmp = xSemaphoreCreateMutex();
+    if (!tmp) return ESP_ERR_NO_MEM;
+    taskENTER_CRITICAL(&s_lock_mux);
+    if (!s_lock) {
+        __atomic_store_n(&s_lock, tmp, __ATOMIC_RELEASE);
+        tmp = NULL;
+    }
+    taskEXIT_CRITICAL(&s_lock_mux);
+    if (tmp) vSemaphoreDelete(tmp);
+    return ESP_OK;
 }
 
 /* Caller must hold s_lock and must have already torn down any prior

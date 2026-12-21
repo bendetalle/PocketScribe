@@ -86,6 +86,11 @@ void standby_set_pre_sleep_cb(standby_pre_sleep_cb_t cb)
     linux_pre_sleep_cb = cb;
 }
 
+void standby_set_sleep_request_cb(standby_sleep_request_cb_t cb)
+{
+    (void)cb;
+}
+
 void standby_set_inhibit(bool inhibit)
 {
     s_inhibit = inhibit;
