@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.20.1` — Extract `text_counts` & `editor_ui_fmt` Modules from `editor_ui.cpp` (`RD-026` / `US-083`)
+- **Date:** 2026-12-21
+- **Commit:** `f8f5744` *(US-083 modularization slice: extract `text_counts.{h,cpp}` and `editor_ui_fmt.{h,cpp}`, bump `PROJECT_VER` to `0.20.1`)*
+- **Initiative:** `RD-026` (`OKR-04.1`) — *remains **NOW** for the Option B1 (`git-filter-repo`) history scrub patch.*
+- **Stories:** `US-083` (`In Progress` — Option B1 history scrub remaining)
+- **Highlights:**
+  - Extracted `firmware/components/editor/text_counts.cpp` + `private_include/text_counts.h` (streaming `text_counts_t` word/paragraph/line/character counter shared by `Alt+I` File Info and `Ctrl+T` Word Goal).
+  - Extracted `firmware/components/editor/editor_ui_fmt.cpp` + `private_include/editor_ui_fmt.h` (`ps_format_size`, `ps_format_mem`, `ps_format_mac`, `ps_help_heading`, `ps_help_row`, keeping the `mac_key_names` wrapper for `CONFIG_DRAFTLING_WEB_PAGE`).
+  - Registered both new `.cpp` files in `firmware/components/editor/CMakeLists.txt` (auto-picked up by `web_client` WASM and `linux/`).
+  - **Measured Impact:** `0` changes to `editor.cpp`; 9/9 host ASan/UBSan suites, `web_client` WASM, and ESP-IDF `xteink_x4_classic` (`0x2f90c0` bytes, `52%` free) pass cleanly; independent read-only auditor verdict: **`APPROVED`**.
+
 ## `v0.20.0` — Sleep/Driver Concurrency Fixes, PSRAM/Search Efficiency Wins & `power_sleep` Split (`RD-026`)
 - **Date:** 2026-12-21
 - **Commit:** `2023846` *(US-081 `9b4b0cd`, US-082 `a61ab5f`, US-083 efficiency/`power_sleep` batch `2023846`)*

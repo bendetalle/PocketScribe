@@ -639,7 +639,7 @@
       "id": "BL-043",
       "impact": "Split editor_ui.cpp into 6-7 modules and main.cpp + power_sleep.cpp; move git_merge_trees_flat() to PSRAM; binary-search off_map_get() & optimize git_oidset_has(); single-stat dir walk + dirty index.json; controller-specific EPD PSRAM buffers; allocation-free QuickPinPickerModel / fast try_fast_selection_update / sleep_stats dedup; execute Option B1 (git-filter-repo) history scrub (private names + historical AGENTS.md / Documentation/governance.md) before public launch.",
       "linkedInitiative": "RD-026",
-      "resolution": "Partial (audited APPROVED): power_sleep.{h,cpp} extracted from main.cpp; git_pack.c binary-search off_map_get(); git_odb.c FNV-1a open-addressing git_oidset_has() with OOM linear-scan fallback; git_merge.c PSRAM heap_caps_calloc; display_xteink_epd.cpp controller-specific PSRAM buffers; allocation-free QuickPinPickerModel::fuzzy_score(). Remaining (awaiting explicit approval): editor_ui.cpp multi-module split and Option B1 git-filter-repo history scrub.",
+      "resolution": "Partial (audited APPROVED): power_sleep.{h,cpp} extracted from main.cpp; text_counts.{h,cpp} and editor_ui_fmt.{h,cpp} extracted from editor_ui.cpp (v0.20.1, f8f5744); git_pack.c binary-search off_map_get(); git_odb.c FNV-1a open-addressing git_oidset_has() with OOM linear-scan fallback; git_merge.c PSRAM heap_caps_calloc; display_xteink_epd.cpp controller-specific PSRAM buffers; allocation-free QuickPinPickerModel::fuzzy_score(). Remaining: Option B1 git-filter-repo history scrub patch.",
       "severity": "Medium",
       "status": "In Progress",
       "targetOKR": "OKR-04.1",
@@ -662,6 +662,22 @@
     }
   ],
   "releases": [
+    {
+      "backlogIds": [
+        "BL-043"
+      ],
+      "commitSha": "f8f5744",
+      "date": "2026-12-21",
+      "initiativeId": "RD-026",
+      "notes": "US-083 modularization slice (v0.20.1): extracted text_counts.{h,cpp} and editor_ui_fmt.{h,cpp} from editor_ui.cpp and registered both in CMakeLists.txt (auto-picked up by WASM & Linux). Zero editor.cpp changes; 9/9 host ASan/UBSan suites, web_client WASM, and ESP-IDF xteink_x4_classic (0x2f90c0, 52% free) pass; audited APPROVED. Option B1 git-filter-repo history scrub remains queued as next patch in RD-026.",
+      "repoUrl": "https://github.com/bendetalle/PocketScribe",
+      "storyIds": [
+        "US-083"
+      ],
+      "title": "Extract text_counts & editor_ui_fmt Modules from editor_ui.cpp",
+      "type": "patch",
+      "version": "v0.20.1"
+    },
     {
       "backlogIds": [
         "BL-041",
