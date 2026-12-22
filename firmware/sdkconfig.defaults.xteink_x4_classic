@@ -43,3 +43,5 @@ CONFIG_BT_GATTC_CACHE_NVS_FLASH=y
 # Enable LVGL QR code widget (selects LV_USE_CANVAS) for GitHub OAuth sign-in (US-088).
 CONFIG_LV_USE_CANVAS=y
 CONFIG_LV_USE_QRCODE=y
+# Public GitHub OAuth App Client ID for RFC 8628 Device Flow (US-087).
+CONFIG_POCKETSCRIBE_GITHUB_OAUTH_CLIENT_ID="Ov23liveSPUcmKB6mRk3"
