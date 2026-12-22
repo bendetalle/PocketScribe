@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.22.0` — Zero-Friction GitHub QR Sign-In (`RD-018`)
+- **Date:** 2026-12-22
+- **Commit:** `1d8147d` *(RD-018 commits: `5fb4afc`, `c62ca1a`, `e85b1ea`, `1d8147d`)*
+- **Initiative:** `RD-018` (`OKR-04.3`, `OKR-02.1`) — **graduated to `DONE`** (`Score: 1.00`)
+- **Stories:** `US-087` (`Done`), `US-088` (`Done`), `US-089` (`Done`)
+- **Highlights:**
+  - **Native RFC 8628 GitHub OAuth Device Flow (`US-087`, `5fb4afc`, `1d8147d`):** Added `github_oauth.{h,cpp}` and `CONFIG_POCKETSCRIBE_GITHUB_OAUTH_CLIENT_ID="Ov23liveSPUcmKB6mRk3"` (zero `client_secret`, zero relay server), bounded JSON parsing, `slow_down`/`authorization_pending`/`expired_token`/`access_denied` handling, `mbedtls_platform_zeroize()` secret cleanup, and atomic `git.cfg` persistence preserving manual PAT compatibility.
+  - **LVGL QR Code Sign-In Modal (`US-088`, `c62ca1a`):** Enabled `CONFIG_LV_USE_QRCODE=y` (`CONFIG_LV_USE_CANVAS=y`) across ESP-IDF and Linux/WASM, and added `Menu -> Sync... -> GitHub Sign-In (QR)...` with Wi-Fi auto-connect/settle, high-contrast E-Ink `lv_qrcode` + `user_code` + countdown modal, `lv_async_call()` marshaling, and `Esc` cancel.
+  - **On-Device Repo, Project & `Word-Smith/` Picker (`US-089`, `e85b1ea`):** Added `GET /user/repos` (`github_oauth_list_repos_async()`), wrap-around keyboard picker for repository -> local project / `+ New project` / `Word-Smith` companion vault -> optional subfolder `path=`, and immediate initial `git_sync_start()`.
+  - **Verification:** `0` changes to `editor.cpp`; 9/9 host ASan/UBSan suites, `web_client` WASM, `linux/tools/gen_sdkconfig.py`, ESP-IDF `xteink_x4_classic` build (`52%` free), and live end-to-end Xteink X4 v2 hardware sign-in + sync pass; every story independently audited `APPROVED`.
+
 ## `v0.21.1` — Move BLE TX Power Setting Under `Bluetooth...` Submenu (`RD-019` / `US-085`)
 - **Date:** 2026-12-22
 - **Commit:** `09324e7` *(v0.21.0 base; UI move in `editor_ui.cpp` + `PROJECT_VER` `0.21.1`)*

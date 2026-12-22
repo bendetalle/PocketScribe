@@ -664,6 +664,22 @@
   "releases": [
     {
       "backlogIds": [],
+      "commitSha": "1d8147d",
+      "date": "2026-12-22",
+      "initiativeId": "RD-018",
+      "notes": "Shipped RD-018 (US-087..US-089): native RFC 8628 GitHub OAuth Device Flow (github_oauth.{h,cpp}) with public Client ID Ov23liveSPUcmKB6mRk3 (zero relay server), CONFIG_LV_USE_QRCODE=y E-Ink QR + user_code modal under Menu -> Sync -> GitHub Sign-In (QR)..., and on-device repo / project / Word-Smith picker with atomic git.cfg writer and immediate sync. Verified end-to-end on physical Xteink X4 v2; zero editor.cpp changes; 9/9 host ASan/UBSan, WASM, Linux config, and ESP-IDF builds pass.",
+      "repoUrl": "https://github.com/bendetalle/PocketScribe",
+      "storyIds": [
+        "US-087",
+        "US-088",
+        "US-089"
+      ],
+      "title": "Zero-Friction GitHub QR Sign-In (OAuth Device Flow)",
+      "type": "minor",
+      "version": "v0.22.0"
+    },
+    {
+      "backlogIds": [],
       "commitSha": "09324e7",
       "date": "2026-12-22",
       "initiativeId": "RD-019",
@@ -1987,7 +2003,7 @@
     {
       "id": "RD-018",
       "title": "Zero-Friction GitHub QR Sign-In (OAuth Device Flow)",
-      "horizon": "now",
+      "horizon": "done",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.3",
       "domain": "Obsidian Sync & Data",
@@ -1995,18 +2011,19 @@
       "problem": "Setting up GitHub sync on PocketScribe currently requires non-technical writers to manually generate a fine-grained Personal Access Token (PAT) in GitHub settings and type or copy a git.cfg file onto the MicroSD card—creating steep onboarding friction.",
       "outcome": "Any writer can connect PocketScribe to their GitHub repository in under 60 seconds by scanning a QR code on their phone and selecting their repo directly on the X4 screen—no manual PATs or config file editing required.",
       "hypothesis": "Implement GitHub native RFC 8628 OAuth Device Authorization Flow (POST https://github.com/login/device/code) directly on the ESP32-S3 using LVGL CONFIG_LV_USE_QRCODE=y, poll for authorization, query the user repositories via GitHub REST API, and persist credentials atomically with zero backend relay server.",
-      "scope": [
-        "Native RFC 8628 GitHub Device Flow client (POST /login/device/code, POST /login/oauth/access_token, GET /user) with Kconfig client_id, slow_down/pending/expired/denied handling, mbedtls_platform_zeroize(), and host ASan/UBSan tests (US-087)",
-        "CONFIG_LV_USE_QRCODE=y (CONFIG_LV_USE_CANVAS=y) enablement and E-Ink high-contrast QR + user-code modal under Menu -> Sync... -> GitHub Sign-In (QR)... with Wi-Fi auto-connect/settle and Esc/Back cancel (US-088)",
-        "On-device GitHub repository picker (GET /user/repos), target project / new project / Word-Smith/ companion & optional path= binding, atomic git.cfg persistence via ps_fs::write_atomic(), and immediate sync trigger (US-089)"
-      ],
       "userStories": [
         "US-087",
         "US-088",
         "US-089"
       ],
       "backlogIds": [],
-      "release": null,
+      "bedrock": [
+        "Implemented native RFC 8628 GitHub OAuth Device Flow (POST /login/device/code, POST /login/oauth/access_token, GET /user) with CONFIG_POCKETSCRIBE_GITHUB_OAUTH_CLIENT_ID=\"Ov23liveSPUcmKB6mRk3\", mbedtls_platform_zeroize() cleanup, and atomic git.cfg writer (US-087)",
+        "Enabled CONFIG_LV_USE_QRCODE=y (CONFIG_LV_USE_CANVAS=y) and added Menu -> Sync... -> GitHub Sign-In (QR)... with Wi-Fi auto-connect/settle, high-contrast E-Ink lv_qrcode + user_code + countdown modal, and Esc cancel (US-088)",
+        "Added GET /user/repos (github_oauth_list_repos_async()), wrap-around keyboard picker for repository -> project / + New project / Word-Smith -> optional subfolder path=, and immediate initial git_sync_start() (US-089)"
+      ],
+      "release": "v0.22.0",
+      "commits": "5fb4afc..1d8147d",
       "themes": []
     },
     {
@@ -3537,13 +3554,13 @@
         },
         {
           "baseline": "Manual fine-grained PAT creation + SD card git.cfg editing",
-          "current": "RD-018 promoted to NOW (US-087..US-089 scoped); manual git.cfg PAT flow live",
+          "current": "RD-018 (v0.22.0) shipped: native RFC 8628 GitHub QR Sign-In + repo/Word-Smith picker verified on X4 v2 (US-087..US-089 Done)",
           "decision": "Continue",
           "guardrail": "Zero backend relay servers required; 100% backward compatibility with manual git.cfg PATs",
           "id": "OKR-04.3",
           "linkedInitiative": "RD-018",
           "metric": "manual PAT and git.cfg setup steps required for new writers to connect GitHub sync",
-          "score": 0.0,
+          "score": 1.0,
           "target": "100% on-device QR OAuth Device Flow (< 60 s setup)",
           "verb": "Eliminate"
         }

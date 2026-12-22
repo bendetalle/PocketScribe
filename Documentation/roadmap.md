@@ -6,18 +6,7 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-018` — Zero-Friction GitHub QR Sign-In (OAuth Device Flow)
-- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.3` *(also advances `OKR-02.1`; Quality Guardrail: zero backend relay server required; full backward compatibility with manual `git.cfg` PAT files)*
-- **Domain:** Obsidian Sync & Data | **Priority:** High | **Value / Effort:** High / Medium
-- **Problem:** Setting up GitHub sync currently requires non-technical writers to manually generate a fine-grained PAT in GitHub settings and edit a `git.cfg` file on the MicroSD card—creating steep onboarding friction for community adopters.
-- **Outcome:** Any writer can connect PocketScribe to their GitHub repository in under 60 seconds by scanning a QR code on their phone and picking their repo directly on the X4 screen—no manual PATs or config file editing required.
-- **Candidate Solution / Hypothesis:** Implement GitHub's native RFC 8628 OAuth Device Authorization Flow directly on the ESP32-S3 (re-enabling LVGL's QR widget via `CONFIG_LV_USE_QRCODE=y`), poll for authorization, query accessible repositories via the GitHub REST API, and persist credentials atomically into `<project>/git.cfg` via `ps_fs::write_atomic()`.
-- **Scope:**
-  - Native RFC 8628 GitHub Device Flow client (`POST /login/device/code`, `POST /login/oauth/access_token`, `GET /user`) with Kconfig `client_id` (zero `client_secret`, zero relay server), `slow_down`/`authorization_pending`/`expired_token`/`access_denied` state handling, `mbedtls_platform_zeroize()` secret cleanup, and host ASan/UBSan tests (`US-087`).
-  - `CONFIG_LV_USE_QRCODE=y` (`CONFIG_LV_USE_CANVAS=y`) enablement and E-Ink high-contrast QR + user-code modal under `Menu -> Sync... -> GitHub Sign-In (QR)...` (and unconfigured sync prompt) with Wi-Fi auto-connect/settle and `Esc`/`Back` cancel (`US-088`).
-  - On-device GitHub repository picker (`GET /user/repos`), target project / new project / `Word-Smith/` companion & optional subfolder `path=` binding, atomic `git.cfg` persistence via `ps_fs::write_atomic()`, and immediate sync trigger (`US-089`).
-- **User Stories:** `US-087`, `US-088`, `US-089`
-- **Definition of Done:** `0` diff on `firmware/components/editor/editor.cpp`, all host ASan/UBSan suites + `web_client` WASM + `linux/tools/gen_sdkconfig.py` + ESP-IDF `xteink_x4_classic` build (`pocketscribe.bin` comfortably under `6.25 MB`) passing, and independent read-only subagent `APPROVED` audit per story.
+> None currently active — `RD-018` graduated to **🟢 DONE**. Promote the next initiative from **🔭 LATER** (e.g. `RD-021` or `RD-020`) to begin the next cycle.
 
 ---
 
@@ -77,6 +66,15 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-018` — Zero-Friction GitHub QR Sign-In (OAuth Device Flow) *(`v0.22.0`)*
+- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.3` *(also advances `OKR-02.1`, Score: `1.00`)*
+- **Domain:** Obsidian Sync & Data | **Priority:** High | **Commits:** `5fb4afc`..`1d8147d` | **Release:** `v0.22.0`
+- **Shipped Capabilities (Production Bedrock):**
+  - Implemented native RFC 8628 GitHub OAuth Device Flow (`POST /login/device/code`, `POST /login/oauth/access_token`, `GET /user`) in `github_oauth.{h,cpp}` with `CONFIG_POCKETSCRIBE_GITHUB_OAUTH_CLIENT_ID="Ov23liveSPUcmKB6mRk3"` (zero `client_secret`, zero relay server), bounded JSON parsing, `mbedtls_platform_zeroize()` secret cleanup, and atomic `sd_card_write_file()` `git.cfg` writer preserving manual PAT compatibility (`US-087`, `5fb4afc`, `1d8147d`).
+  - Enabled `CONFIG_LV_USE_QRCODE=y` (`CONFIG_LV_USE_CANVAS=y`) across ESP-IDF and `linux/shim/lv_conf.h`, and added `Menu -> Sync... -> GitHub Sign-In (QR)...` with Wi-Fi auto-connect/settle, high-contrast E-Ink `lv_qrcode` + `user_code` + countdown modal, `lv_async_call()` marshaling, and `Esc` cancel (`US-088`, `c62ca1a`).
+  - Added `GET /user/repos` (`github_oauth_list_repos_async()`), wrap-around keyboard picker for repository -> target (`Project` / `+ New project` / `Word-Smith`) -> optional subfolder `path=`, atomic `git.cfg` persistence, and immediate initial `git_sync_start()` (`US-089`, `e85b1ea`), verified on physical Xteink X4 v2.
+- **Delivered Stories:** `US-087`, `US-088`, `US-089`
 
 ### `RD-019` — Extended Active Battery Life & Instant BLE Keyboard Wake *(`v0.21.1`)*
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.2` *(also advances `OKR-03.1` & `OKR-01.1`, Score: `1.00`)*

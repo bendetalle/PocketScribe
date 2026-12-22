@@ -4,6 +4,12 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
+> None currently active — `RD-018` graduated to **🟢 DONE**.
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-018`)
+
 ### `US-087` — Implement GitHub RFC 8628 OAuth Device Flow Client & Atomic `git.cfg` Writer
 - **Initiative:** `RD-018` | **Target KR:** `OKR-04.3` | **Status:** `Done`
 - **Narrative:** As a PocketScribe writer without a developer background, I want PocketScribe to run GitHub's native RFC 8628 OAuth Device Authorization Flow directly over HTTPS with zero backend relay server, so that I can authorize my device from my phone without creating a manual PAT.
