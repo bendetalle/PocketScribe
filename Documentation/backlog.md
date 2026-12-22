@@ -22,7 +22,7 @@
     - **Then** `<target>/git.cfg` is written atomically via `ps_fs::write_atomic()`, existing manual `git.cfg` PAT files continue to load and sync identically, and `git.cfg` remains excluded from Git commits and `ps_path.h` note paths.
 
 ### `US-088` — Add LVGL QR Code Sign-In Modal & Wi-Fi-Gated Device Flow UI
-- **Initiative:** `RD-018` | **Target KR:** `OKR-04.3` | **Status:** `Todo`
+- **Initiative:** `RD-018` | **Target KR:** `OKR-04.3` | **Status:** `Done`
 - **Narrative:** As a PocketScribe writer setting up sync on my Xteink X4, I want to launch GitHub Sign-In from `Menu -> Sync...` (or when syncing an unconfigured device), see a crisp E-Ink QR code and short verification code, and cancel cleanly at any time, so that I can scan and approve access on my phone in seconds.
 - **Acceptance Criteria:**
   - **Scenario 1: LVGL QR Widget Enablement Across Targets**

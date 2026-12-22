@@ -52,6 +52,7 @@
 #include "cjk_width.h"
 #include "wifi_manager.h"
 #include "git_sync.h"
+#include "github_oauth.h"
 #include "sd_card.h"
 
 /* What the documents are kept on, in user-visible text: a MicroSD card
@@ -1233,6 +1234,7 @@ enum menu_item_t {
     MENU_ITEM_SYNC_PROJ_MAX = MENU_ITEM_SYNC_PROJ_BASE + 7,
     MENU_ITEM_SYNC_PROJ_TOGGLE,
     MENU_ITEM_SYNC_PROJ_COMMIT,
+    MENU_ITEM_GH_OAUTH,
     MENU_ITEM_SHORTCUTS,
     MENU_ITEM_SHORTCUT_BASE,
     MENU_ITEM_SHORTCUT_MAX = MENU_ITEM_SHORTCUT_BASE + 63,
@@ -6223,6 +6225,7 @@ static char menu_item_hotkey(menu_item_t id)
     case MENU_ITEM_SLEEP:       return 'p';  /* "Sleep now (Ctrl+P)" */
     case MENU_ITEM_QUIT:        return 'q';  /* "Quit Draftling" */
     case MENU_ITEM_GIT_SYNC:    return 's';  /* "Synchronize: ..." */
+    case MENU_ITEM_GH_OAUTH:    return 'g';  /* "GitHub Sign-In (QR)..." */
     case MENU_ITEM_DRAFTBOX:    return 'c';  /* "Connect a Draftbox repository..." */
     case MENU_ITEM_BLE_MENU:    return 'b';  /* "Bluetooth..." */
     case MENU_ITEM_BLE_TX_PWR:  return 't';  /* "BLE TX power: ..." */
@@ -6455,7 +6458,8 @@ static void refresh_menu_items(void)
                 add_sync_proj_row("Word-Smith", ws_dir);
             }
         }
-        /* Draftbox one-time password -> <project>/git.cfg */
+        /* GitHub QR Sign-In (RFC 8628, US-088) & manual git.cfg instructions */
+        menu_add(MENU_ITEM_GH_OAUTH, "GitHub Sign-In (QR)...");
         menu_add(MENU_ITEM_DRAFTBOX, "Connect to a GitHub repo...");
         menu_add(MENU_ITEM_BACK, "Back (Esc)");
         break;
@@ -8751,6 +8755,9 @@ static void companion_ws_sync_dir(char *out, size_t n)
 
 static void sync_wifi_settle_async(void *);
 static void sync_queue_next_async(void *);
+static bool s_gh_qr_open = false;
+static void begin_gh_oauth_flow(void);
+static void gh_qr_on_wifi_failed(void);
 
 static void companion_ws_sync_async(void *arg)
 {
@@ -8878,12 +8885,18 @@ static void sync_wifi_done(bool connected)
             s_sync_queue_count = 0;
             s_sync_queue_idx = 0;
             editor_ui_set_status(busy);
+        } else if (strcmp(p, "__GH_OAUTH__") == 0) {
+            if (s_gh_qr_open) begin_gh_oauth_flow();
+            return;
         } else if (strcmp(p, "__SYNC_ALL__") == 0) {
             if (s_sync_queue_count > 0) sync_queue_next_async(NULL);
         } else if (project_exists(p)) {
             sync_project(p, false);
         }
     } else {
+        if (strcmp(p, "__GH_OAUTH__") == 0 && s_gh_qr_open) {
+            gh_qr_on_wifi_failed();
+        }
         s_sync_queue_count = 0;
         s_sync_queue_idx = 0;
     }
@@ -8910,6 +8923,306 @@ static void sync_wifi_settle(void)
 static void sync_wifi_settle_async(void *)
 {
     sync_wifi_settle();
+}
+
+/* ---- GitHub QR Sign-In Modal (US-088) ---- */
+static lv_obj_t   *s_gh_qr_panel       = NULL;
+static lv_obj_t   *s_gh_qr_title_lbl   = NULL;
+static lv_obj_t   *s_gh_qr_status_lbl  = NULL;
+static lv_obj_t   *s_gh_qr_widget      = NULL;
+static lv_obj_t   *s_gh_qr_code_lbl    = NULL;
+static lv_obj_t   *s_gh_qr_hint_lbl    = NULL;
+static lv_timer_t *s_gh_qr_timer       = NULL;
+static bool        s_gh_qr_finished    = false;
+static uint32_t    s_gh_qr_deadline_ms = 0;
+static char        s_gh_token[256]     = "";
+static github_user_t s_gh_user         = {};
+
+static void gh_qr_clear_secrets(void)
+{
+    github_oauth_zeroize_str(s_gh_token, sizeof(s_gh_token));
+    mbedtls_platform_zeroize(&s_gh_user, sizeof(s_gh_user));
+}
+
+static void gh_qr_stop_timer(void)
+{
+    if (s_gh_qr_timer) {
+        lv_timer_delete(s_gh_qr_timer);
+        s_gh_qr_timer = NULL;
+    }
+}
+
+static void gh_qr_close(bool cancel_oauth)
+{
+    if (cancel_oauth) {
+        github_oauth_cancel_async();
+        if (strcmp(s_sync_after_wifi, "__GH_OAUTH__") == 0) {
+            s_sync_after_wifi[0] = '\0';
+        }
+    }
+    gh_qr_stop_timer();
+    s_gh_qr_open = false;
+    s_gh_qr_finished = false;
+    s_gh_qr_deadline_ms = 0;
+    if (s_gh_qr_panel) lv_obj_add_flag(s_gh_qr_panel, LV_OBJ_FLAG_HIDDEN);
+    gh_qr_clear_secrets();
+    sync_wifi_settle();
+}
+
+static void gh_qr_timer_cb(lv_timer_t *t)
+{
+    (void)t;
+    if (!s_gh_qr_open || s_gh_qr_finished || s_gh_qr_deadline_ms == 0 || !s_gh_qr_hint_lbl) {
+        return;
+    }
+    int32_t rem_ms = (int32_t)(s_gh_qr_deadline_ms - lv_tick_get());
+    int32_t rem_s = (rem_ms > 0) ? (rem_ms / 1000) : 0;
+    char buf[64];
+    snprintf(buf, sizeof(buf), "Expires in %d:%02d  |  Esc: cancel",
+             (int)(rem_s / 60), (int)(rem_s % 60));
+    lv_label_set_text(s_gh_qr_hint_lbl, buf);
+}
+
+static void gh_qr_ensure_panel(void)
+{
+    if (s_gh_qr_panel) return;
+    s_gh_qr_panel = lv_obj_create(lv_scr_act());
+    lv_obj_set_width(s_gh_qr_panel, SCR_W - 24);
+    lv_obj_set_height(s_gh_qr_panel, LV_SIZE_CONTENT);
+    lv_obj_set_style_bg_color(s_gh_qr_panel, theme_bg(), 0);
+    lv_obj_set_style_bg_opa(s_gh_qr_panel, LV_OPA_COVER, 0);
+    lv_obj_set_style_border_color(s_gh_qr_panel, theme_fg(), 0);
+    lv_obj_set_style_border_width(s_gh_qr_panel, 2, 0);
+    lv_obj_set_style_radius(s_gh_qr_panel, 4, 0);
+    lv_obj_set_style_pad_all(s_gh_qr_panel, OVERLAY_PAD, 0);
+    lv_obj_set_style_pad_row(s_gh_qr_panel, 8, 0);
+    lv_obj_set_flex_flow(s_gh_qr_panel, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_align(s_gh_qr_panel, LV_FLEX_ALIGN_START,
+                          LV_FLEX_ALIGN_CENTER, LV_FLEX_ALIGN_CENTER);
+    lv_obj_remove_flag(s_gh_qr_panel, LV_OBJ_FLAG_SCROLLABLE);
+    lv_obj_add_flag(s_gh_qr_panel, LV_OBJ_FLAG_HIDDEN);
+
+    s_gh_qr_title_lbl = lv_label_create(s_gh_qr_panel);
+    lv_obj_set_style_text_font(s_gh_qr_title_lbl, FONT_16, 0);
+    lv_obj_set_style_text_color(s_gh_qr_title_lbl, theme_fg(), 0);
+    lv_label_set_text(s_gh_qr_title_lbl, "GitHub Sign-In");
+
+    s_gh_qr_status_lbl = lv_label_create(s_gh_qr_panel);
+    lv_obj_set_style_text_font(s_gh_qr_status_lbl, FONT_14, 0);
+    lv_obj_set_style_text_color(s_gh_qr_status_lbl, theme_fg(), 0);
+    lv_obj_set_width(s_gh_qr_status_lbl, LV_PCT(100));
+    lv_obj_set_style_text_align(s_gh_qr_status_lbl, LV_TEXT_ALIGN_CENTER, 0);
+    lv_label_set_long_mode(s_gh_qr_status_lbl, LV_LABEL_LONG_WRAP);
+
+    s_gh_qr_widget = lv_qrcode_create(s_gh_qr_panel);
+    lv_qrcode_set_size(s_gh_qr_widget, 180);
+    lv_qrcode_set_dark_color(s_gh_qr_widget, lv_color_black());
+    lv_qrcode_set_light_color(s_gh_qr_widget, lv_color_white());
+    lv_qrcode_set_quiet_zone(s_gh_qr_widget, true);
+    lv_obj_add_flag(s_gh_qr_widget, LV_OBJ_FLAG_HIDDEN);
+
+    s_gh_qr_code_lbl = lv_label_create(s_gh_qr_panel);
+    lv_obj_set_style_text_font(s_gh_qr_code_lbl, FONT_18, 0);
+    lv_obj_set_style_text_color(s_gh_qr_code_lbl, theme_fg(), 0);
+    lv_obj_add_flag(s_gh_qr_code_lbl, LV_OBJ_FLAG_HIDDEN);
+
+    s_gh_qr_hint_lbl = lv_label_create(s_gh_qr_panel);
+    lv_obj_set_style_text_font(s_gh_qr_hint_lbl, FONT_11, 0);
+    lv_obj_set_style_text_color(s_gh_qr_hint_lbl, theme_fg(), 0);
+    lv_label_set_text(s_gh_qr_hint_lbl, "Esc: cancel");
+}
+
+static void gh_qr_show_panel(void)
+{
+    gh_qr_ensure_panel();
+    lv_obj_set_parent(s_gh_qr_panel, lv_scr_act());
+    lv_obj_remove_flag(s_gh_qr_panel, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_move_foreground(s_gh_qr_panel);
+    lv_obj_update_layout(s_gh_qr_panel);
+    lv_obj_align(s_gh_qr_panel, LV_ALIGN_CENTER, 0, 0);
+}
+
+static void gh_qr_on_wifi_failed(void)
+{
+    s_gh_qr_finished = true;
+    lv_label_set_text(s_gh_qr_status_lbl, "WiFi connection failed");
+    lv_label_set_text(s_gh_qr_hint_lbl, "Enter / Esc: close");
+    gh_qr_show_panel();
+}
+
+struct GhOAuthUiMsg {
+    github_oauth_state_t state;
+    github_device_code_t dc;
+    bool has_dc;
+    github_user_t user;
+    char token[256];
+    char err[128];
+};
+
+static void gh_oauth_async_ui(void *arg)
+{
+    GhOAuthUiMsg *m = (GhOAuthUiMsg *)arg;
+    if (!m) return;
+
+    if (!s_gh_qr_open) {
+        github_oauth_zeroize_device_code(&m->dc);
+        github_oauth_zeroize_str(m->token, sizeof(m->token));
+        free(m);
+        return;
+    }
+
+    switch (m->state) {
+    case GITHUB_OAUTH_REQUESTING_CODE:
+        lv_label_set_text(s_gh_qr_status_lbl, "Requesting GitHub device code...");
+        lv_obj_add_flag(s_gh_qr_widget, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(s_gh_qr_code_lbl, LV_OBJ_FLAG_HIDDEN);
+        lv_label_set_text(s_gh_qr_hint_lbl, "Esc: cancel");
+        break;
+    case GITHUB_OAUTH_WAIT_USER:
+        if (m->has_dc) {
+            char msg[320];
+            snprintf(msg, sizeof(msg), "Scan QR or visit:\n%s", m->dc.verification_uri);
+            lv_label_set_text(s_gh_qr_status_lbl, msg);
+
+            const char *qr_url = m->dc.verification_uri_complete[0]
+                                     ? m->dc.verification_uri_complete
+                                     : m->dc.verification_uri;
+            lv_qrcode_update(s_gh_qr_widget, qr_url, strlen(qr_url));
+            lv_obj_remove_flag(s_gh_qr_widget, LV_OBJ_FLAG_HIDDEN);
+
+            char cbuf[48];
+            snprintf(cbuf, sizeof(cbuf), "Code: %s", m->dc.user_code);
+            lv_label_set_text(s_gh_qr_code_lbl, cbuf);
+            lv_obj_remove_flag(s_gh_qr_code_lbl, LV_OBJ_FLAG_HIDDEN);
+
+            s_gh_qr_deadline_ms = lv_tick_get() + m->dc.expires_in * 1000u;
+            gh_qr_stop_timer();
+            s_gh_qr_timer = lv_timer_create(gh_qr_timer_cb, 1000, NULL);
+            gh_qr_timer_cb(NULL);
+        }
+        break;
+    case GITHUB_OAUTH_POLLING:
+        break;
+    case GITHUB_OAUTH_SUCCESS: {
+        gh_qr_stop_timer();
+        s_gh_qr_finished = true;
+        snprintf(s_gh_token, sizeof(s_gh_token), "%s", m->token);
+        s_gh_user = m->user;
+        lv_obj_add_flag(s_gh_qr_widget, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(s_gh_qr_code_lbl, LV_OBJ_FLAG_HIDDEN);
+        char okbuf[128];
+        snprintf(okbuf, sizeof(okbuf), "Signed in as @%s!",
+                 s_gh_user.login[0] ? s_gh_user.login : "GitHub user");
+        lv_label_set_text(s_gh_qr_status_lbl, okbuf);
+        lv_label_set_text(s_gh_qr_hint_lbl, "Enter / Esc: close");
+        sync_wifi_settle();
+        break;
+    }
+    case GITHUB_OAUTH_FAILED:
+        gh_qr_stop_timer();
+        s_gh_qr_finished = true;
+        lv_obj_add_flag(s_gh_qr_widget, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(s_gh_qr_code_lbl, LV_OBJ_FLAG_HIDDEN);
+        lv_label_set_text(s_gh_qr_status_lbl, m->err[0] ? m->err : "GitHub Sign-In failed");
+        lv_label_set_text(s_gh_qr_hint_lbl, "Enter / Esc: close");
+        sync_wifi_settle();
+        break;
+    default:
+        break;
+    }
+
+    gh_qr_show_panel();
+    github_oauth_zeroize_device_code(&m->dc);
+    github_oauth_zeroize_str(m->token, sizeof(m->token));
+    free(m);
+}
+
+static void gh_oauth_cb(github_oauth_state_t state,
+                        const github_device_code_t *dc,
+                        const github_user_t *user,
+                        const char *token,
+                        const char *err_msg,
+                        void *user_ctx)
+{
+    (void)user_ctx;
+    GhOAuthUiMsg *m = (GhOAuthUiMsg *)calloc(1, sizeof(GhOAuthUiMsg));
+    if (!m) return;
+    m->state = state;
+    if (dc) {
+        m->dc = *dc;
+        m->has_dc = true;
+    }
+    if (user) m->user = *user;
+    if (token) snprintf(m->token, sizeof(m->token), "%s", token);
+    if (err_msg) snprintf(m->err, sizeof(m->err), "%s", err_msg);
+    if (lv_async_call(gh_oauth_async_ui, m) != LV_RESULT_OK) {
+        github_oauth_zeroize_device_code(&m->dc);
+        github_oauth_zeroize_str(m->token, sizeof(m->token));
+        free(m);
+    }
+}
+
+static void begin_gh_oauth_flow(void)
+{
+    esp_err_t e = github_oauth_start_async(NULL, gh_oauth_cb, NULL);
+    if (e != ESP_OK) {
+        gh_qr_stop_timer();
+        s_gh_qr_finished = true;
+        lv_obj_add_flag(s_gh_qr_widget, LV_OBJ_FLAG_HIDDEN);
+        lv_obj_add_flag(s_gh_qr_code_lbl, LV_OBJ_FLAG_HIDDEN);
+        lv_label_set_text(s_gh_qr_status_lbl,
+                          e == ESP_ERR_INVALID_ARG
+                              ? "GitHub OAuth client_id not configured\n(set POCKETSCRIBE_GITHUB_OAUTH_CLIENT_ID)"
+                              : "Unable to start GitHub Sign-In");
+        lv_label_set_text(s_gh_qr_hint_lbl, "Enter / Esc: close");
+        gh_qr_show_panel();
+        sync_wifi_settle();
+    }
+}
+
+static void open_gh_qr_signin(void)
+{
+    if (const char *busy = sd_handed_off_msg()) {
+        editor_ui_set_status(busy);
+        return;
+    }
+    if (github_oauth_is_running()) {
+        editor_ui_set_status("GitHub Sign-In already running");
+        return;
+    }
+    close_menu();
+    gh_qr_clear_secrets();
+    gh_qr_ensure_panel();
+    s_gh_qr_open = true;
+    s_gh_qr_finished = false;
+    s_gh_qr_deadline_ms = 0;
+    lv_obj_add_flag(s_gh_qr_widget, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s_gh_qr_code_lbl, LV_OBJ_FLAG_HIDDEN);
+    lv_label_set_text(s_gh_qr_hint_lbl, "Esc: cancel");
+
+    if (!wifi_manager_network_up()) {
+        lv_label_set_text(s_gh_qr_status_lbl, "Connecting WiFi...");
+        gh_qr_show_panel();
+        snprintf(s_sync_after_wifi, sizeof(s_sync_after_wifi), "__GH_OAUTH__");
+        if (wifi_manager_get_state() != WIFI_STATE_CONNECTING) {
+            s_sync_wifi_owned = true;
+            wifi_connect_async();
+        }
+        return;
+    }
+
+    lv_label_set_text(s_gh_qr_status_lbl, "Requesting GitHub device code...");
+    gh_qr_show_panel();
+    begin_gh_oauth_flow();
+}
+
+static void handle_gh_qr_key(const kb_event_t *ev)
+{
+    if (ev->keycode == KB_KEY_ESCAPE) {
+        gh_qr_close(true);
+    } else if (ev->keycode == KB_KEY_ENTER && s_gh_qr_finished) {
+        gh_qr_close(false);
+    }
 }
 
 /* Ctrl+G and F1 -> Sync -> Synchronize all: sync every project on SD with
@@ -9165,6 +9478,9 @@ static void menu_activate_item(int row)
             }
         }
         start_project_sync();
+        break;
+    case MENU_ITEM_GH_OAUTH:
+        open_gh_qr_signin();
         break;
     case MENU_ITEM_DRAFTBOX:
         show_msg_popup(
@@ -14547,6 +14863,8 @@ static void process_key_event(const kb_event_t *ev)
     if (s_msg_open) {
         /* Modal over whatever screen it was raised on. */
         handle_msg_popup_key(e);
+    } else if (s_gh_qr_open) {
+        handle_gh_qr_key(e);
     } else if (s_save_open) {
         handle_save_prompt_key(e);
     } else if (s_pt_open) {
@@ -16742,6 +17060,7 @@ static void teardown_screens(void)
     s_wifi_pw_open            = false;
     s_msg_open                = false;
     s_msg_busy                = false;
+    gh_qr_close(true);
     s_exit_open               = false;
     s_pt_open                 = false;
     s_del_open                = false;
@@ -16827,7 +17146,7 @@ extern "C" bool editor_ui_can_relayout(void)
         s_layouts_picker_open || s_save_open || s_xfer_open ||
         s_setup_busy || s_wifi_scan_picker_open ||
         s_wifi_scan_in_progress || s_wifi_pw_open ||
-        s_msg_open || s_search_open || s_exit_open ||
+        s_msg_open || s_gh_qr_open || s_search_open || s_exit_open ||
         s_del_open || s_help_open || s_pt_open ||
         s_inpane_browser_open || s_drag_active || pocketscribe_modal_is_open() ||
         pocketscribe_inspector_is_picker_open()) {

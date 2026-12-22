@@ -40,6 +40,10 @@
  * TJpgDec, book_jpeg.c). */
 #define LV_USE_LODEPNG 1
 
+/* CONFIG_LV_USE_QRCODE=y (selects LV_USE_CANVAS): GitHub OAuth QR sign-in (US-088). */
+#define LV_USE_CANVAS 1
+#define LV_USE_QRCODE 1
+
 /* No demos, examples or extra libraries. */
 #define LV_BUILD_EXAMPLES 0
 #define LV_BUILD_DEMOS 0

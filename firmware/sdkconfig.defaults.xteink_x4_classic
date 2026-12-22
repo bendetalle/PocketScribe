@@ -39,3 +39,7 @@ CONFIG_BT_CTRL_DFT_TX_POWER_LEVEL_N9=y
 # Persist Bluedroid GATTC service/handle database in NVS so bonded
 # keyboards skip over-the-air GATT discovery on reconnect (US-086 / BL-024).
 CONFIG_BT_GATTC_CACHE_NVS_FLASH=y
+
+# Enable LVGL QR code widget (selects LV_USE_CANVAS) for GitHub OAuth sign-in (US-088).
+CONFIG_LV_USE_CANVAS=y
+CONFIG_LV_USE_QRCODE=y
