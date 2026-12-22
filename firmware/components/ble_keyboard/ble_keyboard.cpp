@@ -1642,6 +1642,15 @@ static void connect_task(void *arg)
         /* Open returned NULL -- no OPEN_EVENT will fire for this
          * attempt, so disarm the watchdog ourselves. */
         open_watchdog_stop();
+#if CONFIG_BT_GATTC_CACHE_NVS_FLASH
+        /* If the link came up but HID open still failed, the peer's
+         * GATT database may have changed; drop any cached NVS handles
+         * so the next attempt falls back to full GATT discovery. */
+        if (s_link_up) {
+            ESP_LOGW(TAG, "Clearing GATTC NVS cache after failed open on live link");
+            esp_ble_gattc_cache_clean(s_target_bda);
+        }
+#endif
         ESP_LOGW(TAG, "esp_hidh_dev_open attempt %d/%d failed, "
                  "retrying in %d ms...",
                  attempt + 1, CONNECT_RETRIES, CONNECT_RETRY_MS);
@@ -2581,6 +2590,9 @@ static esp_err_t ble_bring_up(void)
                 calloc((size_t)n, sizeof(*list));
             if (list && esp_ble_get_bond_device_list(&n, list) == ESP_OK) {
                 for (int i = 0; i < n; i++) {
+#if CONFIG_BT_GATTC_CACHE_NVS_FLASH
+                    esp_ble_gattc_cache_clean(list[i].bd_addr);
+#endif
                     esp_ble_remove_bond_device(list[i].bd_addr);
                 }
             }
@@ -2809,12 +2821,18 @@ extern "C" void ble_keyboard_forget_all(void)
                 (size_t)n * sizeof(*list));
             if (list && esp_ble_get_bond_device_list(&n, list) == ESP_OK) {
                 for (int i = 0; i < n; i++) {
+#if CONFIG_BT_GATTC_CACHE_NVS_FLASH
+                    esp_ble_gattc_cache_clean(list[i].bd_addr);
+#endif
                     esp_ble_remove_bond_device(list[i].bd_addr);
                 }
             }
             free(list);
         }
         for (int i = 0; i < s_bonded_count; i++) {
+#if CONFIG_BT_GATTC_CACHE_NVS_FLASH
+            esp_ble_gattc_cache_clean(s_bonded[i].bda);
+#endif
             esp_ble_remove_bond_device(s_bonded[i].bda);
         }
     }

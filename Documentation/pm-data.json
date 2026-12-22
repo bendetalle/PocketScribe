@@ -350,11 +350,11 @@
       "title": "Fast BLE keyboard wake-to-type via cached GATT handles (avoid reconnect discovery delay)",
       "category": "Hardware / BLE",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "linkedInitiative": "RD-019",
       "targetOKR": "OKR-04.2",
       "impact": "ble_keyboard.cpp:475-494 runs a full blocking esp_hidh_dev_open() GATT service discovery + report-map handshake on every keyboard reconnect (~1-3 s delay before first keystroke lands). Investigate caching GATT attribute handles in NVS (MicroSlate v3 ble_keyboard.cpp:36-60 pattern) or ESP-IDF GATT caching (CONFIG_BT_GATTC_CACHE_NVS_FLASH) so bonded keyboards can type immediately after link encryption.",
-      "resolution": "",
+      "resolution": "Resolved in US-086: enabled CONFIG_BT_GATTC_CACHE_NVS_FLASH=y in sdkconfig.defaults.xteink_x4_classic, added esp_ble_gattc_cache_clean() invalidation on ble_keyboard_forget_all() (immediate + s_forget_stack_pending) and on failed esp_hidh_dev_open() after s_link_up for clean full-discovery fallback.",
       "evidenceDataUrl": null,
       "evidenceFileName": null,
       "evidenceFileSize": null,
@@ -1925,7 +1925,7 @@
     {
       "id": "RD-019",
       "title": "Extended Active Battery Life & Instant BLE Keyboard Wake",
-      "horizon": "now",
+      "horizon": "done",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.2",
       "domain": "Hardware & Power",
@@ -1941,6 +1941,11 @@
       "backlogIds": [
         "BL-024",
         "BL-028"
+      ],
+      "bedrock": [
+        "Enabled CONFIG_PM_ENABLE=y, CONFIG_FREERTOS_USE_TICKLESS_IDLE=y, CONFIG_BT_CTRL_MODEM_SLEEP=y (MAIN_XTAL), esp_pm_configure() DFS + light_sleep_enable=true, and usb_msc ESP_PM_NO_LIGHT_SLEEP lock (US-084, BL-028)",
+        "Added configurable ble_tx_power_t (-9 dBm default via CONFIG_BT_CTRL_DFT_TX_POWER_LEVEL_N9 + esp_ble_tx_power_set()), NVS persistence, and Connectivity UI selector (US-085, BL-028)",
+        "Enabled CONFIG_BT_GATTC_CACHE_NVS_FLASH=y and esp_ble_gattc_cache_clean() invalidation on bond removal and failed open after s_link_up (US-086, BL-024)"
       ],
       "release": null,
       "themes": []
@@ -2097,7 +2102,7 @@
       "initiative": "RD-019",
       "targetKR": "OKR-04.2",
       "backlogId": "BL-024",
-      "status": "Todo"
+      "status": "Done"
     },
     {
       "id": "US-081",
@@ -3460,13 +3465,13 @@
         },
         {
           "baseline": "No PM / tickless idle (+3 dBm BLE TX, ~1-3 s reconnect discovery)",
-          "current": "US-084 & US-085 shipped (BL-028 Done); US-086 remaining in RD-019",
+          "current": "RD-019 shipped (US-084..US-086, BL-024 & BL-028 Done)",
           "decision": "Continue",
           "guardrail": "Zero regression in <= 100 ms keystroke-to-glass E-Ink latency or BLE keystroke reliability",
           "id": "OKR-04.2",
           "linkedInitiative": "RD-019",
           "metric": "active drafting power draw and BLE reconnect wake-to-type latency on Xteink X4 v2",
-          "score": 0.65,
+          "score": 1.0,
           "target": "Tickless idle + BLE modem sleep (-9 dBm default TX) & < 250 ms cached-GATT wake",
           "verb": "Reduce"
         },

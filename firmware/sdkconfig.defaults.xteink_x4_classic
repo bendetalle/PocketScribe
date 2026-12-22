@@ -36,3 +36,6 @@ CONFIG_BT_CTRL_LPCLK_SEL_MAIN_XTAL=y
 CONFIG_BT_CTRL_MAIN_XTAL_PU_DURING_LIGHT_SLEEP=y
 # Default BLE controller TX power to -9 dBm (desk range, US-085 / BL-028).
 CONFIG_BT_CTRL_DFT_TX_POWER_LEVEL_N9=y
+# Persist Bluedroid GATTC service/handle database in NVS so bonded
+# keyboards skip over-the-air GATT discovery on reconnect (US-086 / BL-024).
+CONFIG_BT_GATTC_CACHE_NVS_FLASH=y

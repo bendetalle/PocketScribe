@@ -4,6 +4,12 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
+> None currently active — `RD-019` graduated to **🟢 DONE**.
+
+---
+
+## ✅ Completed User Stories (`DONE` — `RD-019`)
+
 ### `US-084` — Enable ESP-IDF Power Management (`CONFIG_PM_ENABLE`), Tickless Idle & BLE Modem Sleep (`BL-028`)
 - **Initiative:** `RD-019` | **Target KR:** `OKR-04.2` | **Status:** `Done`
 - **Narrative:** As an Xteink X4 writer drafting long sessions away from a charger, I want ESP-IDF dynamic frequency scaling, FreeRTOS tickless idle, and BLE modem sleep enabled on `xteink_x4_classic` with safe PM locks around time-critical EPD SPI and Wi-Fi/USB transfers, so that active writing battery life extends significantly without hurting `≤ 100 ms` keystroke-to-glass latency.
@@ -31,7 +37,7 @@
     - **Then** a BLE TX Power selector (e.g., `Desk (-9 dBm)`, `Medium (-3 dBm)`, `Max (+3 dBm)`) updates the live radio setting immediately and survives reboot/deep sleep (and `web_client` / `linux` stubs compile cleanly).
 
 ### `US-086` — Implement Fast BLE Keyboard Wake-to-Type via Cached GATT Handles (`BL-024`)
-- **Initiative:** `RD-019` | **Target KR:** `OKR-04.2` | **Status:** `Todo`
+- **Initiative:** `RD-019` | **Target KR:** `OKR-04.2` | **Status:** `Done`
 - **Narrative:** As a writer whose BLE keyboard sleeps between paragraphs, I want PocketScribe to cache GATT service/HID report handles in NVS and skip redundant full service discovery on bonded reconnects, so that I can resume typing within `< 250 ms` of link encryption without a 1–3 second stall.
 - **Acceptance Criteria:**
   - **Scenario 1: Cached GATT Reconnect Path**
@@ -987,7 +993,7 @@
 | **BL-021** | Display keyboard shortcut beside each `F1` Menu / Setting item | Pocket Writing UX | Low | Done | `RD-015` | `OKR-01.2` | Added inline shortcut labels `(Ctrl+G)`, `(Ctrl+W)`, `(Ctrl+/)`, `(Ctrl+P)` to `F1` Menu items (`US-051`, `v0.13.0`). |
 | **BL-022** | Wrap-around cursor navigation on all menus and lists | Pocket Writing UX | Low | Done | `RD-016` | `OKR-01.2` | Implemented modulo/boundary wrap-around for `Up`/`Down` across `project_config.cpp` (`HomeScreenModel`), `binder_ui.cpp` (`BinderModel`), `outliner_ui.cpp` (`OutlinerModel`), `inspector_ui.cpp` (`FrontmatterInspectorModel`, `QuickPinPickerModel`), `pocketscribe_nav.cpp` (`+ New project`, `+ New scene`, Move Picker), and `editor_ui.cpp` (`F1` Menu, Settings, Theme/Layouts/FWU/Wi-Fi Scan/RootDocs/Format/USB MSC/File Browser), while preserving `PageUp`/`PageDown` clamping (`phase5_test` `142 checks`, `phase4_test` `194 checks`, `phase3_test` `81 checks`, `phase2`, WASM, ESP-IDF `xteink_x4_classic`). |
 | **BL-023** | Add Typewriter (centered active line) and Pagination (page-flip) writing modes alongside Scroll & Focus | Pocket Writing UX | Medium | Open | `RD-022` | `OKR-01.2` | PocketScribe currently supports Scroll (default) and Focus (`Ctrl+H`) modes. Adding MicroSlate-style **Typewriter** (single active line centered vertically for distraction-free flow) and **Pagination** (full-page flips eliminating per-line scroll E-Ink refreshes) would give long-form drafters more focused E-Ink writing modes with zero keystroke-path overhead. |
-| **BL-024** | Fast BLE keyboard wake-to-type via cached GATT handles (avoid reconnect discovery delay) | Hardware / BLE | Medium | Open | `RD-019` | `OKR-04.2` | `ble_keyboard.cpp:475-494` runs a full blocking `esp_hidh_dev_open()` GATT service discovery + report-map handshake on every keyboard reconnect (~1–3 s delay before first keystroke lands). Investigate caching GATT attribute handles in NVS (MicroSlate v3 `ble_keyboard.cpp:36-60` pattern) or ESP-IDF GATT caching (`CONFIG_BT_GATTC_CACHE_NVS_FLASH`) so bonded keyboards can type immediately after link encryption. |
+| **BL-024** | Fast BLE keyboard wake-to-type via cached GATT handles (avoid reconnect discovery delay) | Hardware / BLE | Medium | Done | `RD-019` | `OKR-04.2` | Resolved in `US-086`: enabled `CONFIG_BT_GATTC_CACHE_NVS_FLASH=y` in `sdkconfig.defaults.xteink_x4_classic`, added `esp_ble_gattc_cache_clean()` invalidation on `ble_keyboard_forget_all()` (immediate + `s_forget_stack_pending`) and on failed `esp_hidh_dev_open()` after `s_link_up` for clean full-discovery fallback. |
 | **BL-025** | Automatic SD-card backup & restore of device preferences, Wi-Fi & paired keyboard metadata | Hardware / Reliability | Medium | Open | `RD-020` | `OKR-03.1` | Currently device prefs, Wi-Fi credentials, and paired keyboard lists live solely in internal NVS flash and are lost on full flash erases or hardware swaps. Mirror non-sensitive prefs/config into `.pocketscribe/device_backup.json` (`sd_backup.h` pattern) and auto-restore on boot when NVS is empty. |
 | **BL-026** | Debug-only key-to-ink latency profiler (`BLE arrival -> draw -> SPI push -> EPD BUSY`) | E-Ink Performance | Low | Open | `RD-021` | `OKR-01.1` | Modeled on MicroSlate v3's `key_latency.h`: compile-gated debug timestamps logging exact millisecond breakdowns per keystroke/flush on real X4 hardware to provide automated empirical proof that future features keep typing `≤ 100 ms` with zero overhead in release builds. |
 | **BL-027** | Explicit `Ctrl+E` Clean vs. Fast E-Ink refresh mode toggle | E-Ink Performance | Low | Open | `RD-021` | `OKR-01.1` | PocketScribe's `UC8279` driver runs fast `0x90 PARTIAL_WINDOW` + `600 ms` `Settle` with `Ctrl+R` manual full clear (`display_xteink_epd.cpp:694-777`). Exposing an explicit `Ctrl+E` toggle between **Fast** (drafting) and **Clean** (razor-sharp proofreading) lets writers choose contrast vs. speed on demand. |

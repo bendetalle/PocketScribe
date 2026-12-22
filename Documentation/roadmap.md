@@ -6,18 +6,7 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-### `RD-019` — Extended Active Battery Life & Instant BLE Keyboard Wake
-- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.2` *(also advances `OKR-03.1` & `OKR-01.1`; Quality Guardrail: zero regression in `≤ 100 ms` keystroke-to-glass latency or BLE keyboard reliability)*
-- **Domain:** Hardware & Power | **Priority:** High | **Value / Effort:** High / Medium
-- **Traceability:** `BL-024`, `BL-028`
-- **Problem:** `sdkconfig.defaults` and `sdkconfig.defaults.xteink_x4_classic` leave ESP-IDF power management (`CONFIG_PM_ENABLE`, `CONFIG_FREERTOS_USE_TICKLESS_IDLE`, `CONFIG_BT_CTRL_MODEM_SLEEP`) off and run BLE TX power at `+3 dBm`, cutting active writing hours per charge by ~2×–3×, while `ble_keyboard.cpp` runs full blocking `esp_hidh_dev_open()` GATT discovery (~1–3 s stall) on every reconnect.
-- **Outcome:** PocketScribe automatically takes millisecond CPU and BLE modem micro-naps between keystrokes, defaults to low desk-range BLE TX power (`-9 dBm`), and lets bonded keyboards type immediately on wake (`< 250 ms`).
-- **Candidate Solution / Hypothesis:** Layer ESP-IDF tickless idle/BLE modem sleep, user-configurable BLE TX power (`-9 dBm` default via `esp_ble_tx_power_set()`), and NVS-cached GATT handles (`CONFIG_BT_GATTC_CACHE_NVS_FLASH` / cached handle routing) cleanly atop `RD-025`/`RD-026` BLE and sleep-concurrency fixes.
-- **User Stories (`NOW`):**
-  - `US-084` — Enable ESP-IDF Power Management (`CONFIG_PM_ENABLE`), Tickless Idle & BLE Modem Sleep (`BL-028`)
-  - `US-085` — Add Configurable Desk-Range BLE TX Power (`-9 dBm` Default) in `ble_keyboard` & Connectivity Settings (`BL-028`)
-  - `US-086` — Implement Fast BLE Keyboard Wake-to-Type via Cached GATT Handles (`BL-024`)
-- **Definition of Done (Initiative Gate):** `0` diff on `firmware/components/editor/editor.cpp`; host ASan/UBSan suites, `web_client` WASM, `linux/tools/gen_sdkconfig.py`, and ESP-IDF `xteink_x4_classic` builds all pass; independent context-free subagent audit `APPROVED`.
+> None currently active — `RD-019` graduated to **🟢 DONE**. Promote the next initiative from **🔭 LATER** (e.g. `RD-018`) to begin the next cycle.
 
 ---
 
@@ -85,6 +74,16 @@
 ---
 
 ## 🟢 DONE (Shipped Capabilities)
+
+### `RD-019` — Extended Active Battery Life & Instant BLE Keyboard Wake
+- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.2` *(also advances `OKR-03.1` & `OKR-01.1`, Score: `1.00`)*
+- **Domain:** Hardware & Power | **Priority:** High
+- **Shipped Capabilities (Production Bedrock):**
+  - Enabled `CONFIG_PM_ENABLE=y`, `CONFIG_FREERTOS_USE_TICKLESS_IDLE=y`, `CONFIG_BT_CTRL_MODEM_SLEEP=y` (`MAIN_XTAL` LP clock), `esp_pm_configure()` (`80`–`160 MHz` DFS + `light_sleep_enable=true`), and `usb_msc` `ESP_PM_NO_LIGHT_SLEEP` PM lock (`US-084`, `BL-028`, `4f42288`).
+  - Added configurable `ble_tx_power_t` (`-9 dBm` default via `CONFIG_BT_CTRL_DFT_TX_POWER_LEVEL_N9` + `esp_ble_tx_power_set()`), NVS persistence in `ble_kb`, and `Connectivity` UI selector (`US-085`, `BL-028`, `4359e41`).
+  - Enabled `CONFIG_BT_GATTC_CACHE_NVS_FLASH=y` and `esp_ble_gattc_cache_clean()` invalidation on bond removal and failed `esp_hidh_dev_open()` after `s_link_up` (`US-086`, `BL-024`).
+- **Delivered Stories:** `US-084`, `US-085`, `US-086`
+- **Resolved Backlog Items:** `BL-024`, `BL-028`
 
 ### `RD-026` — Sleep/Driver Concurrency, Modularization, Runtime Efficiency & History Cleanup *(`v0.20.2`)*
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(also advances `OKR-01.1` & `OKR-03.1`, Score: `1.00`)*
