@@ -502,6 +502,30 @@ int main(int argc, char **argv)
         CHECK(parsed_oauth.configured);
         CHECK(std::string(parsed_oauth.token) == "gho_test_token_123");
         CHECK(std::string(parsed_oauth.remote_path) == "Vault/Novel/");
+
+        /* US-089: GitHub /user/repos JSON array parser */
+        fprintf(stderr, "== RD-018 (US-089): GitHub repo list parser\n");
+        const char *repos_j =
+            "[{\"id\":1,\"full_name\":\"octocat/obsidian-vault\",\"private\":true,"
+            "\"default_branch\":\"main\",\"owner\":{\"login\":\"octocat\"}},"
+            "{\"id\":2,\"full_name\":\"octocat/notes\",\"private\":false,\"default_branch\":\"\"}]";
+        github_repo_t repos[4] = {};
+        int rcnt = 0;
+        CHECK(github_oauth_parse_repos(repos_j, strlen(repos_j), repos, 4, &rcnt));
+        CHECK(rcnt == 2);
+        CHECK(std::string(repos[0].full_name) == "octocat/obsidian-vault");
+        CHECK(repos[0].is_private == true);
+        CHECK(std::string(repos[0].default_branch) == "main");
+        CHECK(std::string(repos[1].full_name) == "octocat/notes");
+        CHECK(repos[1].is_private == false);
+        CHECK(std::string(repos[1].default_branch) == "main");
+
+        /* Clamped to max_repos and empty array */
+        CHECK(github_oauth_parse_repos(repos_j, strlen(repos_j), repos, 1, &rcnt));
+        CHECK(rcnt == 1);
+        CHECK(github_oauth_parse_repos("[]", 2, repos, 4, &rcnt));
+        CHECK(rcnt == 0);
+        CHECK(!github_oauth_parse_repos("{not_array}", 11, repos, 4, &rcnt));
     }
 
     fprintf(stderr, fails ? "\n%d check(s) FAILED\n" : "\nall checks passed\n", fails);

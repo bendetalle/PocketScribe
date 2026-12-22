@@ -26,6 +26,7 @@
 static const char *TAG = "gh.oauth";
 
 static constexpr size_t kMaxOAuthRespBytes = 16u * 1024u;
+static constexpr size_t kMaxReposRespBytes = 128u * 1024u;
 static constexpr int    kMaxJsonDepth      = 32;
 static constexpr int    kHttpTimeoutMs     = 20000;
 
@@ -223,6 +224,22 @@ bool parse_uint32(const char *&p, const char *end, uint32_t &out)
         out = (uint32_t)v;
     }
     return true;
+}
+
+bool parse_bool(const char *&p, const char *end, bool &out)
+{
+    skip_ws(p, end);
+    if (end - p >= 4 && memcmp(p, "true", 4) == 0) {
+        p += 4;
+        out = true;
+        return true;
+    }
+    if (end - p >= 5 && memcmp(p, "false", 5) == 0) {
+        p += 5;
+        out = false;
+        return true;
+    }
+    return false;
 }
 
 bool has_ctrl(const char *s)
@@ -538,6 +555,84 @@ bool github_oauth_parse_user(const char *json, size_t len, github_user_t *out)
     return true;
 }
 
+bool github_oauth_parse_repos(const char *json, size_t len,
+                              github_repo_t *out, int max_repos,
+                              int *out_count)
+{
+    if (out_count) *out_count = 0;
+    if (!json || len == 0 || !out || max_repos <= 0 || !out_count) return false;
+
+    const char *p = json;
+    const char *end = json + len;
+    skip_ws(p, end);
+    if (p >= end || *p != '[') return false;
+    p++;
+    skip_ws(p, end);
+    if (p < end && *p == ']') {
+        *out_count = 0;
+        return true;
+    }
+
+    int count = 0;
+    for (;;) {
+        skip_ws(p, end);
+        if (p >= end || *p != '{') return false;
+        p++;
+        skip_ws(p, end);
+
+        github_repo_t r;
+        memset(&r, 0, sizeof(r));
+        if (p < end && *p == '}') {
+            p++;
+        } else {
+            for (;;) {
+                std::string key;
+                if (!parse_string(p, end, key)) return false;
+                skip_ws(p, end);
+                if (p >= end || *p != ':') return false;
+                p++;
+                skip_ws(p, end);
+
+                if (key == "full_name" && p < end && *p == '"') {
+                    std::string val;
+                    if (!parse_string(p, end, val)) return false;
+                    if (!has_ctrl(val.c_str())) copy_fit(r.full_name, sizeof(r.full_name), val);
+                } else if (key == "default_branch" && p < end && *p == '"') {
+                    std::string val;
+                    if (!parse_string(p, end, val)) return false;
+                    if (!has_ctrl(val.c_str())) copy_fit(r.default_branch, sizeof(r.default_branch), val);
+                } else if (key == "private") {
+                    if (!parse_bool(p, end, r.is_private)) {
+                        if (!skip_value(p, end, 2)) return false;
+                    }
+                } else {
+                    if (!skip_value(p, end, 2)) return false;
+                }
+
+                skip_ws(p, end);
+                if (p < end && *p == ',') { p++; continue; }
+                if (p < end && *p == '}') { p++; break; }
+                return false;
+            }
+        }
+
+        if (r.full_name[0] != '\0' && count < max_repos) {
+            if (r.default_branch[0] == '\0') {
+                snprintf(r.default_branch, sizeof(r.default_branch), "%s", "main");
+            }
+            out[count++] = r;
+        }
+
+        skip_ws(p, end);
+        if (p < end && *p == ',') { p++; continue; }
+        if (p < end && *p == ']') { p++; break; }
+        return false;
+    }
+
+    *out_count = count;
+    return true;
+}
+
 /* ------------------------------------------------------------------ */
 /* Atomic git.cfg writer                                              */
 /* ------------------------------------------------------------------ */
@@ -643,6 +738,7 @@ esp_err_t oauth_http_req(const char *url,
                          const char *accept_hdr,
                          const char *body,
                          size_t body_len,
+                         size_t max_resp_bytes,
                          std::string &resp_out,
                          int *status_out,
                          char *err,
@@ -732,7 +828,7 @@ esp_err_t oauth_http_req(const char *url,
             return ESP_FAIL;
         }
         if (n == 0) break;
-        if (resp_out.size() + (size_t)n > kMaxOAuthRespBytes) {
+        if (resp_out.size() + (size_t)n > max_resp_bytes) {
             mbedtls_platform_zeroize(rb, sizeof(rb));
             esp_http_client_close(c);
             esp_http_client_cleanup(c);
@@ -772,6 +868,7 @@ esp_err_t github_oauth_request_device_code(const char *client_id,
                                  NULL,
                                  "application/json",
                                  body.data(), body.size(),
+                                 kMaxOAuthRespBytes,
                                  resp, &status, err, err_sz);
     if (e != ESP_OK) return e;
     if (status < 200 || status >= 300) {
@@ -810,6 +907,7 @@ github_oauth_poll_status_t github_oauth_poll_token(const char *client_id,
                                  NULL,
                                  "application/json",
                                  body.data(), body.size(),
+                                 kMaxOAuthRespBytes,
                                  resp, &status, err, err_sz);
     if (!body.empty()) mbedtls_platform_zeroize(&body[0], body.size());
     if (e != ESP_OK) return GITHUB_OAUTH_ERROR;
@@ -840,6 +938,7 @@ esp_err_t github_oauth_fetch_user(const char *token,
                                  token,
                                  "application/vnd.github+json",
                                  NULL, 0,
+                                 kMaxOAuthRespBytes,
                                  resp, &status, err, err_sz);
     if (e != ESP_OK) return e;
     if (status < 200 || status >= 300) {
@@ -990,4 +1089,88 @@ void github_oauth_cancel_async(void)
 bool github_oauth_is_running(void)
 {
     return __atomic_load_n(&s_running, __ATOMIC_ACQUIRE) != 0;
+}
+
+esp_err_t github_oauth_list_repos(const char *token,
+                                  github_repo_t *out, int max_repos,
+                                  int *out_count,
+                                  char *err, size_t err_sz)
+{
+    if (out_count) *out_count = 0;
+    if (!token || !token[0] || !out || max_repos <= 0 || !out_count) {
+        return ESP_ERR_INVALID_ARG;
+    }
+    std::string resp;
+    int status = 0;
+    esp_err_t e = oauth_http_req(
+        "https://api.github.com/user/repos?sort=updated&per_page=20&affiliation=owner,collaborator,organization_member",
+        HTTP_METHOD_GET,
+        NULL,
+        token,
+        "application/vnd.github+json",
+        NULL, 0,
+        kMaxReposRespBytes,
+        resp, &status, err, err_sz);
+    if (e != ESP_OK) return e;
+    if (status < 200 || status >= 300) {
+        char msg[64];
+        snprintf(msg, sizeof(msg), "GitHub repos HTTP %d", status);
+        set_err(err, err_sz, msg);
+        return ESP_FAIL;
+    }
+    if (!github_oauth_parse_repos(resp.data(), resp.size(), out, max_repos, out_count)) {
+        set_err(err, err_sz, "Failed to parse GitHub repos");
+        return ESP_FAIL;
+    }
+    return ESP_OK;
+}
+
+namespace {
+
+struct ReposJob {
+    char token[256];
+    github_repos_cb_t cb;
+    void *user_ctx;
+};
+
+void repos_worker(void *arg)
+{
+    ReposJob *job = (ReposJob *)arg;
+    static constexpr int kMaxFetchRepos = 20;
+    github_repo_t *repos = (github_repo_t *)calloc(kMaxFetchRepos, sizeof(github_repo_t));
+    int count = 0;
+    char err[128] = {};
+    esp_err_t e = ESP_ERR_NO_MEM;
+    if (repos) {
+        e = github_oauth_list_repos(job->token, repos, kMaxFetchRepos, &count, err, sizeof(err));
+    } else {
+        snprintf(err, sizeof(err), "Out of memory");
+    }
+    if (job->cb) {
+        job->cb(e, repos, count, err, job->user_ctx);
+    }
+    free(repos);
+    github_oauth_zeroize_str(job->token, sizeof(job->token));
+    free(job);
+    vTaskDelete(NULL);
+}
+
+} /* namespace */
+
+esp_err_t github_oauth_list_repos_async(const char *token,
+                                        github_repos_cb_t cb,
+                                        void *user_ctx)
+{
+    if (!token || !token[0] || !cb) return ESP_ERR_INVALID_ARG;
+    ReposJob *job = (ReposJob *)calloc(1, sizeof(ReposJob));
+    if (!job) return ESP_ERR_NO_MEM;
+    snprintf(job->token, sizeof(job->token), "%s", token);
+    job->cb = cb;
+    job->user_ctx = user_ctx;
+    if (xTaskCreate(repos_worker, "gh_repos", 8192, job, 3, NULL) != pdPASS) {
+        github_oauth_zeroize_str(job->token, sizeof(job->token));
+        free(job);
+        return ESP_FAIL;
+    }
+    return ESP_OK;
 }

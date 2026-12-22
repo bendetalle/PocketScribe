@@ -117,6 +117,28 @@ esp_err_t github_oauth_start_async(const char *client_id,
 void github_oauth_cancel_async(void);
 bool github_oauth_is_running(void);
 
+/* Parse GET https://api.github.com/user/repos JSON array. */
+bool github_oauth_parse_repos(const char *json, size_t len,
+                              github_repo_t *out, int max_repos,
+                              int *out_count);
+
+/* Synchronous GET https://api.github.com/user/repos. */
+esp_err_t github_oauth_list_repos(const char *token,
+                                  github_repo_t *out, int max_repos,
+                                  int *out_count,
+                                  char *err, size_t err_sz);
+
+typedef void (*github_repos_cb_t)(esp_err_t err,
+                                  const github_repo_t *repos,
+                                  int count,
+                                  const char *err_msg,
+                                  void *user_ctx);
+
+/* Background repo fetch (caller-safe: copies token before returning). */
+esp_err_t github_oauth_list_repos_async(const char *token,
+                                        github_repos_cb_t cb,
+                                        void *user_ctx);
+
 #ifdef __cplusplus
 }
 #endif

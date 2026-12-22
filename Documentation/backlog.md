@@ -35,7 +35,7 @@
     - **Then** Wi-Fi connects automatically if offline (using `s_sync_wifi_owned` settle discipline), an E-Ink-optimized high-contrast `lv_qrcode` (`verification_uri_complete` or `verification_uri`) + prominent `user_code` + remaining expiry countdown render on screen without blocking the LVGL task, and pressing `Esc`/`Back` cancels polling, cleans up the modal, and settles owned Wi-Fi.
 
 ### `US-089` — On-Device GitHub Repository, Branch & `Word-Smith/` Picker
-- **Initiative:** `RD-018` | **Target KR:** `OKR-04.3`, `OKR-02.1` | **Status:** `Todo`
+- **Initiative:** `RD-018` | **Target KR:** `OKR-04.3`, `OKR-02.1` | **Status:** `Done`
 - **Narrative:** As a writer who just approved PocketScribe on my phone, I want to pick my GitHub repository (public or private) and bind it to a local project or `Word-Smith/` folder right on the X4 screen, so that I can start syncing my Obsidian vault immediately without touching a computer.
 - **Acceptance Criteria:**
   - **Scenario 1: Authenticated Repository List & Wrap-Around Picker**

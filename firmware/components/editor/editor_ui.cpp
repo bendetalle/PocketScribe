@@ -8931,12 +8931,46 @@ static lv_obj_t   *s_gh_qr_title_lbl   = NULL;
 static lv_obj_t   *s_gh_qr_status_lbl  = NULL;
 static lv_obj_t   *s_gh_qr_widget      = NULL;
 static lv_obj_t   *s_gh_qr_code_lbl    = NULL;
+static lv_obj_t   *s_gh_picker_lbl     = NULL;
 static lv_obj_t   *s_gh_qr_hint_lbl    = NULL;
 static lv_timer_t *s_gh_qr_timer       = NULL;
 static bool        s_gh_qr_finished    = false;
 static uint32_t    s_gh_qr_deadline_ms = 0;
 static char        s_gh_token[256]     = "";
 static github_user_t s_gh_user         = {};
+
+enum gh_flow_step_t {
+    GH_STEP_QR = 0,
+    GH_STEP_LOADING_REPOS,
+    GH_STEP_PICK_REPO,
+    GH_STEP_PICK_TARGET,
+    GH_STEP_PICK_SUBPATH,
+    GH_STEP_SYNC_PROMPT,
+};
+
+struct GhTargetEntry {
+    char label[80];
+    char dir[96];
+    char create_proj_name[PROJECT_NAME_MAX + 1];
+    bool is_new_proj;
+    bool is_word_smith;
+};
+
+static constexpr int kGhMaxRepos   = 20;
+static constexpr int kGhMaxTargets = 24;
+static constexpr int kGhVisRows    = 8;
+
+static gh_flow_step_t s_gh_step = GH_STEP_QR;
+static github_repo_t  s_gh_repos[kGhMaxRepos];
+static int            s_gh_repo_count = 0;
+static int            s_gh_repo_sel   = 0;
+static GhTargetEntry  s_gh_targets[kGhMaxTargets];
+static int            s_gh_target_count = 0;
+static int            s_gh_target_sel   = 0;
+static int            s_gh_subpath_sel  = 0;
+static char           s_gh_subpath_buf[96] = "";
+static int            s_gh_subpath_pos  = 0;
+static char           s_gh_bound_dir[96] = "";
 
 static void gh_qr_clear_secrets(void)
 {
@@ -8964,6 +8998,13 @@ static void gh_qr_close(bool cancel_oauth)
     s_gh_qr_open = false;
     s_gh_qr_finished = false;
     s_gh_qr_deadline_ms = 0;
+    s_gh_step = GH_STEP_QR;
+    s_gh_repo_count = 0;
+    s_gh_target_count = 0;
+    s_gh_subpath_buf[0] = '\0';
+    s_gh_subpath_pos = 0;
+    s_gh_bound_dir[0] = '\0';
+    if (s_gh_picker_lbl) lv_obj_add_flag(s_gh_picker_lbl, LV_OBJ_FLAG_HIDDEN);
     if (s_gh_qr_panel) lv_obj_add_flag(s_gh_qr_panel, LV_OBJ_FLAG_HIDDEN);
     gh_qr_clear_secrets();
     sync_wifi_settle();
@@ -9026,6 +9067,14 @@ static void gh_qr_ensure_panel(void)
     lv_obj_set_style_text_color(s_gh_qr_code_lbl, theme_fg(), 0);
     lv_obj_add_flag(s_gh_qr_code_lbl, LV_OBJ_FLAG_HIDDEN);
 
+    s_gh_picker_lbl = lv_label_create(s_gh_qr_panel);
+    lv_obj_set_style_text_font(s_gh_picker_lbl, FONT_14, 0);
+    lv_obj_set_style_text_color(s_gh_picker_lbl, theme_fg(), 0);
+    lv_obj_set_width(s_gh_picker_lbl, LV_PCT(100));
+    lv_obj_set_style_text_align(s_gh_picker_lbl, LV_TEXT_ALIGN_LEFT, 0);
+    lv_label_set_long_mode(s_gh_picker_lbl, LV_LABEL_LONG_CLIP);
+    lv_obj_add_flag(s_gh_picker_lbl, LV_OBJ_FLAG_HIDDEN);
+
     s_gh_qr_hint_lbl = lv_label_create(s_gh_qr_panel);
     lv_obj_set_style_text_font(s_gh_qr_hint_lbl, FONT_11, 0);
     lv_obj_set_style_text_color(s_gh_qr_hint_lbl, theme_fg(), 0);
@@ -9058,6 +9107,253 @@ struct GhOAuthUiMsg {
     char token[256];
     char err[128];
 };
+
+static void gh_picker_render(void)
+{
+    if (!s_gh_qr_panel || !s_gh_picker_lbl) return;
+    lv_obj_add_flag(s_gh_qr_widget, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_add_flag(s_gh_qr_code_lbl, LV_OBJ_FLAG_HIDDEN);
+    lv_obj_remove_flag(s_gh_picker_lbl, LV_OBJ_FLAG_HIDDEN);
+
+    std::string text;
+    if (s_gh_step == GH_STEP_PICK_REPO) {
+        char hdr[80];
+        snprintf(hdr, sizeof(hdr), "Select GitHub repository (%d/%d):",
+                 s_gh_repo_sel + 1, s_gh_repo_count);
+        lv_label_set_text(s_gh_qr_status_lbl, hdr);
+        int start = 0;
+        if (s_gh_repo_count > kGhVisRows) {
+            start = s_gh_repo_sel - kGhVisRows / 2;
+            if (start < 0) start = 0;
+            if (start + kGhVisRows > s_gh_repo_count) start = s_gh_repo_count - kGhVisRows;
+        }
+        int end = std::min(s_gh_repo_count, start + kGhVisRows);
+        for (int i = start; i < end; i++) {
+            char row[192];
+            snprintf(row, sizeof(row), "%s %s [%s] (%s)\n",
+                     (i == s_gh_repo_sel) ? ">" : " ",
+                     s_gh_repos[i].full_name,
+                     s_gh_repos[i].is_private ? "priv" : "pub",
+                     s_gh_repos[i].default_branch);
+            text += row;
+        }
+        lv_label_set_text(s_gh_picker_lbl, text.c_str());
+        lv_label_set_text(s_gh_qr_hint_lbl, "Up/Down: move  |  Enter: select  |  Esc: cancel");
+    } else if (s_gh_step == GH_STEP_PICK_TARGET) {
+        char hdr[160];
+        snprintf(hdr, sizeof(hdr), "Bind %s to:", s_gh_repos[s_gh_repo_sel].full_name);
+        lv_label_set_text(s_gh_qr_status_lbl, hdr);
+        int start = 0;
+        if (s_gh_target_count > kGhVisRows) {
+            start = s_gh_target_sel - kGhVisRows / 2;
+            if (start < 0) start = 0;
+            if (start + kGhVisRows > s_gh_target_count) start = s_gh_target_count - kGhVisRows;
+        }
+        int end = std::min(s_gh_target_count, start + kGhVisRows);
+        for (int i = start; i < end; i++) {
+            char row[112];
+            snprintf(row, sizeof(row), "%s %s\n",
+                     (i == s_gh_target_sel) ? ">" : " ",
+                     s_gh_targets[i].label);
+            text += row;
+        }
+        lv_label_set_text(s_gh_picker_lbl, text.c_str());
+        lv_label_set_text(s_gh_qr_hint_lbl, "Up/Down: move  |  Enter: select  |  Esc: back");
+    } else if (s_gh_step == GH_STEP_PICK_SUBPATH) {
+        char hdr[160];
+        snprintf(hdr, sizeof(hdr), "Vault subfolder in %s:", s_gh_repos[s_gh_repo_sel].full_name);
+        lv_label_set_text(s_gh_qr_status_lbl, hdr);
+        char row0[64];
+        snprintf(row0, sizeof(row0), "%s Repo root (no subfolder)\n",
+                 (s_gh_subpath_sel == 0) ? ">" : " ");
+        char row1[140];
+        snprintf(row1, sizeof(row1), "%s Subfolder: %s%s\n",
+                 (s_gh_subpath_sel == 1) ? ">" : " ",
+                 s_gh_subpath_buf[0] ? s_gh_subpath_buf : "(type path...)",
+                 (s_gh_subpath_sel == 1) ? "_" : "");
+        text = std::string(row0) + row1;
+        lv_label_set_text(s_gh_picker_lbl, text.c_str());
+        lv_label_set_text(s_gh_qr_hint_lbl, "Up/Down: option  |  Enter: save git.cfg  |  Esc: back");
+    }
+    gh_qr_show_panel();
+}
+
+static void gh_build_targets_for_repo(const github_repo_t *repo)
+{
+    s_gh_target_count = 0;
+    s_gh_target_sel = 0;
+
+    int np = 0;
+    project_name_t *plist = project_list(&np);
+    for (int i = 0; plist && i < np && s_gh_target_count < kGhMaxTargets - 2; i++) {
+        GhTargetEntry &e = s_gh_targets[s_gh_target_count++];
+        memset(&e, 0, sizeof(e));
+        snprintf(e.label, sizeof(e.label), "Project: %s", plist[i]);
+        project_dir(plist[i], e.dir, sizeof(e.dir));
+    }
+    free(plist);
+
+    /* "+ New project: <repo_short_name>" if not already present */
+    if (s_gh_target_count < kGhMaxTargets - 1 && repo) {
+        const char *slash = strrchr(repo->full_name, '/');
+        const char *raw = slash ? (slash + 1) : repo->full_name;
+        char pname[PROJECT_NAME_MAX + 1];
+        int j = 0;
+        for (int i = 0; raw[i] && j < PROJECT_NAME_MAX; i++) {
+            char c = raw[i];
+            if (c == '/' || c == '\\' || c == ':') c = '-';
+            if (j == 0 && c == '.') continue;
+            pname[j++] = c;
+        }
+        pname[j] = '\0';
+        if (pname[0] && !project_exists(pname)) {
+            GhTargetEntry &e = s_gh_targets[s_gh_target_count++];
+            memset(&e, 0, sizeof(e));
+            snprintf(e.label, sizeof(e.label), "+ New project: %s", pname);
+            snprintf(e.create_proj_name, sizeof(e.create_proj_name), "%s", pname);
+            project_dir(pname, e.dir, sizeof(e.dir));
+            e.is_new_proj = true;
+        }
+    }
+
+    char ws_dir[64];
+    companion_ws_sync_dir(ws_dir, sizeof(ws_dir));
+    if (ws_dir[0] && s_gh_target_count < kGhMaxTargets) {
+        GhTargetEntry &e = s_gh_targets[s_gh_target_count++];
+        memset(&e, 0, sizeof(e));
+        snprintf(e.label, sizeof(e.label), "Word-Smith (companion vault)");
+        snprintf(e.dir, sizeof(e.dir), "%s", ws_dir);
+        e.is_word_smith = true;
+    }
+}
+
+struct GhReposUiMsg {
+    esp_err_t err;
+    github_repo_t repos[kGhMaxRepos];
+    int count;
+    char err_msg[128];
+};
+
+static void gh_repos_async_ui(void *arg)
+{
+    GhReposUiMsg *m = (GhReposUiMsg *)arg;
+    if (!m) return;
+    if (!s_gh_qr_open || s_gh_step != GH_STEP_LOADING_REPOS) {
+        free(m);
+        return;
+    }
+    if (m->err != ESP_OK) {
+        s_gh_qr_finished = true;
+        s_gh_step = GH_STEP_QR;
+        lv_label_set_text(s_gh_qr_status_lbl,
+                          m->err_msg[0] ? m->err_msg : "Failed to list GitHub repos");
+        lv_label_set_text(s_gh_qr_hint_lbl, "Enter / Esc: close");
+        gh_qr_clear_secrets();
+        sync_wifi_settle();
+        gh_qr_show_panel();
+        free(m);
+        return;
+    }
+    if (m->count <= 0) {
+        s_gh_qr_finished = true;
+        s_gh_step = GH_STEP_QR;
+        lv_label_set_text(s_gh_qr_status_lbl, "No accessible repositories found");
+        lv_label_set_text(s_gh_qr_hint_lbl, "Enter / Esc: close");
+        gh_qr_clear_secrets();
+        sync_wifi_settle();
+        gh_qr_show_panel();
+        free(m);
+        return;
+    }
+    s_gh_repo_count = m->count;
+    memcpy(s_gh_repos, m->repos, (size_t)m->count * sizeof(github_repo_t));
+    s_gh_repo_sel = 0;
+    s_gh_step = GH_STEP_PICK_REPO;
+    gh_picker_render();
+    free(m);
+}
+
+static void gh_repos_cb(esp_err_t err, const github_repo_t *repos,
+                        int count, const char *err_msg, void *user_ctx)
+{
+    (void)user_ctx;
+    GhReposUiMsg *m = (GhReposUiMsg *)calloc(1, sizeof(GhReposUiMsg));
+    if (!m) return;
+    m->err = err;
+    m->count = (count > kGhMaxRepos) ? kGhMaxRepos : count;
+    if (repos && m->count > 0) {
+        memcpy(m->repos, repos, (size_t)m->count * sizeof(github_repo_t));
+    }
+    if (err_msg) snprintf(m->err_msg, sizeof(m->err_msg), "%s", err_msg);
+    if (lv_async_call(gh_repos_async_ui, m) != LV_RESULT_OK) {
+        free(m);
+    }
+}
+
+static void gh_commit_binding(void)
+{
+    if (s_gh_repo_sel < 0 || s_gh_repo_sel >= s_gh_repo_count ||
+        s_gh_target_sel < 0 || s_gh_target_sel >= s_gh_target_count) {
+        gh_qr_close(false);
+        return;
+    }
+    const github_repo_t &repo = s_gh_repos[s_gh_repo_sel];
+    const GhTargetEntry &tgt = s_gh_targets[s_gh_target_sel];
+
+    if (tgt.is_new_proj && tgt.create_proj_name[0]) {
+        if (project_create(tgt.create_proj_name) != ESP_OK && !sd_card_is_dir(tgt.dir)) {
+            s_gh_qr_finished = true;
+            s_gh_step = GH_STEP_QR;
+            if (s_gh_picker_lbl) lv_obj_add_flag(s_gh_picker_lbl, LV_OBJ_FLAG_HIDDEN);
+            lv_label_set_text(s_gh_qr_status_lbl, "Failed to create project folder");
+            lv_label_set_text(s_gh_qr_hint_lbl, "Enter / Esc: close");
+            gh_qr_clear_secrets();
+            sync_wifi_settle();
+            gh_qr_show_panel();
+            return;
+        }
+    } else if (tgt.is_word_smith && !sd_card_is_dir(tgt.dir)) {
+        sd_card_mkdir(tgt.dir);
+    }
+
+    char repo_url[192];
+    snprintf(repo_url, sizeof(repo_url), "https://github.com/%s.git", repo.full_name);
+    const char *subpath = (s_gh_subpath_sel == 1) ? s_gh_subpath_buf : "";
+
+    bool saved = github_oauth_write_git_cfg(
+        tgt.dir,
+        repo_url,
+        repo.default_branch,
+        s_gh_token,
+        s_gh_user.login,
+        s_gh_user.name,
+        s_gh_user.email,
+        subpath);
+
+    gh_qr_clear_secrets();
+    if (s_gh_picker_lbl) lv_obj_add_flag(s_gh_picker_lbl, LV_OBJ_FLAG_HIDDEN);
+
+    if (!saved) {
+        s_gh_qr_finished = true;
+        s_gh_step = GH_STEP_QR;
+        lv_label_set_text(s_gh_qr_status_lbl, "Failed to write git.cfg (check subpath)");
+        lv_label_set_text(s_gh_qr_hint_lbl, "Enter / Esc: close");
+        sync_wifi_settle();
+        gh_qr_show_panel();
+        return;
+    }
+
+    pocketscribe::project_config_load(tgt.dir);
+    pocketscribe_modal_on_project_synced(tgt.dir);
+    snprintf(s_gh_bound_dir, sizeof(s_gh_bound_dir), "%s", tgt.dir);
+    s_gh_step = GH_STEP_SYNC_PROMPT;
+    s_gh_qr_finished = false;
+    char msg[224];
+    snprintf(msg, sizeof(msg), "Connected %s!\n\nStart initial sync now?", repo.full_name);
+    lv_label_set_text(s_gh_qr_status_lbl, msg);
+    lv_label_set_text(s_gh_qr_hint_lbl, "Enter: Sync now  |  Esc: Done");
+    gh_qr_show_panel();
+}
 
 static void gh_oauth_async_ui(void *arg)
 {
@@ -9105,17 +9401,24 @@ static void gh_oauth_async_ui(void *arg)
         break;
     case GITHUB_OAUTH_SUCCESS: {
         gh_qr_stop_timer();
-        s_gh_qr_finished = true;
         snprintf(s_gh_token, sizeof(s_gh_token), "%s", m->token);
         s_gh_user = m->user;
         lv_obj_add_flag(s_gh_qr_widget, LV_OBJ_FLAG_HIDDEN);
         lv_obj_add_flag(s_gh_qr_code_lbl, LV_OBJ_FLAG_HIDDEN);
+        s_gh_step = GH_STEP_LOADING_REPOS;
         char okbuf[128];
-        snprintf(okbuf, sizeof(okbuf), "Signed in as @%s!",
+        snprintf(okbuf, sizeof(okbuf), "Signed in as @%s.\nLoading repositories...",
                  s_gh_user.login[0] ? s_gh_user.login : "GitHub user");
         lv_label_set_text(s_gh_qr_status_lbl, okbuf);
-        lv_label_set_text(s_gh_qr_hint_lbl, "Enter / Esc: close");
-        sync_wifi_settle();
+        lv_label_set_text(s_gh_qr_hint_lbl, "Esc: cancel");
+        if (github_oauth_list_repos_async(s_gh_token, gh_repos_cb, NULL) != ESP_OK) {
+            s_gh_qr_finished = true;
+            s_gh_step = GH_STEP_QR;
+            lv_label_set_text(s_gh_qr_status_lbl, "Failed to start repository fetch");
+            lv_label_set_text(s_gh_qr_hint_lbl, "Enter / Esc: close");
+            gh_qr_clear_secrets();
+            sync_wifi_settle();
+        }
         break;
     }
     case GITHUB_OAUTH_FAILED:
@@ -9196,8 +9499,15 @@ static void open_gh_qr_signin(void)
     s_gh_qr_open = true;
     s_gh_qr_finished = false;
     s_gh_qr_deadline_ms = 0;
+    s_gh_step = GH_STEP_QR;
+    s_gh_repo_count = 0;
+    s_gh_target_count = 0;
+    s_gh_subpath_buf[0] = '\0';
+    s_gh_subpath_pos = 0;
+    s_gh_bound_dir[0] = '\0';
     lv_obj_add_flag(s_gh_qr_widget, LV_OBJ_FLAG_HIDDEN);
     lv_obj_add_flag(s_gh_qr_code_lbl, LV_OBJ_FLAG_HIDDEN);
+    if (s_gh_picker_lbl) lv_obj_add_flag(s_gh_picker_lbl, LV_OBJ_FLAG_HIDDEN);
     lv_label_set_text(s_gh_qr_hint_lbl, "Esc: cancel");
 
     if (!wifi_manager_network_up()) {
@@ -9218,6 +9528,87 @@ static void open_gh_qr_signin(void)
 
 static void handle_gh_qr_key(const kb_event_t *ev)
 {
+    if (s_gh_step == GH_STEP_PICK_REPO && s_gh_repo_count > 0) {
+        if (ev->keycode == KB_KEY_UP) {
+            s_gh_repo_sel = (s_gh_repo_sel - 1 + s_gh_repo_count) % s_gh_repo_count;
+            gh_picker_render();
+        } else if (ev->keycode == KB_KEY_DOWN) {
+            s_gh_repo_sel = (s_gh_repo_sel + 1) % s_gh_repo_count;
+            gh_picker_render();
+        } else if (ev->keycode == KB_KEY_PAGEUP) {
+            s_gh_repo_sel = std::max(0, s_gh_repo_sel - kGhVisRows);
+            gh_picker_render();
+        } else if (ev->keycode == KB_KEY_PAGEDOWN) {
+            s_gh_repo_sel = std::min(s_gh_repo_count - 1, s_gh_repo_sel + kGhVisRows);
+            gh_picker_render();
+        } else if (ev->keycode == KB_KEY_ENTER) {
+            gh_build_targets_for_repo(&s_gh_repos[s_gh_repo_sel]);
+            s_gh_step = GH_STEP_PICK_TARGET;
+            gh_picker_render();
+        } else if (ev->keycode == KB_KEY_ESCAPE) {
+            gh_qr_close(true);
+        }
+        return;
+    }
+
+    if (s_gh_step == GH_STEP_PICK_TARGET && s_gh_target_count > 0) {
+        if (ev->keycode == KB_KEY_UP) {
+            s_gh_target_sel = (s_gh_target_sel - 1 + s_gh_target_count) % s_gh_target_count;
+            gh_picker_render();
+        } else if (ev->keycode == KB_KEY_DOWN) {
+            s_gh_target_sel = (s_gh_target_sel + 1) % s_gh_target_count;
+            gh_picker_render();
+        } else if (ev->keycode == KB_KEY_PAGEUP) {
+            s_gh_target_sel = std::max(0, s_gh_target_sel - kGhVisRows);
+            gh_picker_render();
+        } else if (ev->keycode == KB_KEY_PAGEDOWN) {
+            s_gh_target_sel = std::min(s_gh_target_count - 1, s_gh_target_sel + kGhVisRows);
+            gh_picker_render();
+        } else if (ev->keycode == KB_KEY_ENTER) {
+            s_gh_subpath_sel = 0;
+            s_gh_subpath_buf[0] = '\0';
+            s_gh_subpath_pos = 0;
+            s_gh_step = GH_STEP_PICK_SUBPATH;
+            gh_picker_render();
+        } else if (ev->keycode == KB_KEY_ESCAPE) {
+            s_gh_step = GH_STEP_PICK_REPO;
+            gh_picker_render();
+        }
+        return;
+    }
+
+    if (s_gh_step == GH_STEP_PICK_SUBPATH) {
+        if (ev->keycode == KB_KEY_UP || ev->keycode == KB_KEY_DOWN) {
+            s_gh_subpath_sel = 1 - s_gh_subpath_sel;
+            gh_picker_render();
+        } else if (ev->keycode == KB_KEY_ENTER) {
+            gh_commit_binding();
+        } else if (ev->keycode == KB_KEY_ESCAPE) {
+            s_gh_step = GH_STEP_PICK_TARGET;
+            gh_picker_render();
+        } else if (s_gh_subpath_sel == 1) {
+            text_field_key(s_gh_subpath_buf, sizeof(s_gh_subpath_buf), &s_gh_subpath_pos, ev);
+            gh_picker_render();
+        }
+        return;
+    }
+
+    if (s_gh_step == GH_STEP_SYNC_PROMPT) {
+        if (ev->keycode == KB_KEY_ENTER) {
+            char dir[96];
+            snprintf(dir, sizeof(dir), "%s", s_gh_bound_dir);
+            if (dir[0] && git_sync_get_state() != GIT_SYNC_IN_PROGRESS) {
+                if (git_sync_start(dir, GIT_SYNC_BOTH) == ESP_OK) {
+                    set_status_with_timeout("Git: syncing...", 0);
+                }
+            }
+            gh_qr_close(false);
+        } else if (ev->keycode == KB_KEY_ESCAPE) {
+            gh_qr_close(false);
+        }
+        return;
+    }
+
     if (ev->keycode == KB_KEY_ESCAPE) {
         gh_qr_close(true);
     } else if (ev->keycode == KB_KEY_ENTER && s_gh_qr_finished) {
