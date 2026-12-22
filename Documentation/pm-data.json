@@ -664,6 +664,25 @@
   "releases": [
     {
       "backlogIds": [
+        "BL-024",
+        "BL-028"
+      ],
+      "commitSha": "f93df4d",
+      "date": "2026-12-22",
+      "initiativeId": "RD-019",
+      "notes": "Shipped RD-019 (US-084..US-086): enabled CONFIG_PM_ENABLE, CONFIG_FREERTOS_USE_TICKLESS_IDLE, CONFIG_BT_CTRL_MODEM_SLEEP (MAIN_XTAL), light_sleep_enable=true, and usb_msc ESP_PM_NO_LIGHT_SLEEP lock (4f42288); added configurable ble_tx_power_t (-9 dBm default via CONFIG_BT_CTRL_DFT_TX_POWER_LEVEL_N9 + esp_ble_tx_power_set()) with NVS persistence and Connectivity UI selector (4359e41); enabled CONFIG_BT_GATTC_CACHE_NVS_FLASH=y and esp_ble_gattc_cache_clean() invalidation (f93df4d). Zero editor.cpp changes; 9/9 host ASan/UBSan, WASM, Linux config, and ESP-IDF xteink_x4_classic (52% free) pass; audited APPROVED.",
+      "repoUrl": "https://github.com/bendetalle/PocketScribe",
+      "storyIds": [
+        "US-084",
+        "US-085",
+        "US-086"
+      ],
+      "title": "Extended Active Battery Life & Instant BLE Keyboard Wake",
+      "type": "minor",
+      "version": "v0.21.0"
+    },
+    {
+      "backlogIds": [
         "BL-043"
       ],
       "commitSha": "2c752cf",
@@ -1947,7 +1966,8 @@
         "Added configurable ble_tx_power_t (-9 dBm default via CONFIG_BT_CTRL_DFT_TX_POWER_LEVEL_N9 + esp_ble_tx_power_set()), NVS persistence, and Connectivity UI selector (US-085, BL-028)",
         "Enabled CONFIG_BT_GATTC_CACHE_NVS_FLASH=y and esp_ble_gattc_cache_clean() invalidation on bond removal and failed open after s_link_up (US-086, BL-024)"
       ],
-      "release": null,
+      "release": "v0.21.0",
+      "commits": "4f42288..f93df4d",
       "themes": []
     },
     {

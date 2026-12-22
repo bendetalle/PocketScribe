@@ -4,6 +4,17 @@
 
 ---
 
+## `v0.21.0` — Extended Active Battery Life & Instant BLE Keyboard Wake (`RD-019`)
+- **Date:** 2026-12-22
+- **Commit:** `f93df4d` *(RD-019 commits: `4f42288`, `4359e41`, `f93df4d`)*
+- **Initiative:** `RD-019` (`OKR-04.2`) — **graduated to `DONE`** (`Score: 1.00`)
+- **Stories:** `US-084` (`Done`), `US-085` (`Done`), `US-086` (`Done`) | **Backlog:** `BL-024` (`Done`), `BL-028` (`Done`)
+- **Highlights:**
+  - **Active Power Management & USB MSC Guard (`US-084`, `BL-028`, `4f42288`):** Enabled `CONFIG_PM_ENABLE=y`, `CONFIG_FREERTOS_USE_TICKLESS_IDLE=y`, and `CONFIG_BT_CTRL_MODEM_SLEEP=y` (`MAIN_XTAL` LP clock + `BT_CTRL_MAIN_XTAL_PU_DURING_LIGHT_SLEEP=y`) in `sdkconfig.defaults.xteink_x4_classic`, enabled `light_sleep_enable=true` in `esp_pm_configure()` (`80`–`160 MHz` DFS), and added an `ESP_PM_NO_LIGHT_SLEEP` PM lock in `usb_msc.cpp`.
+  - **Configurable Desk-Range BLE TX Power (`US-085`, `BL-028`, `4359e41`):** Set `CONFIG_BT_CTRL_DFT_TX_POWER_LEVEL_N9=y`, added `ble_tx_power_t` (`Desk -9 dBm` default / `Medium -3 dBm` / `Max +3 dBm`) with NVS persistence in `ble_kb` and `esp_ble_tx_power_set()`, and added a live selector in `Device... -> Connectivity`.
+  - **Instant Cached-GATT Wake-to-Type (`US-086`, `BL-024`, `f93df4d`):** Enabled `CONFIG_BT_GATTC_CACHE_NVS_FLASH=y` and added `esp_ble_gattc_cache_clean()` invalidation on `ble_keyboard_forget_all()` (immediate + deferred) and failed `esp_hidh_dev_open()` after `s_link_up`.
+  - **Verification:** `0` changes to `editor.cpp`; 9/9 host ASan/UBSan suites, `web_client` WASM, `linux/tools/gen_sdkconfig.py`, and ESP-IDF `xteink_x4_classic` (`0x2fdb20` bytes, `52%` free) pass cleanly; every story independently audited `APPROVED`.
+
 ## `v0.20.2` — Option B1 (`git-filter-repo`) History Scrub & Graduate `RD-026`
 - **Date:** 2026-12-21
 - **Commit:** `2c752cf` *(rewritten base HEAD prior to `v0.20.2` SSOT/version stamp; `RD-026` commits: `9ab2a5c`..`2c752cf`)*
