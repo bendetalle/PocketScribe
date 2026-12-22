@@ -1925,25 +1925,25 @@
     {
       "id": "RD-019",
       "title": "Extended Active Battery Life & Instant BLE Keyboard Wake",
-      "horizon": "later",
+      "horizon": "now",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.2",
       "domain": "Hardware & Power",
       "priority": "High",
       "problem": "While PocketScribe deep-sleep standby sips microamps, sdkconfig.defaults and sdkconfig.defaults.xteink_x4_classic leave ESP-IDF power management (CONFIG_PM_ENABLE, CONFIG_FREERTOS_USE_TICKLESS_IDLE, CONFIG_BT_CTRL_MODEM_SLEEP) off and run BLE TX power at default (+3 dBm), giving ~2x-3x fewer active writing hours per charge. Additionally, ble_keyboard.cpp:475-494 runs a full blocking GATT service discovery handshake on every keyboard reconnect (~1-3 s delay before first keystroke).",
-      "outcome": "PocketScribe automatically takes millisecond CPU and BLE modem micro-naps between keystrokes, runs BLE at low desk-range power by default, and lets bonded keyboards start typing immediately upon wake/encryption.",
+      "outcome": "PocketScribe automatically takes millisecond CPU and BLE modem micro-naps between keystrokes, runs BLE at low desk-range power by default (-9 dBm), and lets bonded keyboards start typing immediately upon wake/encryption (< 250 ms).",
       "hypothesis": "Enable ESP-IDF dynamic frequency scaling / tickless light sleep and BLE modem sleep on esp32s3, add configurable BLE TX power (esp_ble_tx_power_set(), defaulting to -9 dBm), and enable NVS GATT handle caching (CONFIG_BT_GATTC_CACHE_NVS_FLASH / cached handle routing) to eliminate reconnect discovery stalls.",
-      "userStories": [],
+      "userStories": [
+        "US-084",
+        "US-085",
+        "US-086"
+      ],
       "backlogIds": [
         "BL-024",
         "BL-028"
       ],
       "release": null,
-      "themes": [
-        "Active Power Management (PM / Tickless Idle / BLE Modem Sleep)",
-        "Desk-Range BLE TX Tuning",
-        "Instant Cached-GATT Wake-to-Type"
-      ]
+      "themes": []
     },
     {
       "id": "RD-018",
@@ -2075,6 +2075,30 @@
     }
   ],
   "stories": [
+    {
+      "id": "US-084",
+      "title": "Enable ESP-IDF Power Management (CONFIG_PM_ENABLE), Tickless Idle & BLE Modem Sleep",
+      "initiative": "RD-019",
+      "targetKR": "OKR-04.2",
+      "backlogId": "BL-028",
+      "status": "Done"
+    },
+    {
+      "id": "US-085",
+      "title": "Add Configurable Desk-Range BLE TX Power (-9 dBm Default) in ble_keyboard & Connectivity Settings",
+      "initiative": "RD-019",
+      "targetKR": "OKR-04.2",
+      "backlogId": "BL-028",
+      "status": "Todo"
+    },
+    {
+      "id": "US-086",
+      "title": "Implement Fast BLE Keyboard Wake-to-Type via Cached GATT Handles",
+      "initiative": "RD-019",
+      "targetKR": "OKR-04.2",
+      "backlogId": "BL-024",
+      "status": "Todo"
+    },
     {
       "id": "US-081",
       "title": "Defer Sleep & BLE Forget Out of esp_timer, Guard USB MSC & Single-Lock Deep-Sleep Teardown",
@@ -3436,13 +3460,13 @@
         },
         {
           "baseline": "No PM / tickless idle (+3 dBm BLE TX, ~1-3 s reconnect discovery)",
-          "current": "Baseline audited (BL-024, BL-028); queued in RD-019",
+          "current": "US-084 shipped (PM/Tickless/BLE modem sleep); US-085..US-086 remaining in RD-019",
           "decision": "Continue",
           "guardrail": "Zero regression in <= 100 ms keystroke-to-glass E-Ink latency or BLE keystroke reliability",
           "id": "OKR-04.2",
           "linkedInitiative": "RD-019",
           "metric": "active drafting power draw and BLE reconnect wake-to-type latency on Xteink X4 v2",
-          "score": 0.0,
+          "score": 0.25,
           "target": "Tickless idle + BLE modem sleep (-9 dBm default TX) & < 250 ms cached-GATT wake",
           "verb": "Reduce"
         },

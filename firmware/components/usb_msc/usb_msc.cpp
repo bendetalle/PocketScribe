@@ -13,6 +13,9 @@
 #include <freertos/semphr.h>
 #include <freertos/task.h>
 #include <esp_log.h>
+#if CONFIG_PM_ENABLE
+#include <esp_pm.h>
+#endif
 #include <esp_system.h>
 #include <esp_timer.h>
 
@@ -27,6 +30,32 @@ static const char *TAG = "USBMsc";
 
 static SemaphoreHandle_t s_lock = NULL;
 static portMUX_TYPE s_lock_mux = portMUX_INITIALIZER_UNLOCKED;
+#if CONFIG_PM_ENABLE
+static esp_pm_lock_handle_t s_pm_lock = NULL;
+static bool s_pm_lock_acquired = false;
+
+static void usb_msc_pm_acquire(void)
+{
+    if (!s_pm_lock) {
+        esp_err_t err = esp_pm_lock_create(ESP_PM_NO_LIGHT_SLEEP, 0, "usb_msc", &s_pm_lock);
+        if (err != ESP_OK) {
+            ESP_LOGW(TAG, "esp_pm_lock_create failed: %s", esp_err_to_name(err));
+            return;
+        }
+    }
+    if (!s_pm_lock_acquired && esp_pm_lock_acquire(s_pm_lock) == ESP_OK) {
+        s_pm_lock_acquired = true;
+    }
+}
+
+static void usb_msc_pm_release(void)
+{
+    if (s_pm_lock && s_pm_lock_acquired) {
+        esp_pm_lock_release(s_pm_lock);
+        s_pm_lock_acquired = false;
+    }
+}
+#endif
 
 /* volatile: usb_msc_get_mode() / tud_msc_is_writable_cb() read this
  * from other tasks (LVGL, TinyUSB) without taking s_lock -- writes
@@ -191,6 +220,9 @@ static void teardown_locked(void)
      * see this function's comment above for why this call is needed
      * at all. */
     usb_serial_jtag_hal_phy_set_external(NULL, false);
+#if CONFIG_PM_ENABLE
+    usb_msc_pm_release();
+#endif
     s_host_connected = false;
 }
 
@@ -251,8 +283,14 @@ static esp_err_t bring_up_locked(void)
     tusb_cfg.descriptor.full_speed_config = s_msc_config_desc;
     tusb_cfg.descriptor.string            = s_msc_strings;
     tusb_cfg.descriptor.string_count      = MSC_STRID_COUNT;
+#if CONFIG_PM_ENABLE
+    usb_msc_pm_acquire();
+#endif
     esp_err_t ret = tinyusb_driver_install(&tusb_cfg);
     if (ret != ESP_OK) {
+#if CONFIG_PM_ENABLE
+        usb_msc_pm_release();
+#endif
         ESP_LOGE(TAG, "tinyusb_driver_install failed: %s", esp_err_to_name(ret));
         return ret;
     }
@@ -261,6 +299,9 @@ static esp_err_t bring_up_locked(void)
     ret = tinyusb_msc_install_driver(&msc_drv_cfg);
     if (ret != ESP_OK) {
         tinyusb_driver_uninstall();
+#if CONFIG_PM_ENABLE
+        usb_msc_pm_release();
+#endif
         ESP_LOGE(TAG, "tinyusb_msc_install_driver failed: %s", esp_err_to_name(ret));
         return ret;
     }
@@ -271,6 +312,9 @@ static esp_err_t bring_up_locked(void)
     if (ret != ESP_OK) {
         tinyusb_msc_uninstall_driver();
         tinyusb_driver_uninstall();
+#if CONFIG_PM_ENABLE
+        usb_msc_pm_release();
+#endif
         ESP_LOGE(TAG, "tinyusb_msc_new_storage_sdmmc failed: %s", esp_err_to_name(ret));
         return ret;
     }

@@ -4,7 +4,44 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-> None currently active — `RD-026` graduated to **DONE** (`v0.20.2`).
+### `US-084` — Enable ESP-IDF Power Management (`CONFIG_PM_ENABLE`), Tickless Idle & BLE Modem Sleep (`BL-028`)
+- **Initiative:** `RD-019` | **Target KR:** `OKR-04.2` | **Status:** `Done`
+- **Narrative:** As an Xteink X4 writer drafting long sessions away from a charger, I want ESP-IDF dynamic frequency scaling, FreeRTOS tickless idle, and BLE modem sleep enabled on `xteink_x4_classic` with safe PM locks around time-critical EPD SPI and Wi-Fi/USB transfers, so that active writing battery life extends significantly without hurting `≤ 100 ms` keystroke-to-glass latency.
+- **Acceptance Criteria:**
+  - **Scenario 1: Power Management & BLE Modem Sleep Config**
+    - **Given** `firmware/sdkconfig.defaults.xteink_x4_classic` and `firmware/main/main.cpp`
+    - **When** the `xteink_x4_classic` firmware boots
+    - **Then** `CONFIG_PM_ENABLE=y`, `CONFIG_FREERTOS_USE_TICKLESS_IDLE=y`, and `CONFIG_BT_CTRL_MODEM_SLEEP=y` are active, and `esp_pm_configure()` configures dynamic frequency scaling (`max_freq_mhz` down to `80 MHz`, with `light_sleep_enable` / PM lock behavior verified safe for EPD SPI-DMA, BLE HID, USB MSC, and Wi-Fi sync).
+  - **Scenario 2: Zero Keystroke Latency or Peripheral Regression**
+    - **Given** `firmware/components/editor/editor.cpp` and `display_xteink_epd.cpp`
+    - **When** typing continuously or waking from idle ticks
+    - **Then** `editor.cpp` has `0` changes, EPD SPI-DMA and BLE keystrokes remain reliable without dropped frames or missed keys, and `pocketscribe.bin` stays comfortably under the `6.25 MB` OTA slot budget.
+
+### `US-085` — Add Configurable Desk-Range BLE TX Power (`-9 dBm` Default) in `ble_keyboard` & Connectivity Settings (`BL-028`)
+- **Initiative:** `RD-019` | **Target KR:** `OKR-04.2` | **Status:** `Todo`
+- **Narrative:** As a PocketScribe writer using a BLE keyboard right beside my Xteink X4, I want BLE transmit power to default to `-9 dBm` (desk range) with a user-configurable setting under `Device... -> Connectivity`, so that the radio doesn't waste battery broadcasting at `+3 dBm` while still letting me boost range when needed.
+- **Acceptance Criteria:**
+  - **Scenario 1: Default `-9 dBm` TX Power & NVS Persistence**
+    - **Given** `firmware/components/ble_keyboard/ble_keyboard.cpp` and `include/ble_keyboard.h`
+    - **When** `ble_keyboard_init()` / `ble_keyboard_enable()` starts the BLE stack or the user changes TX power
+    - **Then** `esp_ble_tx_power_set()` applies the configured level (defaulting to `-9 dBm` / `ESP_PWR_LVL_N9` when unset in NVS `ble_kb`) across active BLE power types and persists the selection in NVS.
+  - **Scenario 2: Connectivity Settings UI**
+    - **Given** `firmware/components/editor/editor_ui.cpp` (`MENU_LVL_CONN`)
+    - **When** the writer opens `Menu -> Device... -> Connectivity`
+    - **Then** a BLE TX Power selector (e.g., `Desk (-9 dBm)`, `Medium (-3 dBm)`, `Max (+3 dBm)`) updates the live radio setting immediately and survives reboot/deep sleep (and `web_client` / `linux` stubs compile cleanly).
+
+### `US-086` — Implement Fast BLE Keyboard Wake-to-Type via Cached GATT Handles (`BL-024`)
+- **Initiative:** `RD-019` | **Target KR:** `OKR-04.2` | **Status:** `Todo`
+- **Narrative:** As a writer whose BLE keyboard sleeps between paragraphs, I want PocketScribe to cache GATT service/HID report handles in NVS and skip redundant full service discovery on bonded reconnects, so that I can resume typing within `< 250 ms` of link encryption without a 1–3 second stall.
+- **Acceptance Criteria:**
+  - **Scenario 1: Cached GATT Reconnect Path**
+    - **Given** `firmware/sdkconfig.defaults.xteink_x4_classic` and `firmware/components/ble_keyboard/ble_keyboard.cpp`
+    - **When** a previously bonded keyboard reconnects after sleeping or power-cycling
+    - **Then** `CONFIG_BT_GATTC_CACHE_NVS_FLASH=y` (and/or NVS-cached GATT handle routing) avoids full blocking `esp_hidh_dev_open()` service discovery + report-map re-reads, delivering HID input events in `< 250 ms` post-encryption.
+  - **Scenario 2: Safe Fallback & Cache Invalidation**
+    - **Given** a newly paired keyboard, a firmware/attribute change on the keyboard, or `ble_keyboard_forget_all()`
+    - **When** cached handles are absent, rejected by GATT, or bonds are erased
+    - **Then** `ble_keyboard.cpp` clears stale cache entries and falls back cleanly to full GATT discovery without crashing, leaking locks, or dropping `s_link_authenticated` security checks.
 
 ---
 

@@ -224,7 +224,11 @@ extern "C" void app_main(void)
         esp_pm_config_t pm = {};
         pm.max_freq_mhz       = CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ;
         pm.min_freq_mhz       = 80;
+#if CONFIG_FREERTOS_USE_TICKLESS_IDLE
+        pm.light_sleep_enable = true;
+#else
         pm.light_sleep_enable = false;
+#endif
         esp_err_t pm_err = esp_pm_configure(&pm);
         if (pm_err != ESP_OK) {
             ESP_LOGW(TAG, "esp_pm_configure failed: %s", esp_err_to_name(pm_err));
