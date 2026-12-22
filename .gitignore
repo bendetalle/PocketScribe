@@ -30,3 +30,4 @@ __pycache__/
 # Internal agent / workflow docs (kept locally, not published)
 AGENTS.md
 Documentation/governance.md
+.agents/

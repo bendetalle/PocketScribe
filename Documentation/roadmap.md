@@ -6,7 +6,19 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-> None currently active — `RD-018` graduated to **🟢 DONE**. Promote the next initiative from **🔭 LATER** (e.g. `RD-021` or `RD-020`) to begin the next cycle.
+### `RD-028` — Hardware Buttons, Wake-to-Note, Pane Shortcuts & Daily-Driver UX Polish
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(also advances `OKR-01.1` & `OKR-03.1`; Quality Guardrail: `0` changes to `editor.cpp`, `≤ 100 ms` keystroke-to-glass latency, and clean host/WASM/Linux/ESP-IDF builds)*
+- **Domain:** Hardware & Pocket Writing UX | **Priority:** High | **Value / Effort:** High / Medium
+- **Traceability:** `BL-046`, `BL-047`, `BL-048`, `BL-049`, `BL-050`, `BL-051`, `BL-052`, `BL-054`
+- **Problem:** Physical X4 buttons are unresponsive/dropped (`BL-051`), 2-pane viewer shortcuts appear broken (`BL-050`), `Ctrl+H` Focus Mode hides both pane filenames (`BL-047`), scrolling past the bottom fold jumps a full page (`BL-046`), waking from sleep or creating a new note lands on file lists instead of the note (`BL-049`, `BL-052`), files don't sort by last-modified first (`BL-054`), and `Switch to CrossPoint` is buried in a submenu (`BL-048`).
+- **Outcome:** Hardware buttons and 2-pane shortcuts work reliably, Focus Mode keeps both pane titles visible in split view, scroll-mode fold navigation scrolls smoothly, waking from sleep or creating a note opens straight into the editor, recent notes appear at the top, and switching to CrossPoint is one tap from the top `F1` menu.
+- **Candidate Solution / Hypothesis:** Tune/fix X4 button polling & light-sleep interaction in `main.cpp`, audit and repair split-pane shortcut dispatch and `Ctrl+H` per-pane headers, adjust Scroll-mode fold stepping in the LVGL viewport, persist last-open doc across deep sleep, open new notes immediately, default-sort by `mtime` descending, and promote `MENU_ITEM_DUAL_BOOT_SWITCH` to top-level `F1`.
+- **Scope (`US-090`–`US-094`):**
+  - `US-090`: Diagnose & fix Xteink X4 physical hardware button responsiveness (`BL-051`)
+  - `US-091`: Audit & fix 2-pane/reference shortcuts & keep both pane titles visible in `Ctrl+H` Focus Mode (`BL-050`, `BL-047`)
+  - `US-092`: Smooth fold-scrolling in editor Scroll mode (`BL-046`)
+  - `US-093`: Wake from deep sleep to last viewed document & open newly created notes directly (`BL-049`, `BL-052`)
+  - `US-094`: Default last-modified file sorting & top-level `F1` "Switch to CrossPoint" (`BL-054`, `BL-048`)
 
 ---
 
@@ -62,6 +74,24 @@
 - **Outcome:** Users can download verified, ready-to-flash `pocketscribe.bin` binaries directly from a permanent GitHub Release URL (e.g., `v0.20.2` or the next tagged release) or flash straight from Chrome/Edge over USB-C in ~30 seconds with zero installs — no ESP-IDF, Python, `esptool`, or terminal required.
 - **Candidate Solution / Hypothesis:** Tag release commits with `vMAJOR.MINOR.PATCH`, publish GitHub Releases with prebuilt `pocketscribe.bin` (app-only for `ota_0`/dual-boot) + merged full-flash `.bin` + SHA-256 checksums and release notes, optionally automate builds via GitHub Actions on `v*` tag pushes, and host a tiny static GitHub Pages installer using **ESP Web Tools** with a `manifest.json` referencing the release `.bin`s so writers plug in via USB-C, click **Install PocketScribe**, pick the serial port, and finish in ~30 seconds.
 - **Themes:** SemVer Git Tagging (`v*`) · Prebuilt `pocketscribe.bin` GitHub Releases · Automated Tag-Triggered CI Builds · Zero-Install Browser Flasher (ESP Web Tools on GitHub Pages)
+
+### `RD-029` — Markdown Lists, Indentation & To-Do Checklists
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: `0` changes to `editor.cpp`; zero added keystroke latency)*
+- **Domain:** Pocket Writing UX | **Priority:** Medium | **Value / Effort:** Medium / Small
+- **Traceability:** `BL-045`, `BL-053`
+- **Problem:** Writers can auto-continue Markdown bullets on `Enter` (`BL-012`), but cannot `Tab`/`Shift+Tab` to indent/outdent nested list items or create and toggle Markdown to-do checkboxes (`- [ ]` / `- [x]`).
+- **Outcome:** Writers can indent/outdent Markdown bullets smoothly with `Tab`/`Shift+Tab` and draft/toggle `- [ ]` to-do checklists on-device.
+- **Candidate Solution / Hypothesis:** Extend `md_editor.cpp` and `editor_ui.cpp` list handling to support nested `Tab`/`Shift+Tab` indentation and `- [ ] ` / `- [x] ` continuation + toggle shortcut.
+- **Themes:** `Tab` / `Shift+Tab` List Indentation · Markdown To-Do Checklists (`- [ ]` / `- [x]`) · On-Device Task Toggle Shortcut
+
+### `RD-030` — Cross-Folder & Cross-Repo Note Moving
+- **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1` *(Quality Guardrail: atomic file move + `ws-structure.md` and `.pocketscribe/index.json` consistency across source and target repositories)*
+- **Domain:** Obsidian Sync & Data | **Priority:** Low | **Value / Effort:** Medium / Medium
+- **Traceability:** `BL-055`
+- **Problem:** Writers can move notes within a single project, but cannot move a note from one folder/project (and its associated Git repository) to another on-device.
+- **Outcome:** Writers can move notes cleanly across folders and projects/Git repos on-device without orphaned `ws-structure.md` entries or broken sync state.
+- **Candidate Solution / Hypothesis:** Extend the Move Picker and `ps_fs` atomic move helpers to support cross-project targets, updating source/destination `ws-structure.md` and `.pocketscribe/index.json` cleanly.
+- **Themes:** Cross-Folder Note Move · Cross-Repo Move & Git Cleanup · Atomic `ws-structure.md` Sync
 
 ---
 

@@ -659,6 +659,171 @@
       "status": "Open",
       "targetOKR": "OKR-01.1",
       "title": "(Opt-In / Deferred) editor.cpp non-keystroke save/frontmatter/reload hygiene (F-33 + low editor.cpp edge cases)"
+    },
+    {
+      "id": "BL-045",
+      "title": "Bullet Tab / Shift+Tab indentation",
+      "category": "Pocket Writing UX",
+      "severity": "Medium",
+      "status": "Open",
+      "linkedInitiative": "RD-029",
+      "targetOKR": "OKR-01.2",
+      "impact": "md_editor.cpp auto-continues bullets on Enter (BL-012), but writers cannot press Tab/Shift+Tab to indent/outdent nested Markdown list items.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-046",
+      "title": "Editor Scroll-mode jumps a whole page at the bottom fold",
+      "category": "E-Ink Performance",
+      "severity": "High",
+      "status": "Open",
+      "linkedInitiative": "RD-028",
+      "targetOKR": "OKR-01.1",
+      "impact": "Moving past the bottom visible line in default Scroll mode jumps an entire screen page instead of scrolling smoothly by line/small margin; full-page flips belong in RD-022 Pagination mode.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-047",
+      "title": "Ctrl+H Focus Mode hides file titles in 2-pane split view",
+      "category": "Pocket Writing UX",
+      "severity": "Medium",
+      "status": "Open",
+      "linkedInitiative": "RD-028",
+      "targetOKR": "OKR-01.2",
+      "impact": "Toggling Ctrl+H Focus Mode calls bars_set_hidden(true), hiding filenames in both panes so writers cannot tell which document is open in each pane.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-048",
+      "title": "Move 'Switch to CrossPoint' to top-level F1 (Ctrl+M) menu",
+      "category": "Dual-Boot UX",
+      "severity": "Medium",
+      "status": "Open",
+      "linkedInitiative": "RD-028",
+      "targetOKR": "OKR-03.1",
+      "impact": "MENU_ITEM_DUAL_BOOT_SWITCH is currently nested inside a submenu instead of the top-level F1 (Ctrl+M) menu.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-049",
+      "title": "Booting from deep sleep opens Homescreen instead of last viewed document",
+      "category": "Pocket Writing UX",
+      "severity": "High",
+      "status": "Open",
+      "linkedInitiative": "RD-028",
+      "targetOKR": "OKR-01.2",
+      "impact": "Waking from deep sleep drops the writer on Homescreen/file lists instead of reopening the last viewed/edited document.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-050",
+      "title": "Pane viewer / split-view shortcuts appear broken",
+      "category": "Pocket Writing UX",
+      "severity": "High",
+      "status": "Open",
+      "linkedInitiative": "RD-028",
+      "targetOKR": "OKR-01.2",
+      "impact": "Split-pane and reference-pane keyboard shortcuts (Ctrl+1..4, Ctrl+Tab, Alt+P, Ctrl+K) in editor_ui.cpp / keymap.cpp / inspector_ui.cpp need audit and repair.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-051",
+      "title": "Physical Xteink X4 hardware buttons do not respond reliably",
+      "category": "Hardware / Input",
+      "severity": "Critical",
+      "status": "Open",
+      "linkedInitiative": "RD-028",
+      "targetOKR": "OKR-03.1",
+      "impact": "main.cpp:59-64 requires 5 x 30 ms = 150 ms debounce per click and RD-019 enabled tickless idle/light sleep, causing normal button taps on physical X4 v2 hardware to appear unresponsive.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-052",
+      "title": "Creating a new note returns to file list instead of opening it directly",
+      "category": "Pocket Writing UX",
+      "severity": "Medium",
+      "status": "Open",
+      "linkedInitiative": "RD-028",
+      "targetOKR": "OKR-01.2",
+      "impact": "After creating a new .md file, UI returns to the Binder/Outliner file list instead of opening the new note directly in the editor.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-053",
+      "title": "Add Markdown to-do checklists (- [ ] / - [x]) with toggle shortcut",
+      "category": "Pocket Writing UX",
+      "severity": "Medium",
+      "status": "Open",
+      "linkedInitiative": "RD-029",
+      "targetOKR": "OKR-01.2",
+      "impact": "Support - [ ] task-list continuation on Enter in md_editor.cpp and a keyboard shortcut to toggle [ ] <-> [x].",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-054",
+      "title": "Default file sorting should place most recently modified notes at the top",
+      "category": "Pocket Writing UX",
+      "severity": "Medium",
+      "status": "Open",
+      "linkedInitiative": "RD-028",
+      "targetOKR": "OKR-01.2",
+      "impact": "Binder/file lists should sort by last-modified descending by default so active drafts appear at the top.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
+    },
+    {
+      "id": "BL-055",
+      "title": "Move a note across folders and projects (changing its Git repository)",
+      "category": "Obsidian Sync & UX",
+      "severity": "Medium",
+      "status": "Open",
+      "linkedInitiative": "RD-030",
+      "targetOKR": "OKR-02.1",
+      "impact": "Allow moving a note from one folder/project (and its Git repo) to another on-device with atomic ws-structure.md and .pocketscribe/index.json updates.",
+      "resolution": "",
+      "evidenceDataUrl": null,
+      "evidenceFileName": null,
+      "evidenceFileSize": null,
+      "evidenceImage": null
     }
   ],
   "releases": [
@@ -2133,6 +2298,76 @@
         "Automated Tag-Triggered CI Builds",
         "Zero-Install Browser Flasher (ESP Web Tools on GitHub Pages)"
       ]
+    },
+    {
+      "id": "RD-028",
+      "title": "Hardware Buttons, Wake-to-Note, Pane Shortcuts & Daily-Driver UX Polish",
+      "horizon": "now",
+      "parentObjective": "OKR-01",
+      "targetKR": "OKR-01.2",
+      "domain": "Hardware & Pocket Writing UX",
+      "priority": "High",
+      "problem": "Physical X4 buttons are unresponsive/dropped (BL-051), 2-pane viewer shortcuts appear broken (BL-050), Ctrl+H Focus Mode hides both pane filenames (BL-047), scrolling past the bottom fold jumps a full page (BL-046), waking from sleep or creating a new note lands on file lists instead of the note (BL-049, BL-052), files don't sort by last-modified first (BL-054), and Switch to CrossPoint is buried in a submenu (BL-048).",
+      "outcome": "Hardware buttons and 2-pane shortcuts work reliably, Focus Mode keeps both pane titles visible in split view, scroll-mode fold navigation scrolls smoothly, waking from sleep or creating a note opens straight into the editor, recent notes appear at the top, and switching to CrossPoint is one tap from the top F1 menu.",
+      "hypothesis": "Tune/fix X4 button polling & light-sleep interaction in main.cpp, audit and repair split-pane shortcut dispatch and Ctrl+H per-pane headers, adjust Scroll-mode fold stepping in the LVGL viewport, persist last-open doc across deep sleep, open new notes immediately, default-sort by mtime descending, and promote MENU_ITEM_DUAL_BOOT_SWITCH to top-level F1.",
+      "userStories": [
+        "US-090",
+        "US-091",
+        "US-092",
+        "US-093",
+        "US-094"
+      ],
+      "backlogIds": [
+        "BL-046",
+        "BL-047",
+        "BL-048",
+        "BL-049",
+        "BL-050",
+        "BL-051",
+        "BL-052",
+        "BL-054"
+      ]
+    },
+    {
+      "id": "RD-029",
+      "title": "Markdown Lists, Indentation & To-Do Checklists",
+      "horizon": "later",
+      "parentObjective": "OKR-01",
+      "targetKR": "OKR-01.2",
+      "domain": "Pocket Writing UX",
+      "priority": "Medium",
+      "problem": "Writers can auto-continue Markdown bullets on Enter (BL-012), but cannot Tab/Shift+Tab to indent/outdent nested list items or create and toggle Markdown to-do checkboxes (- [ ] / - [x]).",
+      "outcome": "Writers can indent/outdent Markdown bullets smoothly with Tab/Shift+Tab and draft/toggle - [ ] to-do checklists on-device.",
+      "hypothesis": "Extend md_editor.cpp and editor_ui.cpp list handling to support nested Tab/Shift+Tab indentation and - [ ] / - [x] continuation + toggle shortcut.",
+      "themes": [
+        "Tab / Shift+Tab List Indentation",
+        "Markdown To-Do Checklists (- [ ] / - [x])",
+        "On-Device Task Toggle Shortcut"
+      ],
+      "backlogIds": [
+        "BL-045",
+        "BL-053"
+      ]
+    },
+    {
+      "id": "RD-030",
+      "title": "Cross-Folder & Cross-Repo Note Moving",
+      "horizon": "later",
+      "parentObjective": "OKR-02",
+      "targetKR": "OKR-02.1",
+      "domain": "Obsidian Sync & Data",
+      "priority": "Low",
+      "problem": "Writers can move notes within a single project, but cannot move a note from one folder/project (and its associated Git repository) to another on-device.",
+      "outcome": "Writers can move notes cleanly across folders and projects/Git repos on-device without orphaned ws-structure.md entries or broken sync state.",
+      "hypothesis": "Extend the Move Picker and ps_fs atomic move helpers to support cross-project targets, updating source/destination ws-structure.md and .pocketscribe/index.json cleanly.",
+      "themes": [
+        "Cross-Folder Note Move",
+        "Cross-Repo Move & Git Cleanup",
+        "Atomic ws-structure.md Sync"
+      ],
+      "backlogIds": [
+        "BL-055"
+      ]
     }
   ],
   "stories": [
@@ -3446,6 +3681,56 @@
       "persona": "daily writer using Homescreen, Binder, Outliner, Inspector, Keymap, Markdown auto-bullets, and Sleep Stats",
       "want": "the audited high/medium correctness bugs across those modules fixed cleanly",
       "soThat": "navigation, keybindings, deletion, frontmatter, and Sleep Stats behave reliably without crashes or data corruption"
+    },
+    {
+      "id": "US-090",
+      "initiativeId": "RD-028",
+      "targetOKR": "OKR-03.1",
+      "status": "Todo",
+      "title": "Diagnose & Fix Xteink X4 Physical Hardware Button Responsiveness (BL-051)",
+      "persona": "PocketScribe writer using the Xteink X4 v2 hardware buttons",
+      "want": "physical button presses and 2-second long presses to register reliably",
+      "soThat": "I can navigate menus, wake/sleep, and confirm dialogs without a BLE keyboard"
+    },
+    {
+      "id": "US-091",
+      "initiativeId": "RD-028",
+      "targetOKR": "OKR-01.2",
+      "status": "Todo",
+      "title": "Audit & Fix 2-Pane / Reference Shortcuts & Keep Titles Visible in Ctrl+H Focus Mode (BL-050, BL-047)",
+      "persona": "writer drafting with a reference note in 2-pane split view",
+      "want": "all split-pane and reference-pane shortcuts (Ctrl+1..4, Ctrl+Tab, Alt+P, Ctrl+K) to work reliably and both pane filenames to stay visible when Ctrl+H Focus Mode is active",
+      "soThat": "I never lose track of which file I am editing or reading"
+    },
+    {
+      "id": "US-092",
+      "initiativeId": "RD-028",
+      "targetOKR": "OKR-01.1",
+      "status": "Todo",
+      "title": "Smooth Fold-Scrolling in Editor Scroll Mode (BL-046)",
+      "persona": "PocketScribe writer navigating a long scene",
+      "want": "moving down past the bottom of the screen in default Scroll mode to scroll smoothly by line/small margin rather than jumping an entire page",
+      "soThat": "I keep my visual place while reading and editing"
+    },
+    {
+      "id": "US-093",
+      "initiativeId": "RD-028",
+      "targetOKR": "OKR-01.2",
+      "status": "Todo",
+      "title": "Wake from Deep Sleep to Last Viewed Document & Open New Notes Directly (BL-049, BL-052)",
+      "persona": "writer picking up my Xteink X4 throughout the day",
+      "want": "waking from deep sleep to reopen the last viewed document and creating a new note to open it directly in the editor",
+      "soThat": "I can start writing immediately without navigating file lists every time"
+    },
+    {
+      "id": "US-094",
+      "initiativeId": "RD-028",
+      "targetOKR": "OKR-01.2",
+      "status": "Todo",
+      "title": "Default Last-Modified File Sorting & Top-Level F1 'Switch to CrossPoint' (BL-054, BL-048)",
+      "persona": "writer switching between active notes and companion e-reading",
+      "want": "files sorted with the most recently modified note at the top by default and Switch to CrossPoint placed in the top-level F1 (Ctrl+M) menu",
+      "soThat": "my latest draft and dual-boot toggle are each one step away"
     }
   ],
   "strategy": [

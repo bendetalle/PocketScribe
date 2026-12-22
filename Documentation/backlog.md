@@ -4,7 +4,62 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-> None currently active — `RD-018` graduated to **🟢 DONE**.
+### `US-090` — Diagnose & Fix Xteink X4 Physical Hardware Button Responsiveness (`BL-051`)
+- **Initiative:** `RD-028` | **Target KR:** `OKR-03.1` | **Status:** `Todo`
+- **Narrative:** As a PocketScribe writer using the Xteink X4 v2 hardware buttons (Power, Up, Down, Left, Right, Confirm, Back), I want physical button presses and 2-second long presses to register reliably, so that I can navigate menus, wake/sleep, and confirm dialogs without a BLE keyboard.
+- **Acceptance Criteria:**
+  - **Scenario 1: Reliable Short-Click & Long-Press Detection on X4 v2**
+    - **Given** `firmware/main/main.cpp` (`xteink_x4_classic_power_key_poll_cb`, `xteink_x4_classic_nav_poll_cb`, `btn_update`) and ESP-IDF power management (`light_sleep_enable`)
+    - **When** pressing or holding Power, Up, Down, Left, Right, Confirm, or Back on Xteink X4 v2
+    - **Then** normal short taps register reliably without requiring an excessive `150 ms` hold, 2-second long presses still fire cleanly, EPD boost transients do not cause phantom clicks, and `editor.cpp` has `0` changes.
+
+### `US-091` — Audit & Fix 2-Pane / Reference Shortcuts & Keep Titles Visible in `Ctrl+H` Focus Mode (`BL-050`, `BL-047`)
+- **Initiative:** `RD-028` | **Target KR:** `OKR-01.2` | **Status:** `Todo`
+- **Narrative:** As a writer drafting with a reference note in 2-pane split view, I want all split-pane and reference-pane shortcuts (`Ctrl+1..4`, `Ctrl+Tab`, `Alt+P`, `Ctrl+K`) to work reliably and both pane filenames to stay visible when `Ctrl+H` Focus Mode is active, so that I never lose track of which file I am editing or reading.
+- **Acceptance Criteria:**
+  - **Scenario 1: Working Split-Pane & Reference-Pane Shortcuts**
+    - **Given** `editor_ui.cpp`, `keymap.cpp`, and `inspector_ui.cpp`
+    - **When** pressing `Ctrl+1` (Single), `Ctrl+2` (50/50), `Ctrl+3` (2/3 <-> 1/3), `Ctrl+4` (Swap), `Ctrl+Tab` (Switch Pane), `Alt+P` (Pin Reference), or `Ctrl+K` (Pin Note)
+    - **Then** every shortcut dispatches cleanly to the expected split/pane/reference action in both single-pane and 2-pane modes without keymap conflicts or swallowed events.
+  - **Scenario 2: Per-Pane File Titles Visible in `Ctrl+H` Focus Mode**
+    - **Given** 2-pane split mode is active and the writer toggles Focus Mode (`Ctrl+H`)
+    - **When** global header/footer bars are hidden
+    - **Then** compact per-pane title headers remain visible showing the filename of both the left/top and right/bottom panes, with `0` changes to `editor.cpp`.
+
+### `US-092` — Smooth Fold-Scrolling in Editor Scroll Mode (`BL-046`)
+- **Initiative:** `RD-028` | **Target KR:** `OKR-01.1` | **Status:** `Todo`
+- **Narrative:** As a PocketScribe writer navigating a long scene, I want moving down past the bottom of the screen in default Scroll mode to scroll smoothly by line/small margin rather than jumping an entire page, so that I keep my visual place while reading and editing.
+- **Acceptance Criteria:**
+  - **Scenario 1: Smooth Line/Margin Scroll at Viewport Fold**
+    - **Given** `editor_ui.cpp` viewport scrolling in default Scroll mode
+    - **When** the cursor moves below the bottom visible line (or above the top visible line)
+    - **Then** the viewport advances smoothly by a small line/margin step instead of jumping a full screen page, preserving `≤ 100 ms` keystroke-to-glass E-Ink latency and `0` changes to `editor.cpp`.
+
+### `US-093` — Wake from Deep Sleep to Last Viewed Document & Open New Notes Directly (`BL-049`, `BL-052`)
+- **Initiative:** `RD-028` | **Target KR:** `OKR-01.2` | **Status:** `Todo`
+- **Narrative:** As a writer picking up my Xteink X4 throughout the day, I want waking from deep sleep to reopen the last viewed document and creating a new note to open it directly in the editor, so that I can start writing immediately without navigating file lists every time.
+- **Acceptance Criteria:**
+  - **Scenario 1: Reopen Last Viewed Document on Wake**
+    - **Given** an open document in `editor_ui.cpp` / `project_config` before entering deep sleep
+    - **When** the device wakes from deep sleep (or reboots after sleep)
+    - **Then** PocketScribe restores the last active project and document directly into the editor (falling back cleanly to Homescreen if the file no longer exists).
+  - **Scenario 2: Open Newly Created Note Directly**
+    - **Given** the writer creates a new note/scene via Homescreen, Binder, or Outliner (`pocketscribe_nav.cpp` / `editor_ui.cpp`)
+    - **When** the new `.md` file is confirmed and created
+    - **Then** it opens immediately in the editor instead of returning to the file list, with `0` changes to `editor.cpp`.
+
+### `US-094` — Default Last-Modified File Sorting & Top-Level `F1` "Switch to CrossPoint" (`BL-054`, `BL-048`)
+- **Initiative:** `RD-028` | **Target KR:** `OKR-01.2`, `OKR-03.1` | **Status:** `Todo`
+- **Narrative:** As a writer switching between active notes and companion e-reading, I want files sorted with the most recently modified note at the top by default and `Switch to CrossPoint` placed in the top-level `F1` (`Ctrl+M`) menu, so that my latest draft and dual-boot toggle are each one step away.
+- **Acceptance Criteria:**
+  - **Scenario 1: Default Last-Modified Descending File Sort**
+    - **Given** `binder_ui.cpp` (and `project_config.cpp` / file browser lists)
+    - **When** listing `.md` notes in a folder/project without an overriding manual `ws-structure.md` order (or in default file sort)
+    - **Then** files sort by last-modified timestamp descending (newest at the top) with deterministic alphabetical tie-breaking.
+  - **Scenario 2: Top-Level `F1` Menu Dual-Boot Entry**
+    - **Given** `editor_ui.cpp` `MENU_LVL_MAIN` and an alternate CrossPoint/other app image present
+    - **When** the writer opens the `F1` / `Ctrl+M` Menu
+    - **Then** `Switch to <CrossPoint/Other>` appears directly in the top-level menu (no submenu required) with `0` changes to `editor.cpp`.
 
 ---
 
@@ -1061,3 +1116,14 @@
 | **BL-042** | Cross-task UI & driver concurrency races (`F-23`, `F-24` + Driver/UI Med/Low) | Firmware Concurrency | High | Done | `RD-026` | `OKR-04.1` | Resolved in `US-082`: spinlock-guarded `s_repeat_*` (`F-23`), lock-free spinlock FIFO for `wifi_state_cb()` (`F-24`) & `git_sync_cb()` drained in `key_drain_cb()`, `fmt_task()` `lv_async_call` marshaling, `wifi_manager_disconnect()` mutex, `ble_keyboard` `s_hidh_lock` + full stack bond removal + `REPORT_FMT_BOOT_EXT` offset fix, `display_xteink_epd.cpp` `on_color_trans_done` SPI-DMA semaphore, `battery.cpp` spinlock `s_adc_lock` init, `lvgl_port.cpp` alloc-before-free & NULL mutex guards, and `sd_card.cpp` `snprintf`/`LONG_MAX`/truncation guards. |
 | **BL-043** | `editor_ui.cpp` / `main.cpp` modularization, runtime/RAM efficiency & Option B1 git history scrub (§5C-2/3, §5D, `P-03` Option B1) | Architecture & Efficiency | Medium | Done | `RD-026` | `OKR-04.1` | Resolved in `US-083`: extracted `power_sleep.{h,cpp}` (`307a6f8`), `text_counts.{h,cpp}`, and `editor_ui_fmt.{h,cpp}` (`98544bc`); added `git_pack.c` binary-search `off_map_get()`, `git_odb.c` FNV-1a open-addressing `git_oidset_has()` (with OOM linear-scan fallback), `git_merge.c` PSRAM `heap_caps_calloc`, `display_xteink_epd.cpp` controller-specific PSRAM buffers (~120 KB SSD1677 / ~48 KB UC8179/UC8279 saved), and allocation-free `QuickPinPickerModel::fuzzy_score()`; executed Option B1 (`git-filter-repo`) history scrub removing historical internal governance/hook files and replacing private repo/project names across all `102` commits (`v0.20.2`, `0` remaining hits, identical `HEAD^{tree}`). |
 | **BL-044** | *(Opt-In / Deferred)* `editor.cpp` non-keystroke save/frontmatter/reload hygiene (`F-33` + low `editor.cpp` edge cases) | Core Editor (Opt-In) | Medium | Open | `Deferred` | `OKR-01.1` | Strictly opt-in to preserve `0` diff in `editor.cpp` unless explicitly approved: zero-copy 3-part `editor_save_file()`, `editor_set_frontmatter()` OOM safety, trailing `invalidate_caches()` cleanup, `meta_path_for(NULL)` guard, `size_t` capacity subtraction, `undo_growth` peak check, and `save_file_as()` rollback (all off the keystroke path). |
+| **BL-045** | Bullet `Tab` / `Shift+Tab` indentation | Pocket Writing UX | Medium | Open | `RD-029` | `OKR-01.2` | `md_editor.cpp` auto-continues bullets on `Enter` (`BL-012`), but writers cannot press `Tab`/`Shift+Tab` to indent/outdent nested Markdown list items. |
+| **BL-046** | Editor Scroll-mode jumps a whole page at the bottom fold | E-Ink Performance | High | Open | `RD-028` | `OKR-01.1` | Moving past the bottom visible line in default Scroll mode jumps an entire screen page instead of scrolling smoothly by line/small margin; full-page flips belong in `RD-022` Pagination mode. |
+| **BL-047** | `Ctrl+H` Focus Mode hides file titles in 2-pane split view | Pocket Writing UX | Medium | Open | `RD-028` | `OKR-01.2` | Toggling `Ctrl+H` Focus Mode calls `bars_set_hidden(true)`, hiding filenames in both panes so writers cannot tell which document is open in each pane. |
+| **BL-048** | Move "Switch to CrossPoint" to top-level `F1` (`Ctrl+M`) menu | Dual-Boot UX | Medium | Open | `RD-028` | `OKR-03.1` | `MENU_ITEM_DUAL_BOOT_SWITCH` is currently nested inside a submenu instead of the top-level `F1` (`Ctrl+M`) menu. |
+| **BL-049** | Booting from deep sleep opens Homescreen instead of last viewed document | Pocket Writing UX | High | Open | `RD-028` | `OKR-01.2` | Waking from deep sleep drops the writer on Homescreen/file lists instead of reopening the last viewed/edited document. |
+| **BL-050** | Pane viewer / split-view shortcuts appear broken | Pocket Writing UX | High | Open | `RD-028` | `OKR-01.2` | Split-pane and reference-pane keyboard shortcuts (`Ctrl+1..4`, `Ctrl+Tab`, `Alt+P`, `Ctrl+K`) in `editor_ui.cpp` / `keymap.cpp` / `inspector_ui.cpp` need audit and repair. |
+| **BL-051** | Physical Xteink X4 hardware buttons do not respond reliably | Hardware / Input | Critical | Open | `RD-028` | `OKR-03.1` | `main.cpp:59-64` requires `5 × 30 ms = 150 ms` debounce per click and `RD-019` enabled tickless idle/light sleep, causing normal button taps on physical X4 v2 hardware to appear unresponsive. |
+| **BL-052** | Creating a new note returns to file list instead of opening it directly | Pocket Writing UX | Medium | Open | `RD-028` | `OKR-01.2` | After creating a new `.md` file, UI returns to the Binder/Outliner file list instead of opening the new note directly in the editor. |
+| **BL-053** | Add Markdown to-do checklists (`- [ ]` / `- [x]`) with toggle shortcut | Pocket Writing UX | Medium | Open | `RD-029` | `OKR-01.2` | Support `- [ ] ` task-list continuation on `Enter` in `md_editor.cpp` and a keyboard shortcut to toggle `[ ]` ↔ `[x]`. |
+| **BL-054** | Default file sorting should place most recently modified notes at the top | Pocket Writing UX | Medium | Open | `RD-028` | `OKR-01.2` | Binder/file lists should sort by last-modified descending by default so active drafts appear at the top. |
+| **BL-055** | Move a note across folders and projects (changing its Git repository) | Obsidian Sync & UX | Medium | Open | `RD-030` | `OKR-02.1` | Allow moving a note from one folder/project (and its Git repo) to another on-device with atomic `ws-structure.md` and `.pocketscribe/index.json` updates. |
