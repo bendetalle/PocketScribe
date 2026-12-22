@@ -1987,7 +1987,7 @@
     {
       "id": "RD-018",
       "title": "Zero-Friction GitHub QR Sign-In (OAuth Device Flow)",
-      "horizon": "later",
+      "horizon": "now",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.3",
       "domain": "Obsidian Sync & Data",
@@ -1995,14 +1995,19 @@
       "problem": "Setting up GitHub sync on PocketScribe currently requires non-technical writers to manually generate a fine-grained Personal Access Token (PAT) in GitHub settings and type or copy a git.cfg file onto the MicroSD card—creating steep onboarding friction.",
       "outcome": "Any writer can connect PocketScribe to their GitHub repository in under 60 seconds by scanning a QR code on their phone and selecting their repo directly on the X4 screen—no manual PATs or config file editing required.",
       "hypothesis": "Implement GitHub native RFC 8628 OAuth Device Authorization Flow (POST https://github.com/login/device/code) directly on the ESP32-S3 using LVGL CONFIG_LV_USE_QRCODE=y, poll for authorization, query the user repositories via GitHub REST API, and persist credentials atomically with zero backend relay server.",
-      "userStories": [],
+      "scope": [
+        "Native RFC 8628 GitHub Device Flow client (POST /login/device/code, POST /login/oauth/access_token, GET /user) with Kconfig client_id, slow_down/pending/expired/denied handling, mbedtls_platform_zeroize(), and host ASan/UBSan tests (US-087)",
+        "CONFIG_LV_USE_QRCODE=y (CONFIG_LV_USE_CANVAS=y) enablement and E-Ink high-contrast QR + user-code modal under Menu -> Sync... -> GitHub Sign-In (QR)... with Wi-Fi auto-connect/settle and Esc/Back cancel (US-088)",
+        "On-device GitHub repository picker (GET /user/repos), target project / new project / Word-Smith/ companion & optional path= binding, atomic git.cfg persistence via ps_fs::write_atomic(), and immediate sync trigger (US-089)"
+      ],
+      "userStories": [
+        "US-087",
+        "US-088",
+        "US-089"
+      ],
       "backlogIds": [],
       "release": null,
-      "themes": [
-        "Zero-PAT Phone QR Onboarding",
-        "Native RFC 8628 Device Flow",
-        "On-Device Repo & Word-Smith/ Picker"
-      ]
+      "themes": []
     },
     {
       "id": "RD-021",
@@ -2114,6 +2119,27 @@
     }
   ],
   "stories": [
+    {
+      "id": "US-087",
+      "title": "Implement GitHub RFC 8628 OAuth Device Flow Client & Atomic git.cfg Writer",
+      "initiative": "RD-018",
+      "targetKR": "OKR-04.3",
+      "status": "Done"
+    },
+    {
+      "id": "US-088",
+      "title": "Add LVGL QR Code Sign-In Modal & Wi-Fi-Gated Device Flow UI",
+      "initiative": "RD-018",
+      "targetKR": "OKR-04.3",
+      "status": "Todo"
+    },
+    {
+      "id": "US-089",
+      "title": "On-Device GitHub Repository, Branch & Word-Smith/ Picker",
+      "initiative": "RD-018",
+      "targetKR": "OKR-04.3",
+      "status": "Todo"
+    },
     {
       "id": "US-084",
       "title": "Enable ESP-IDF Power Management (CONFIG_PM_ENABLE), Tickless Idle & BLE Modem Sleep",
@@ -3511,7 +3537,7 @@
         },
         {
           "baseline": "Manual fine-grained PAT creation + SD card git.cfg editing",
-          "current": "Manual git.cfg PAT flow live; QR OAuth queued in RD-018",
+          "current": "RD-018 promoted to NOW (US-087..US-089 scoped); manual git.cfg PAT flow live",
           "decision": "Continue",
           "guardrail": "Zero backend relay servers required; 100% backward compatibility with manual git.cfg PATs",
           "id": "OKR-04.3",

@@ -6,7 +6,18 @@
 
 ## 🔥 NOW (100% Certainty — Active Cycle)
 
-> None currently active — `RD-019` graduated to **🟢 DONE**. Promote the next initiative from **🔭 LATER** (e.g. `RD-018`) to begin the next cycle.
+### `RD-018` — Zero-Friction GitHub QR Sign-In (OAuth Device Flow)
+- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.3` *(also advances `OKR-02.1`; Quality Guardrail: zero backend relay server required; full backward compatibility with manual `git.cfg` PAT files)*
+- **Domain:** Obsidian Sync & Data | **Priority:** High | **Value / Effort:** High / Medium
+- **Problem:** Setting up GitHub sync currently requires non-technical writers to manually generate a fine-grained PAT in GitHub settings and edit a `git.cfg` file on the MicroSD card—creating steep onboarding friction for community adopters.
+- **Outcome:** Any writer can connect PocketScribe to their GitHub repository in under 60 seconds by scanning a QR code on their phone and picking their repo directly on the X4 screen—no manual PATs or config file editing required.
+- **Candidate Solution / Hypothesis:** Implement GitHub's native RFC 8628 OAuth Device Authorization Flow directly on the ESP32-S3 (re-enabling LVGL's QR widget via `CONFIG_LV_USE_QRCODE=y`), poll for authorization, query accessible repositories via the GitHub REST API, and persist credentials atomically into `<project>/git.cfg` via `ps_fs::write_atomic()`.
+- **Scope:**
+  - Native RFC 8628 GitHub Device Flow client (`POST /login/device/code`, `POST /login/oauth/access_token`, `GET /user`) with Kconfig `client_id` (zero `client_secret`, zero relay server), `slow_down`/`authorization_pending`/`expired_token`/`access_denied` state handling, `mbedtls_platform_zeroize()` secret cleanup, and host ASan/UBSan tests (`US-087`).
+  - `CONFIG_LV_USE_QRCODE=y` (`CONFIG_LV_USE_CANVAS=y`) enablement and E-Ink high-contrast QR + user-code modal under `Menu -> Sync... -> GitHub Sign-In (QR)...` (and unconfigured sync prompt) with Wi-Fi auto-connect/settle and `Esc`/`Back` cancel (`US-088`).
+  - On-device GitHub repository picker (`GET /user/repos`), target project / new project / `Word-Smith/` companion & optional subfolder `path=` binding, atomic `git.cfg` persistence via `ps_fs::write_atomic()`, and immediate sync trigger (`US-089`).
+- **User Stories:** `US-087`, `US-088`, `US-089`
+- **Definition of Done:** `0` diff on `firmware/components/editor/editor.cpp`, all host ASan/UBSan suites + `web_client` WASM + `linux/tools/gen_sdkconfig.py` + ESP-IDF `xteink_x4_classic` build (`pocketscribe.bin` comfortably under `6.25 MB`) passing, and independent read-only subagent `APPROVED` audit per story.
 
 ---
 
@@ -19,14 +30,6 @@
 ## 🔭 LATER (20–40% Certainty — Future)
 
 > Ordered by promotion priority once the `RD-024`–`RD-026` hardening train lands. Per the Granularity Funnel, `LATER` cards carry strategic **`Themes`** only (no granular scope lists or user stories; detailed engineering context stays in `BL-023`–`BL-027`).
-
-### `RD-018` — Zero-Friction GitHub QR Sign-In (OAuth Device Flow)
-- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.3` *(also advances `OKR-02.1`; Quality Guardrail: zero backend relay server required; full backward compatibility with manual `git.cfg` PAT files)*
-- **Domain:** Obsidian Sync & Data | **Priority:** High | **Value / Effort:** High / Medium
-- **Problem:** Setting up GitHub sync currently requires non-technical writers to manually generate a fine-grained PAT in GitHub settings and edit a `git.cfg` file on the MicroSD card—creating steep onboarding friction for community adopters.
-- **Outcome:** Any writer can connect PocketScribe to their GitHub repository in under 60 seconds by scanning a QR code on their phone and picking their repo directly on the X4 screen.
-- **Candidate Solution / Hypothesis:** Implement GitHub's native RFC 8628 OAuth Device Authorization Flow directly on the ESP32-S3 (re-enabling LVGL's QR widget) and persist credentials atomically via `RD-025`'s shared `ps_fs` layer.
-- **Themes:** Zero-PAT Phone QR Onboarding · Native RFC 8628 Device Flow · On-Device Repo & `Word-Smith/` Picker
 
 ### `RD-021` — Adaptive E-Ink Refresh Controls, Multi-Panel Tuning & Latency Profiler
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(Quality Guardrail: zero added overhead in release builds; `editor.cpp` keystroke path untouched)*

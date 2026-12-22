@@ -9,6 +9,7 @@
 idf_component_register(
     SRCS
         "git_sync.cpp"
+        "github_oauth.cpp"
         "git_util.c"
         "git_odb.c"
         "git_pack.c"

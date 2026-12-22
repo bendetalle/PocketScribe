@@ -4,7 +4,48 @@
 
 ## 🔥 Active Sprint User Stories (`NOW`)
 
-> None currently active — `RD-019` graduated to **🟢 DONE**.
+### `US-087` — Implement GitHub RFC 8628 OAuth Device Flow Client & Atomic `git.cfg` Writer
+- **Initiative:** `RD-018` | **Target KR:** `OKR-04.3` | **Status:** `Done`
+- **Narrative:** As a PocketScribe writer without a developer background, I want PocketScribe to run GitHub's native RFC 8628 OAuth Device Authorization Flow directly over HTTPS with zero backend relay server, so that I can authorize my device from my phone without creating a manual PAT.
+- **Acceptance Criteria:**
+  - **Scenario 1: Device Code Request & Bounded JSON Parsing**
+    - **Given** a configured GitHub OAuth App `client_id` (via Kconfig / build config, zero `client_secret`) and active Wi-Fi
+    - **When** the OAuth Device Flow starts (`POST https://github.com/login/device/code` with `Accept: application/json` over `esp_http_client` + `esp_crt_bundle_attach`)
+    - **Then** the response is parsed with bounded JSON helpers (`ps_json` / safe parser) to extract `device_code`, `user_code`, `verification_uri` (and optional `verification_uri_complete`), `expires_in`, and `interval`, rejecting malformed, oversized, or non-`https://` verification URIs cleanly.
+  - **Scenario 2: RFC 8628 Token Polling, Profile Fetch & Secret Hygiene**
+    - **Given** an active `device_code` session polling `POST https://github.com/login/oauth/access_token`
+    - **When** GitHub returns `authorization_pending`, `slow_down`, `expired_token`, `access_denied`, or `access_token`
+    - **Then** polling respects `interval` (adding `+5 s` on `slow_down`), terminates cleanly on `expired_token`, `access_denied`, or user cancellation, fetches `GET https://api.github.com/user` (`login`, `name`, `email`) on grant, zeroizes transient `device_code`/token buffers with `mbedtls_platform_zeroize()`, and passes host ASan/UBSan state-machine & parser tests (with clean WASM/Linux stubs).
+  - **Scenario 3: Atomic `git.cfg` Persistence & Manual PAT Compatibility**
+    - **Given** an authenticated GitHub token, repository URL (`https://github.com/<owner>/<repo>.git`), branch, and optional subpath
+    - **When** saving configuration for a target project or `Word-Smith/` directory
+    - **Then** `<target>/git.cfg` is written atomically via `ps_fs::write_atomic()`, existing manual `git.cfg` PAT files continue to load and sync identically, and `git.cfg` remains excluded from Git commits and `ps_path.h` note paths.
+
+### `US-088` — Add LVGL QR Code Sign-In Modal & Wi-Fi-Gated Device Flow UI
+- **Initiative:** `RD-018` | **Target KR:** `OKR-04.3` | **Status:** `Todo`
+- **Narrative:** As a PocketScribe writer setting up sync on my Xteink X4, I want to launch GitHub Sign-In from `Menu -> Sync...` (or when syncing an unconfigured device), see a crisp E-Ink QR code and short verification code, and cancel cleanly at any time, so that I can scan and approve access on my phone in seconds.
+- **Acceptance Criteria:**
+  - **Scenario 1: LVGL QR Widget Enablement Across Targets**
+    - **Given** `firmware/sdkconfig.defaults.xteink_x4_classic` (and `web_client` / `linux` configs)
+    - **When** building `xteink_x4_classic`, `web_client`, and `linux`
+    - **Then** `CONFIG_LV_USE_QRCODE=y` (and required `CONFIG_LV_USE_CANVAS=y`) is enabled cleanly without breaking `web_client` WASM, `linux/tools/gen_sdkconfig.py`, or exceeding the `6.25 MB` OTA slot budget, and `editor.cpp` has `0` changes.
+  - **Scenario 2: Sync Menu Entry & High-Contrast QR Modal**
+    - **Given** `firmware/components/editor/editor_ui.cpp` (`MENU_LVL_SYNC`) and `wifi_manager`
+    - **When** the writer selects `GitHub Sign-In (QR)...` (or chooses Sign-In when no `git.cfg` exists)
+    - **Then** Wi-Fi connects automatically if offline (using `s_sync_wifi_owned` settle discipline), an E-Ink-optimized high-contrast `lv_qrcode` (`verification_uri_complete` or `verification_uri`) + prominent `user_code` + remaining expiry countdown render on screen without blocking the LVGL task, and pressing `Esc`/`Back` cancels polling, cleans up the modal, and settles owned Wi-Fi.
+
+### `US-089` — On-Device GitHub Repository, Branch & `Word-Smith/` Picker
+- **Initiative:** `RD-018` | **Target KR:** `OKR-04.3`, `OKR-02.1` | **Status:** `Todo`
+- **Narrative:** As a writer who just approved PocketScribe on my phone, I want to pick my GitHub repository (public or private) and bind it to a local project or `Word-Smith/` folder right on the X4 screen, so that I can start syncing my Obsidian vault immediately without touching a computer.
+- **Acceptance Criteria:**
+  - **Scenario 1: Authenticated Repository List & Wrap-Around Picker**
+    - **Given** a valid GitHub OAuth `access_token` from `US-087`/`US-088`
+    - **When** PocketScribe queries `GET https://api.github.com/user/repos` (with `Authorization: Bearer <token>`, `User-Agent`, and bounded pagination/parsing)
+    - **Then** accessible repositories (`full_name`, `default_branch`, visibility) appear in a keyboard-driven wrap-around picker (`Up`/`Down`/`PageUp`/`PageDown`/`Enter`/`Esc`) with safe handling for empty lists or network errors.
+  - **Scenario 2: Project / `Word-Smith/` Binding & Immediate Initial Sync**
+    - **Given** a selected GitHub repository
+    - **When** the writer selects an existing local project, creates a new project folder, or selects `Word-Smith/` companion sync (with optional vault `path=` subfolder)
+    - **Then** `<target>/git.cfg` is persisted atomically via `ps_fs::write_atomic()`, `project_config_load()` refreshes immediately, the writer can trigger `git_sync_start()` right away without rebooting, and `editor.cpp` remains untouched (`0` diff).
 
 ---
 

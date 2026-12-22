@@ -94,7 +94,7 @@ FW_SRCS := \
 
 # The real Git client (components/git_sync/CMakeLists.txt).
 G := $(COMPONENTS)/git_sync
-FW_SRCS += $(G)/git_sync.cpp $(foreach s,git_util git_odb git_pack git_merge git_net,$(G)/$(s).c)
+FW_SRCS += $(G)/git_sync.cpp $(G)/github_oauth.cpp $(foreach s,git_util git_odb git_pack git_merge git_net,$(G)/$(s).c)
 
 EMBED :=
 

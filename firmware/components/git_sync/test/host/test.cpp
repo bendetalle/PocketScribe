@@ -1,5 +1,6 @@
 // End-to-end host test of git_sync.cpp against a real bare repository.
 #include "git_sync.cpp"
+#include "github_oauth.h"
 #include <cassert>
 #include <sys/stat.h>
 
@@ -419,6 +420,88 @@ int main(int argc, char **argv)
         pf = fopen((T + "/sd/bad_v3.pack").c_str(), "rb");
         CHECK(pf && git_pack_unpack_file(pf) != ESP_OK);
         if (pf) fclose(pf);
+    }
+
+    /* RD-018 / US-087: GitHub RFC 8628 OAuth Device Flow & atomic git.cfg writer */
+    {
+        fprintf(stderr, "== RD-018 (US-087): GitHub OAuth Device Flow parsers & git.cfg writer\n");
+        github_device_code_t dc = {};
+        char err[128] = {};
+
+        const char *dc_ok =
+            "{\"device_code\":\"dc_123\",\"user_code\":\"WDJB-MJHT\","
+            "\"verification_uri\":\"https://github.com/login/device\","
+            "\"verification_uri_complete\":\"https://github.com/login/device?user_code=WDJB-MJHT\","
+            "\"expires_in\":900,\"interval\":5}";
+        CHECK(github_oauth_parse_device_code(dc_ok, strlen(dc_ok), &dc, err, sizeof(err)));
+        CHECK(std::string(dc.device_code) == "dc_123");
+        CHECK(std::string(dc.user_code) == "WDJB-MJHT");
+        CHECK(std::string(dc.verification_uri) == "https://github.com/login/device");
+        CHECK(std::string(dc.verification_uri_complete) == "https://github.com/login/device?user_code=WDJB-MJHT");
+        CHECK(dc.expires_in == 900);
+        CHECK(dc.interval == 5);
+
+        /* Reject non-https verification_uri */
+        const char *dc_http =
+            "{\"device_code\":\"dc_123\",\"user_code\":\"ABCD-EFGH\","
+            "\"verification_uri\":\"http://evil.example/device\",\"expires_in\":900}";
+        CHECK(!github_oauth_parse_device_code(dc_http, strlen(dc_http), &dc, err, sizeof(err)));
+
+        /* Reject malformed JSON */
+        CHECK(!github_oauth_parse_device_code("{bad", 4, &dc, err, sizeof(err)));
+
+        /* Token polling state machine */
+        char tok[128] = {};
+        uint32_t interval = 5;
+        const char *pend = "{\"error\":\"authorization_pending\"}";
+        CHECK(github_oauth_parse_token_response(pend, strlen(pend), tok, sizeof(tok), &interval, err, sizeof(err)) == GITHUB_OAUTH_PENDING);
+        CHECK(interval == 5);
+
+        const char *slow = "{\"error\":\"slow_down\",\"interval\":12}";
+        CHECK(github_oauth_parse_token_response(slow, strlen(slow), tok, sizeof(tok), &interval, err, sizeof(err)) == GITHUB_OAUTH_SLOW_DOWN);
+        CHECK(interval == 12);
+
+        const char *slow2 = "{\"error\":\"slow_down\"}";
+        CHECK(github_oauth_parse_token_response(slow2, strlen(slow2), tok, sizeof(tok), &interval, err, sizeof(err)) == GITHUB_OAUTH_SLOW_DOWN);
+        CHECK(interval == 17);
+
+        const char *exp_j = "{\"error\":\"expired_token\"}";
+        CHECK(github_oauth_parse_token_response(exp_j, strlen(exp_j), tok, sizeof(tok), &interval, err, sizeof(err)) == GITHUB_OAUTH_EXPIRED);
+
+        const char *den_j = "{\"error\":\"access_denied\"}";
+        CHECK(github_oauth_parse_token_response(den_j, strlen(den_j), tok, sizeof(tok), &interval, err, sizeof(err)) == GITHUB_OAUTH_DENIED);
+
+        const char *grant = "{\"access_token\":\"gho_test_token_123\",\"token_type\":\"bearer\",\"scope\":\"repo\"}";
+        CHECK(github_oauth_parse_token_response(grant, strlen(grant), tok, sizeof(tok), &interval, err, sizeof(err)) == GITHUB_OAUTH_GRANTED);
+        CHECK(std::string(tok) == "gho_test_token_123");
+
+        /* User profile parser */
+        github_user_t u = {};
+        const char *usr_j = "{\"login\":\"octocat\",\"name\":null,\"email\":\"octo@example.com\"}";
+        CHECK(github_oauth_parse_user(usr_j, strlen(usr_j), &u));
+        CHECK(std::string(u.login) == "octocat");
+        CHECK(std::string(u.name) == "octocat");
+        CHECK(std::string(u.email) == "octo@example.com");
+
+        /* Atomic git.cfg writer + validation */
+        std::string oauth_dir = T + "/sd/OAuthProj";
+        sh("mkdir -p sd/OAuthProj");
+        CHECK(!github_oauth_write_git_cfg(oauth_dir.c_str(), "http://github.com/u/r.git", "main", "gho_x", "u", "U", "u@e", ""));
+        CHECK(!github_oauth_write_git_cfg(oauth_dir.c_str(), "https://u:p@github.com/u/r.git", "main", "gho_x", "u", "U", "u@e", ""));
+        CHECK(!github_oauth_write_git_cfg(oauth_dir.c_str(), "https://github.com/u/r.git", "../bad", "gho_x", "u", "U", "u@e", ""));
+        CHECK(!github_oauth_write_git_cfg(oauth_dir.c_str(), "https://github.com/u/r.git", "main", "gho_x", "u", "U", "u@e", "../evil"));
+        CHECK(github_oauth_write_git_cfg(oauth_dir.c_str(), "https://github.com/octocat/novel.git", "main",
+                                         "gho_test_token_123", "octocat", "Octo Cat", "octo@example.com", "/Vault/Novel/"));
+        std::string written = get("sd/OAuthProj/git.cfg");
+        CHECK(written.find("repo_url=https://github.com/octocat/novel.git\n") != std::string::npos);
+        CHECK(written.find("branch=main\n") != std::string::npos);
+        CHECK(written.find("token=gho_test_token_123\n") != std::string::npos);
+        CHECK(written.find("path=Vault/Novel\n") != std::string::npos);
+        git_cfg_t parsed_oauth = {};
+        parse_config(&parsed_oauth, written.c_str(), oauth_dir.c_str());
+        CHECK(parsed_oauth.configured);
+        CHECK(std::string(parsed_oauth.token) == "gho_test_token_123");
+        CHECK(std::string(parsed_oauth.remote_path) == "Vault/Novel/");
     }
 
     fprintf(stderr, fails ? "\n%d check(s) FAILED\n" : "\nall checks passed\n", fails);

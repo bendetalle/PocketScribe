@@ -1,0 +1,10 @@
+menu "PocketScribe Git Sync"
+
+config POCKETSCRIBE_GITHUB_OAUTH_CLIENT_ID
+    string "GitHub OAuth App Client ID"
+    default ""
+    help
+        Public GitHub OAuth App Client ID for RFC 8628 Device Authorization Flow
+        (zero client_secret, zero backend relay server).
+
+endmenu
