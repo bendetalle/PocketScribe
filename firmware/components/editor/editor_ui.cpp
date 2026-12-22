@@ -1211,6 +1211,7 @@ enum menu_item_t {
     MENU_ITEM_DRAFTBOX,
     /* Connectivity */
     MENU_ITEM_BLE_MENU,
+    MENU_ITEM_BLE_TX_PWR,
     MENU_ITEM_WIFI_MENU,
     /* Connectivity -> Bluetooth */
     MENU_ITEM_BLE_STATUS,
@@ -6224,6 +6225,7 @@ static char menu_item_hotkey(menu_item_t id)
     case MENU_ITEM_GIT_SYNC:    return 's';  /* "Synchronize: ..." */
     case MENU_ITEM_DRAFTBOX:    return 'c';  /* "Connect a Draftbox repository..." */
     case MENU_ITEM_BLE_MENU:    return 'b';  /* "Bluetooth..." */
+    case MENU_ITEM_BLE_TX_PWR:  return 't';  /* "BLE TX power: ..." */
     case MENU_ITEM_WIFI_MENU:   return 'w';  /* "WiFi..." */
     case MENU_ITEM_BLE_SCAN:    return 's';  /* "Scan for keyboard" */
     case MENU_ITEM_WIFI_TOGGLE:
@@ -6491,6 +6493,17 @@ static void refresh_menu_items(void)
          * USB, the Linux program's own keyboard) there is nothing to
          * show or scan for. */
         menu_add(MENU_ITEM_BLE_MENU, "Bluetooth...");
+        {
+            const char *pwr_label = "Desk (-9 dBm)";
+            switch (ble_keyboard_get_tx_power()) {
+            case BLE_TX_POWER_MEDIUM: pwr_label = "Medium (-3 dBm)"; break;
+            case BLE_TX_POWER_MAX:    pwr_label = "Max (+3 dBm)"; break;
+            case BLE_TX_POWER_DESK:
+            default:                  break;
+            }
+            snprintf(buf, sizeof(buf), "BLE TX power: %s  (Enter to change)", pwr_label);
+            menu_add(MENU_ITEM_BLE_TX_PWR, buf);
+        }
 #endif
         menu_add(MENU_ITEM_BACK, "Back (Esc)");
         break;
@@ -9063,6 +9076,12 @@ static void menu_activate_item(int row)
     case MENU_ITEM_BLE_MENU:
         menu_enter_level(MENU_LVL_BLE);
         break;
+    case MENU_ITEM_BLE_TX_PWR: {
+        int next = ((int)ble_keyboard_get_tx_power() + 1) % 3;
+        ble_keyboard_set_tx_power((ble_tx_power_t)next);
+        refresh_menu_items();
+        break;
+    }
     case MENU_ITEM_WIFI_MENU:
         menu_enter_level(MENU_LVL_WIFI);
         break;

@@ -221,3 +221,5 @@ int ble_keyboard_get_battery_level(void) { return -1; }
 /* The Caps Lock LED belongs to the desktop. */
 void ble_keyboard_set_leds(uint8_t leds) { (void)leds; }
 int64_t ble_keyboard_last_pairing_activity_us(void) { return 0; }
+ble_tx_power_t ble_keyboard_get_tx_power(void) { return BLE_TX_POWER_DESK; }
+void ble_keyboard_set_tx_power(ble_tx_power_t level) { (void)level; }

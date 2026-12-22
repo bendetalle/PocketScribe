@@ -74,6 +74,8 @@ bool ble_keyboard_get_device_addr(uint8_t * /*addr*/)                    { retur
 int ble_keyboard_get_battery_level(void)                                 { return -1; }
 void ble_keyboard_set_leds(uint8_t /*leds*/)                             {}
 int64_t ble_keyboard_last_pairing_activity_us(void)                      { return 0; }
+ble_tx_power_t ble_keyboard_get_tx_power(void)                           { return BLE_TX_POWER_DESK; }
+void ble_keyboard_set_tx_power(ble_tx_power_t level)                     { (void)level; }
 
 } /* extern "C" */
 
@@ -154,6 +156,7 @@ static const uint8_t BLE_SVC_HID_UUID128[16] = {
 #define NVS_NAMESPACE   "ble_kb"
 #define NVS_KEY_COUNT   "bond_cnt"
 #define NVS_KEY_LAST    "bond_last"
+#define NVS_KEY_TX_PWR  "tx_pwr"
 /* Per-device keys: "bond_0" .. "bond_7", each stores 7 bytes
  * (6-byte BDA + 1-byte address type).
  * Per-device name keys: "name_0" .. "name_7", each stores a
@@ -172,6 +175,50 @@ typedef struct {
 static bonded_dev_t s_bonded[MAX_BONDED];
 static int          s_bonded_count = 0;
 static int          s_last_bonded  = -1; /* index into s_bonded */
+static ble_tx_power_t s_tx_power   = BLE_TX_POWER_DESK;
+
+static void tx_power_load(void)
+{
+    nvs_handle_t h;
+    s_tx_power = BLE_TX_POWER_DESK;
+    if (nvs_open(NVS_NAMESPACE, NVS_READONLY, &h) != ESP_OK) return;
+    uint8_t v = 0;
+    if (nvs_get_u8(h, NVS_KEY_TX_PWR, &v) == ESP_OK && v <= BLE_TX_POWER_MAX) {
+        s_tx_power = (ble_tx_power_t)v;
+    }
+    nvs_close(h);
+}
+
+static void tx_power_save(ble_tx_power_t level)
+{
+    nvs_handle_t h;
+    if (nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h) != ESP_OK) return;
+    nvs_set_u8(h, NVS_KEY_TX_PWR, (uint8_t)level);
+    nvs_commit(h);
+    nvs_close(h);
+}
+
+static void apply_tx_power(bool include_conn)
+{
+#if !defined(CONFIG_BT_CONTROLLER_DISABLED)
+    if (esp_bt_controller_get_status() != ESP_BT_CONTROLLER_STATUS_ENABLED) return;
+    esp_power_level_t lvl = ESP_PWR_LVL_N9;
+    switch (s_tx_power) {
+    case BLE_TX_POWER_MEDIUM: lvl = ESP_PWR_LVL_N3; break;
+    case BLE_TX_POWER_MAX:    lvl = ESP_PWR_LVL_P3; break;
+    case BLE_TX_POWER_DESK:
+    default:                  lvl = ESP_PWR_LVL_N9; break;
+    }
+    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_DEFAULT, lvl);
+    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_SCAN, lvl);
+    esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_ADV, lvl);
+    if (include_conn) {
+        esp_ble_tx_power_set(ESP_BLE_PWR_TYPE_CONN_HDL0, lvl);
+    }
+#else
+    (void)include_conn;
+#endif
+}
 
 /* Forward-declare status text callback (full declaration with other callbacks below) */
 static ble_status_text_cb_t s_status_text_cb = NULL;
@@ -1054,6 +1101,7 @@ static void hidh_callback(void *handler_args, esp_event_base_t base,
             s_connected  = true;
             s_connecting = false;
             s_hidh_dev   = param->open.dev;
+            apply_tx_power(true);
             const uint8_t *addr = esp_hidh_dev_bda_get(param->open.dev);
             const char *name = esp_hidh_dev_name_get(param->open.dev);
             if (name && name[0]) {
@@ -2473,8 +2521,9 @@ static esp_err_t ble_bring_up(void)
      * caused BTU_StartUp to fail allocating its workqueue and the
      * device rebooted in a loop. */
 
-    /* Load bonded device list from NVS */
+    /* Load bonded device list and BLE TX power preference from NVS */
     bonded_load();
+    tx_power_load();
 
 #if defined(CONFIG_BT_CONTROLLER_DISABLED)
     /* Hosted-BT path (ESP32-P4 / M5Stack Tab5).
@@ -2514,6 +2563,7 @@ static esp_err_t ble_bring_up(void)
     esp_bt_controller_config_t bt_cfg = BT_CONTROLLER_INIT_CONFIG_DEFAULT();
     BLE_TRY(esp_bt_controller_init(&bt_cfg));
     BLE_TRY(esp_bt_controller_enable(ESP_BT_MODE_BLE));
+    apply_tx_power(false);
     ESP_LOGI(TAG, "BT controller enabled (BLE mode)");
 #endif /* CONFIG_BT_CONTROLLER_DISABLED */
 
@@ -2587,6 +2637,7 @@ extern "C" void ble_keyboard_init_idle(void)
     ble_keyboard_disable();
 #else
     bonded_load();
+    tx_power_load();
     s_deferred = true;
     s_disabled = true;
     ESP_LOGI(TAG, "BLE left off until a keyboard scan is needed");
@@ -2774,10 +2825,13 @@ extern "C" void ble_keyboard_forget_all(void)
     s_dev_name[0]  = '\0';
     s_dev_bda_valid = false;
 
-    /* Erase the persisted bond list from NVS. */
+    /* Erase the persisted bond list from NVS (preserve TX power preference). */
     nvs_handle_t h;
     if (nvs_open(NVS_NAMESPACE, NVS_READWRITE, &h) == ESP_OK) {
         nvs_erase_all(h);
+        if (s_tx_power != BLE_TX_POWER_DESK) {
+            nvs_set_u8(h, NVS_KEY_TX_PWR, (uint8_t)s_tx_power);
+        }
         nvs_commit(h);
         nvs_close(h);
     }
@@ -2930,6 +2984,19 @@ extern "C" int ble_keyboard_get_battery_level(void)
 extern "C" int64_t ble_keyboard_last_pairing_activity_us(void)
 {
     return s_last_pairing_us;
+}
+
+extern "C" ble_tx_power_t ble_keyboard_get_tx_power(void)
+{
+    return s_tx_power;
+}
+
+extern "C" void ble_keyboard_set_tx_power(ble_tx_power_t level)
+{
+    if (level > BLE_TX_POWER_MAX) level = BLE_TX_POWER_DESK;
+    s_tx_power = level;
+    tx_power_save(level);
+    apply_tx_power(s_connected);
 }
 
 #endif /* CONFIG_BT_BLUEDROID_ENABLED && !CONFIG_DRAFTLING_NO_BLUETOOTH */

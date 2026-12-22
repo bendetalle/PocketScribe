@@ -410,11 +410,11 @@
       "title": "Active battery optimization audit: Tickless Idle, BLE Modem Sleep & configurable BLE TX power",
       "category": "Hardware / Power",
       "severity": "High",
-      "status": "Open",
+      "status": "Done",
       "linkedInitiative": "RD-019",
       "targetOKR": "OKR-04.2",
       "impact": "Code audit confirmed sdkconfig.defaults and sdkconfig.defaults.xteink_x4_classic do not enable CONFIG_PM_ENABLE, CONFIG_FREERTOS_USE_TICKLESS_IDLE, or CONFIG_BT_CTRL_MODEM_SLEEP, and ble_keyboard.cpp never calls esp_ble_tx_power_set() (leaving radio at default +3 dBm instead of -9 dBm). Enabling power management & low-power BLE TX could extend active typing battery life by ~2x-3x on the X4 cell.",
-      "resolution": "",
+      "resolution": "Resolved in US-084 & US-085: enabled CONFIG_PM_ENABLE, CONFIG_FREERTOS_USE_TICKLESS_IDLE, CONFIG_BT_CTRL_MODEM_SLEEP (MAIN_XTAL), light_sleep_enable=true, and usb_msc ESP_PM_NO_LIGHT_SLEEP lock; added ble_tx_power_t (-9 dBm default via CONFIG_BT_CTRL_DFT_TX_POWER_LEVEL_N9 + esp_ble_tx_power_set()) with NVS persistence and Connectivity UI selector.",
       "evidenceDataUrl": null,
       "evidenceFileName": null,
       "evidenceFileSize": null,
@@ -2089,7 +2089,7 @@
       "initiative": "RD-019",
       "targetKR": "OKR-04.2",
       "backlogId": "BL-028",
-      "status": "Todo"
+      "status": "Done"
     },
     {
       "id": "US-086",
@@ -3460,13 +3460,13 @@
         },
         {
           "baseline": "No PM / tickless idle (+3 dBm BLE TX, ~1-3 s reconnect discovery)",
-          "current": "US-084 shipped (PM/Tickless/BLE modem sleep); US-085..US-086 remaining in RD-019",
+          "current": "US-084 & US-085 shipped (BL-028 Done); US-086 remaining in RD-019",
           "decision": "Continue",
           "guardrail": "Zero regression in <= 100 ms keystroke-to-glass E-Ink latency or BLE keystroke reliability",
           "id": "OKR-04.2",
           "linkedInitiative": "RD-019",
           "metric": "active drafting power draw and BLE reconnect wake-to-type latency on Xteink X4 v2",
-          "score": 0.25,
+          "score": 0.65,
           "target": "Tickless idle + BLE modem sleep (-9 dBm default TX) & < 250 ms cached-GATT wake",
           "verb": "Reduce"
         },

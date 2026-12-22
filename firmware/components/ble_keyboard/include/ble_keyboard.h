@@ -145,6 +145,16 @@ void ble_keyboard_set_leds(uint8_t leds);
  * no-keyboard sleep timer give a user who is pairing extra time. */
 int64_t ble_keyboard_last_pairing_activity_us(void);
 
+/* Configurable BLE transmit power (US-085 / BL-028), persisted in NVS. */
+typedef enum {
+    BLE_TX_POWER_DESK   = 0,  /* -9 dBm (default, desk range) */
+    BLE_TX_POWER_MEDIUM = 1,  /* -3 dBm */
+    BLE_TX_POWER_MAX    = 2,  /* +3 dBm */
+} ble_tx_power_t;
+
+ble_tx_power_t ble_keyboard_get_tx_power(void);
+void ble_keyboard_set_tx_power(ble_tx_power_t level);
+
 #ifdef __cplusplus
 }
 #endif
