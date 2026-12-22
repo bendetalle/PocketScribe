@@ -663,6 +663,20 @@
   ],
   "releases": [
     {
+      "backlogIds": [],
+      "commitSha": "09324e7",
+      "date": "2026-12-22",
+      "initiativeId": "RD-019",
+      "notes": "Moved MENU_ITEM_BLE_TX_PWR (BLE TX power: Desk -9 dBm / Medium -3 dBm / Max +3 dBm) from MENU_LVL_CONN into MENU_LVL_BLE (Menu -> Device... -> Connectivity -> Bluetooth...) and bumped PROJECT_VER to 0.21.1.",
+      "repoUrl": "https://github.com/bendetalle/PocketScribe",
+      "storyIds": [
+        "US-085"
+      ],
+      "title": "Move BLE TX Power Setting Under Bluetooth... Submenu",
+      "type": "patch",
+      "version": "v0.21.1"
+    },
+    {
       "backlogIds": [
         "BL-024",
         "BL-028"
@@ -1966,7 +1980,7 @@
         "Added configurable ble_tx_power_t (-9 dBm default via CONFIG_BT_CTRL_DFT_TX_POWER_LEVEL_N9 + esp_ble_tx_power_set()), NVS persistence, and Connectivity UI selector (US-085, BL-028)",
         "Enabled CONFIG_BT_GATTC_CACHE_NVS_FLASH=y and esp_ble_gattc_cache_clean() invalidation on bond removal and failed open after s_link_up (US-086, BL-024)"
       ],
-      "release": "v0.21.0",
+      "release": "v0.21.1",
       "commits": "4f42288..f93df4d",
       "themes": []
     },

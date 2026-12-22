@@ -32,8 +32,8 @@
     - **When** `ble_keyboard_init()` / `ble_keyboard_enable()` starts the BLE stack or the user changes TX power
     - **Then** `esp_ble_tx_power_set()` applies the configured level (defaulting to `-9 dBm` / `ESP_PWR_LVL_N9` when unset in NVS `ble_kb`) across active BLE power types and persists the selection in NVS.
   - **Scenario 2: Connectivity Settings UI**
-    - **Given** `firmware/components/editor/editor_ui.cpp` (`MENU_LVL_CONN`)
-    - **When** the writer opens `Menu -> Device... -> Connectivity`
+    - **Given** `firmware/components/editor/editor_ui.cpp` (`MENU_LVL_BLE`)
+    - **When** the writer opens `Menu -> Device... -> Connectivity -> Bluetooth...`
     - **Then** a BLE TX Power selector (e.g., `Desk (-9 dBm)`, `Medium (-3 dBm)`, `Max (+3 dBm)`) updates the live radio setting immediately and survives reboot/deep sleep (and `web_client` / `linux` stubs compile cleanly).
 
 ### `US-086` — Implement Fast BLE Keyboard Wake-to-Type via Cached GATT Handles (`BL-024`)

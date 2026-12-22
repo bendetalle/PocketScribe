@@ -6493,17 +6493,6 @@ static void refresh_menu_items(void)
          * USB, the Linux program's own keyboard) there is nothing to
          * show or scan for. */
         menu_add(MENU_ITEM_BLE_MENU, "Bluetooth...");
-        {
-            const char *pwr_label = "Desk (-9 dBm)";
-            switch (ble_keyboard_get_tx_power()) {
-            case BLE_TX_POWER_MEDIUM: pwr_label = "Medium (-3 dBm)"; break;
-            case BLE_TX_POWER_MAX:    pwr_label = "Max (+3 dBm)"; break;
-            case BLE_TX_POWER_DESK:
-            default:                  break;
-            }
-            snprintf(buf, sizeof(buf), "BLE TX power: %s  (Enter to change)", pwr_label);
-            menu_add(MENU_ITEM_BLE_TX_PWR, buf);
-        }
 #endif
         menu_add(MENU_ITEM_BACK, "Back (Esc)");
         break;
@@ -6515,6 +6504,17 @@ static void refresh_menu_items(void)
                      : "not connected");
         menu_add(MENU_ITEM_BLE_STATUS, buf);
         menu_add(MENU_ITEM_BLE_SCAN, "Scan for keyboard");
+        {
+            const char *pwr_label = "Desk (-9 dBm)";
+            switch (ble_keyboard_get_tx_power()) {
+            case BLE_TX_POWER_MEDIUM: pwr_label = "Medium (-3 dBm)"; break;
+            case BLE_TX_POWER_MAX:    pwr_label = "Max (+3 dBm)"; break;
+            case BLE_TX_POWER_DESK:
+            default:                  break;
+            }
+            snprintf(buf, sizeof(buf), "BLE TX power: %s  (Enter to change)", pwr_label);
+            menu_add(MENU_ITEM_BLE_TX_PWR, buf);
+        }
         menu_add(MENU_ITEM_BACK, "Back (Esc)");
         break;
 

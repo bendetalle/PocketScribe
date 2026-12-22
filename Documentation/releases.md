@@ -4,6 +4,15 @@
 
 ---
 
+## `v0.21.1` — Move BLE TX Power Setting Under `Bluetooth...` Submenu (`RD-019` / `US-085`)
+- **Date:** 2026-12-22
+- **Commit:** `09324e7` *(v0.21.0 base; UI move in `editor_ui.cpp` + `PROJECT_VER` `0.21.1`)*
+- **Initiative:** `RD-019` (`OKR-04.2`)
+- **Stories:** `US-085` (`Done`)
+- **Highlights:**
+  - Moved `MENU_ITEM_BLE_TX_PWR` (`BLE TX power: Desk (-9 dBm) / Medium (-3 dBm) / Max (+3 dBm)`) from `MENU_LVL_CONN` into `MENU_LVL_BLE` (`Menu -> Device... -> Connectivity -> Bluetooth...`).
+  - Bumped `PROJECT_VER` to `0.21.1` (`firmware/CMakeLists.txt`).
+
 ## `v0.21.0` — Extended Active Battery Life & Instant BLE Keyboard Wake (`RD-019`)
 - **Date:** 2026-12-22
 - **Commit:** `f93df4d` *(RD-019 commits: `4f42288`, `4359e41`, `f93df4d`)*

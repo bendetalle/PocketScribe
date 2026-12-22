@@ -75,9 +75,9 @@
 
 ## 🟢 DONE (Shipped Capabilities)
 
-### `RD-019` — Extended Active Battery Life & Instant BLE Keyboard Wake *(`v0.21.0`)*
+### `RD-019` — Extended Active Battery Life & Instant BLE Keyboard Wake *(`v0.21.1`)*
 - **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.2` *(also advances `OKR-03.1` & `OKR-01.1`, Score: `1.00`)*
-- **Domain:** Hardware & Power | **Priority:** High | **Commits:** `4f42288`..`f93df4d` | **Release:** `v0.21.0`
+- **Domain:** Hardware & Power | **Priority:** High | **Commits:** `4f42288`..`f93df4d` | **Release:** `v0.21.1`
 - **Shipped Capabilities (Production Bedrock):**
   - Enabled `CONFIG_PM_ENABLE=y`, `CONFIG_FREERTOS_USE_TICKLESS_IDLE=y`, `CONFIG_BT_CTRL_MODEM_SLEEP=y` (`MAIN_XTAL` LP clock), `esp_pm_configure()` (`80`–`160 MHz` DFS + `light_sleep_enable=true`), and `usb_msc` `ESP_PM_NO_LIGHT_SLEEP` PM lock (`US-084`, `BL-028`, `4f42288`).
   - Added configurable `ble_tx_power_t` (`-9 dBm` default via `CONFIG_BT_CTRL_DFT_TX_POWER_LEVEL_N9` + `esp_ble_tx_power_set()`), NVS persistence in `ble_kb`, and `Connectivity` UI selector (`US-085`, `BL-028`, `4359e41`).
