@@ -392,6 +392,32 @@ bool KeymapTable::set(KeyAction action, const KeyCombo &combo,
     return true;
 }
 
+/* Fallback ASCII mapping for non-letter HID keycodes (digits 1..0, numpad
+ * digits, and common punctuation) when kb_layout_shortcut_char() returns 0. */
+static char hid_fallback_char(uint8_t raw_keycode)
+{
+    if (raw_keycode >= 0x1E && raw_keycode <= 0x26)
+        return (char)('1' + (raw_keycode - 0x1E));
+    if (raw_keycode == 0x27) return '0';
+    if (raw_keycode >= 0x59 && raw_keycode <= 0x61)
+        return (char)('1' + (raw_keycode - 0x59));
+    if (raw_keycode == 0x62) return '0';
+    switch (raw_keycode) {
+    case 0x2D: return '-';
+    case 0x2E: return '=';
+    case 0x2F: return '[';
+    case 0x30: return ']';
+    case 0x31: return '\\';
+    case 0x33: return ';';
+    case 0x34: return '\'';
+    case 0x35: return '`';
+    case 0x36: return ',';
+    case 0x37: return '.';
+    case 0x38: return '/';
+    default:   return 0;
+    }
+}
+
 bool KeymapTable::matches(KeyAction action, uint8_t norm_mod,
                           uint8_t raw_keycode, char shortcut_char) const
 {
@@ -399,8 +425,9 @@ bool KeymapTable::matches(KeyAction action, uint8_t norm_mod,
     if (!c.is_valid()) return false;
     if (c.mod != norm_mod) return false;
     if (c.kind == KeyKind::Char) {
-        if (shortcut_char == 0) return false;
-        return (uint8_t)std::tolower((unsigned char)shortcut_char) == c.code;
+        char ch = shortcut_char ? shortcut_char : hid_fallback_char(raw_keycode);
+        if (ch == 0) return false;
+        return (uint8_t)std::tolower((unsigned char)ch) == c.code;
     }
     if (c.code == HID_ENTER && raw_keycode == HID_KP_ENTER) return true;
     return raw_keycode == c.code;

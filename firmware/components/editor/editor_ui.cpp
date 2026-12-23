@@ -2472,6 +2472,9 @@ typedef struct {
     lv_obj_t   *cont;      /* per-pane content container */
     lv_obj_t   *cursor;    /* thin vertical cursor bar */
     lv_obj_t   *logo;      /* "draftling" placeholder when the doc is empty */
+    lv_obj_t   *hdr_lbl;   /* compact per-pane title in Focus Mode split */
+    lv_obj_t   *hdr_rule;  /* 1 px rule below per-pane title */
+    char        prev_hdr[96];
     lv_obj_t   *line_labels[MAX_LINE_LABELS];
     std::string prev_line_text[MAX_LINE_LABELS];
     int  prev_line_type[MAX_LINE_LABELS];    /* md_line_type_t, -1 if cache empty */
@@ -2849,6 +2852,17 @@ static void split_first_fraction(int total, int *first)
  *     (vary y + height, full width), so each pane shows fewer rows.
  *
  * The first pane's share of the long axis is set by s_split_mode. */
+static inline bool pane_headers_active(void)
+{
+    return s_focus_mode && s_pane_count > 1;
+}
+
+static inline int pane_hdr_height(void)
+{
+    if (!pane_headers_active()) return 0;
+    return lv_font_get_line_height(FONT_11) + 4;
+}
+
 static void recalc_pane_geometry(void)
 {
     if (s_pane_count <= 1) {
@@ -2877,22 +2891,31 @@ static void recalc_pane_geometry(void)
         s_panes[1].w = CONTENT_W;
         s_panes[1].y = EDITOR_Y + top_h + 1;
         s_panes[1].h = bot_h;
-        return;
+    } else {
+        /* Left / right split: vary x + width, full height. */
+        int total = CONTENT_W - 1;            /* 1 px reserved for the divider */
+        int left_w;
+        split_first_fraction(total, &left_w);
+        int right_w = total - left_w;
+        s_panes[0].x = 0;
+        s_panes[0].w = left_w;
+        s_panes[0].y = EDITOR_Y;
+        s_panes[0].h = EDITOR_H;
+        s_panes[1].x = left_w + 1;
+        s_panes[1].w = right_w;
+        s_panes[1].y = EDITOR_Y;
+        s_panes[1].h = EDITOR_H;
     }
 
-    /* Left / right split: vary x + width, full height. */
-    int total = CONTENT_W - 1;            /* 1 px reserved for the divider */
-    int left_w;
-    split_first_fraction(total, &left_w);
-    int right_w = total - left_w;
-    s_panes[0].x = 0;
-    s_panes[0].w = left_w;
-    s_panes[0].y = EDITOR_Y;
-    s_panes[0].h = EDITOR_H;
-    s_panes[1].x = left_w + 1;
-    s_panes[1].w = right_w;
-    s_panes[1].y = EDITOR_Y;
-    s_panes[1].h = EDITOR_H;
+    int hdr_h = pane_hdr_height();
+    if (hdr_h > 0) {
+        for (int p = 0; p < s_pane_count; p++) {
+            if (s_panes[p].h > hdr_h + 1) {
+                s_panes[p].y += hdr_h;
+                s_panes[p].h -= hdr_h;
+            }
+        }
+    }
 }
 
 /* Apply the current split geometry to the (already created) pane
@@ -2901,6 +2924,8 @@ static void recalc_pane_geometry(void)
 static void layout_panes(void)
 {
     recalc_pane_geometry();
+    int hdr_h = pane_hdr_height();
+    bool show_hdr = (hdr_h > 0);
     for (int p = 0; p < EDITOR_MAX_PANES; p++) {
         if (!s_panes[p].cont) continue;
         if (p < s_pane_count) {
@@ -2909,8 +2934,27 @@ static void layout_panes(void)
             lv_obj_remove_flag(s_panes[p].cont, LV_OBJ_FLAG_HIDDEN);
             if (s_panes[p].logo)
                 lv_obj_set_width(s_panes[p].logo, s_panes[p].w);
+            if (s_panes[p].hdr_lbl && s_panes[p].hdr_rule) {
+                if (show_hdr) {
+                    int hy = s_panes[p].y - hdr_h;
+                    int lw = (s_panes[p].w > 4) ? (s_panes[p].w - 4) : s_panes[p].w;
+                    lv_obj_set_pos(s_panes[p].hdr_lbl, s_panes[p].x + 2, hy + 1);
+                    lv_obj_set_width(s_panes[p].hdr_lbl, lw);
+                    lv_obj_remove_flag(s_panes[p].hdr_lbl, LV_OBJ_FLAG_HIDDEN);
+                    lv_obj_set_pos(s_panes[p].hdr_rule, s_panes[p].x, s_panes[p].y - 1);
+                    lv_obj_set_size(s_panes[p].hdr_rule, s_panes[p].w, 1);
+                    lv_obj_remove_flag(s_panes[p].hdr_rule, LV_OBJ_FLAG_HIDDEN);
+                } else {
+                    lv_obj_add_flag(s_panes[p].hdr_lbl, LV_OBJ_FLAG_HIDDEN);
+                    lv_obj_add_flag(s_panes[p].hdr_rule, LV_OBJ_FLAG_HIDDEN);
+                    s_panes[p].prev_hdr[0] = '\0';
+                }
+            }
         } else {
             lv_obj_add_flag(s_panes[p].cont, LV_OBJ_FLAG_HIDDEN);
+            if (s_panes[p].hdr_lbl)  lv_obj_add_flag(s_panes[p].hdr_lbl, LV_OBJ_FLAG_HIDDEN);
+            if (s_panes[p].hdr_rule) lv_obj_add_flag(s_panes[p].hdr_rule, LV_OBJ_FLAG_HIDDEN);
+            s_panes[p].prev_hdr[0] = '\0';
         }
     }
     if (s_pane_divider) {
@@ -3157,6 +3201,41 @@ static void update_wifi_icons(void)
  * count"): -1 when not shown. Defined with the writing timer. */
 static int sprint_title_words(void);
 
+static void update_pane_headers(void)
+{
+    if (!pane_headers_active()) return;
+    int cw = char_width_for_font(FONT_11);
+    if (cw <= 0) cw = 6;
+    for (int p = 0; p < s_pane_count && p < EDITOR_MAX_PANES; p++) {
+        if (!s_panes[p].hdr_lbl) continue;
+        const char *prefix = (p == s_focus) ? "> " : "  ";
+        char buf[96];
+        if (p == 1 && pocketscribe_inspector_is_linked_active()) {
+            const char *p0 = s_panes[0].doc ? editor_doc_get_path(s_panes[0].doc) : NULL;
+            const char *n0 = p0 ? (strrchr(p0, '/') ? strrchr(p0, '/') + 1 : p0) : "Untitled";
+            snprintf(buf, sizeof(buf), "%sInspector (%s)", prefix, n0);
+        } else {
+            const char *path = s_panes[p].doc ? editor_doc_get_path(s_panes[p].doc) : NULL;
+            const char *name = path ? (strrchr(path, '/') ? strrchr(path, '/') + 1 : path) : "Untitled";
+            bool mod = s_panes[p].doc && editor_doc_is_modified(s_panes[p].doc);
+            snprintf(buf, sizeof(buf), "%s%s%s", prefix, name, mod ? " *" : "");
+        }
+        int max_cells = ((s_panes[p].w > 4) ? (s_panes[p].w - 4) : s_panes[p].w) / cw;
+        if (max_cells < 4) max_cells = 4;
+        size_t blen = strlen(buf);
+        if (utf8_cells_in_bytes(buf, blen) > max_cells) {
+            size_t keep = utf8_bytes_for_cells(buf, blen, max_cells - 1);
+            if (keep < sizeof(buf) - 4) {
+                memcpy(buf + keep, "\xE2\x80\xA6", 4);
+            }
+        }
+        if (strcmp(s_panes[p].prev_hdr, buf) != 0) {
+            lv_label_set_text(s_panes[p].hdr_lbl, buf);
+            snprintf(s_panes[p].prev_hdr, sizeof(s_panes[p].prev_hdr), "%s", buf);
+        }
+    }
+}
+
 static void update_title_bar(void)
 {
     const char *path = editor_get_file_path();
@@ -3236,6 +3315,7 @@ static void update_title_bar(void)
         strncpy(s_prev_title, buf, sizeof(s_prev_title) - 1);
         s_prev_title[sizeof(s_prev_title) - 1] = '\0';
     }
+    update_pane_headers();
 }
 
 static lv_style_t *style_for_type(md_line_type_t type)
@@ -13715,7 +13795,10 @@ static void editor_ui_swap_panes(void)
  * while split). */
 static void editor_ui_focus_other_pane(void)
 {
-    if (s_pane_count < 2) return;
+    if (s_pane_count < 2) {
+        editor_ui_set_status("Ctrl+Tab switches panes in a split screen (Ctrl+2 / Ctrl+3)");
+        return;
+    }
     s_focus = (s_focus + 1) % s_pane_count;
     pane_bind_focus();
     ensure_cursor_visible();
@@ -14147,6 +14230,11 @@ static void handle_editor_key_main(const kb_event_t *ev)
     case pocketscribe::KeyAction::EditorSplitSwap:   editor_ui_swap_panes(); return;
     case pocketscribe::KeyAction::EditorSwitchPane:  editor_ui_focus_other_pane(); return;
     default: break;
+    }
+    if (pocketscribe::keymap_global().matches(
+            pocketscribe::KeyAction::InspectorPinPicker, km_mod, ev->keycode, km_sc)) {
+        ps_open_pin_picker();
+        return;
     }
 
     /* Defense-in-depth, not the primary guard: commit_usb_msc_pending_mode()
@@ -15106,6 +15194,19 @@ static void handle_inpane_browser_key(const kb_event_t *ev)
         else if (ev->keycode == 0x20) editor_ui_cycle_wide_split();
         else                          editor_ui_swap_panes();
         return;
+    }
+
+    {
+        uint8_t km_mod = pocketscribe::keymap_normalize_mods(ev->modifier, kb_layout_has_altgr());
+        char km_sc = kb_layout_shortcut_char(ev->keycode);
+        if (pocketscribe::keymap_global().matches(
+                pocketscribe::KeyAction::EditorPinPicker, km_mod, ev->keycode, km_sc) ||
+            pocketscribe::keymap_global().matches(
+                pocketscribe::KeyAction::InspectorPinPicker, km_mod, ev->keycode, km_sc)) {
+            close_inpane_browser();
+            ps_open_pin_picker();
+            return;
+        }
     }
 
     handle_browser_key(ev);
@@ -16540,6 +16641,24 @@ static void build_screens(void)
         lv_obj_set_style_border_width(s_cursor, 0, 0);
         lv_obj_set_style_radius(s_cursor, 0, 0);
         lv_obj_set_style_pad_all(s_cursor, 0, 0);
+
+        /* Compact per-pane title header (visible in 2-pane Focus Mode) */
+        s_panes[p].hdr_lbl = lv_label_create(s_scr);
+        lv_obj_set_style_text_font(s_panes[p].hdr_lbl, FONT_11, 0);
+        lv_obj_set_style_text_color(s_panes[p].hdr_lbl, theme_fg(), 0);
+        lv_obj_set_style_bg_color(s_panes[p].hdr_lbl, theme_bg(), 0);
+        lv_obj_set_style_bg_opa(s_panes[p].hdr_lbl, LV_OPA_COVER, 0);
+        lv_label_set_long_mode(s_panes[p].hdr_lbl, LV_LABEL_LONG_CLIP);
+        lv_obj_add_flag(s_panes[p].hdr_lbl, LV_OBJ_FLAG_HIDDEN);
+
+        s_panes[p].hdr_rule = lv_obj_create(s_scr);
+        lv_obj_set_style_bg_color(s_panes[p].hdr_rule, theme_fg(), 0);
+        lv_obj_set_style_bg_opa(s_panes[p].hdr_rule, LV_OPA_COVER, 0);
+        lv_obj_set_style_border_width(s_panes[p].hdr_rule, 0, 0);
+        lv_obj_set_style_radius(s_panes[p].hdr_rule, 0, 0);
+        lv_obj_set_style_pad_all(s_panes[p].hdr_rule, 0, 0);
+        lv_obj_add_flag(s_panes[p].hdr_rule, LV_OBJ_FLAG_HIDDEN);
+        s_panes[p].prev_hdr[0] = '\0';
     }
     pane_bind_focus();
 
@@ -17392,6 +17511,8 @@ static void teardown_screens(void)
         for (int p = 0; p < EDITOR_MAX_PANES; p++) {
             s_rp = &s_panes[p];
             s_cont_edit = s_cursor = s_img_logo = NULL;
+            s_panes[p].hdr_lbl = s_panes[p].hdr_rule = NULL;
+            s_panes[p].prev_hdr[0] = '\0';
             for (int i = 0; i < MAX_LINE_LABELS; i++) {
                 s_line_labels[i] = NULL;
             }

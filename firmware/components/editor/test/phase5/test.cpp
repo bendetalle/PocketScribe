@@ -637,6 +637,22 @@ static void test_us062_dynamic_footers(void)
     km.reset_defaults();
 }
 
+static void test_us091_split_and_reference_keymap_dispatch(void)
+{
+    KeymapTable &km = keymap_global();
+    km.reset_defaults();
+
+    /* Ctrl+1..4 and Ctrl+/ must dispatch even when kb_layout_shortcut_char() returns 0 */
+    CHECK(km.dispatch(KeyContext::Editor, KEYMAP_MOD_CTRL, 0x1E, 0) == KeyAction::EditorSplitNone);
+    CHECK(km.dispatch(KeyContext::Editor, KEYMAP_MOD_CTRL, 0x1F, 0) == KeyAction::EditorSplitHalf);
+    CHECK(km.dispatch(KeyContext::Editor, KEYMAP_MOD_CTRL, 0x20, 0) == KeyAction::EditorSplitCycle);
+    CHECK(km.dispatch(KeyContext::Editor, KEYMAP_MOD_CTRL, 0x21, 0) == KeyAction::EditorSplitSwap);
+    CHECK(km.dispatch(KeyContext::Editor, KEYMAP_MOD_CTRL, 0x2B, 0) == KeyAction::EditorSwitchPane);
+    CHECK(km.dispatch(KeyContext::Editor, KEYMAP_MOD_ALT,  0x13, 'p') == KeyAction::EditorPinPicker);
+    CHECK(km.dispatch(KeyContext::Inspector, KEYMAP_MOD_CTRL, 0x0E, 'k') == KeyAction::InspectorPinPicker);
+    CHECK(km.dispatch(KeyContext::Global, KEYMAP_MOD_CTRL, 0x38, 0) == KeyAction::GlobalHelp);
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/pocketscribe_phase5.XXXXXX";
@@ -653,6 +669,7 @@ int main(void)
     test_us060_keymap_table_and_persistence(sd_root);
     test_us061_action_dispatch_routing(sd_root);
     test_us062_dynamic_footers();
+    test_us091_split_and_reference_keymap_dispatch();
 
     std::string cmd = "rm -rf '" + sd_root + "'";
     assert(system(cmd.c_str()) == 0);
