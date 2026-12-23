@@ -351,25 +351,15 @@ static int s_char_w       = 6;
 #define VISIBLE_LINES (s_line_h > 0 ? (s_rp->h / s_line_h) : 1)
 #define CHAR_W        s_char_w
 
-/* How far to jump the viewport when the cursor falls outside it, as a
- * fraction of VISIBLE_LINES. Snapping the cursor to the very edge row
- * (the old behavior: scroll = cur_line, or cur_line - VISIBLE_LINES +
- * 1) means the next line of continued typing or navigation in the
- * same direction immediately falls outside the viewport again,
- * re-triggering a scroll -- and its full-screen re-render -- on
- * every single line. Jumping a majority of the screen height instead
- * leaves headroom so several more lines fit before another scroll is
- * needed, trading a slightly larger jump for far fewer redraws
- * (particularly noticeable on e-paper boards, where every redraw is
- * a visible, non-instant refresh). Used by every scroll-adjustment
- * site in this file, including refresh_active_pane()'s word-wrap
- * correction loop below, so a scroll is never just one line whether
- * it is triggered by ensure_cursor_visible(), editor_ui_move_visual(),
- * or a paragraph wrapping into more rows than expected.
- *
- * Defined near s_rp below (VISIBLE_LINES expands to an s_rp
- * dereference), rather than here alongside VISIBLE_LINES itself. */
-#define SCROLL_JUMP_FRACTION 0.6f
+/* Small line/margin step used when the cursor crosses the top or bottom
+ * fold in Scroll mode (US-092 / BL-046): advances smoothly by at most
+ * SCROLL_FOLD_MAX_LINES (3 lines, or 1/4 of a short split pane) rather
+ * than jumping 60% of the screen, keeping visual context while still
+ * leaving a small margin before the next scroll. Full-page flips belong
+ * in RD-022 Pagination mode. Used by every scroll-adjustment site in
+ * this file (ensure_cursor_visible(), editor_ui_move_visual(), and
+ * refresh_active_pane()'s word-wrap correction loop). */
+#define SCROLL_FOLD_MAX_LINES 3
 
 /* Forward declaration (defined below) */
 static int char_width_for_font(const lv_font_t *font);
@@ -2577,11 +2567,12 @@ static pane_t *s_rp          = &s_panes[0];  /* current render / active pane */
 static int     s_pane_count  = 1;            /* 1 = single, 2 = split */
 static int     s_focus       = 0;            /* focused pane index (0..count-1) */
 
-/* See the SCROLL_JUMP_FRACTION comment above; defined here (rather
+/* See the SCROLL_FOLD_MAX_LINES comment above; defined here (rather
  * than alongside it) because VISIBLE_LINES dereferences s_rp. */
 static inline int scroll_jump_step(void)
 {
-    int step = (int)(VISIBLE_LINES * SCROLL_JUMP_FRACTION);
+    int step = VISIBLE_LINES / 4;
+    if (step > SCROLL_FOLD_MAX_LINES) step = SCROLL_FOLD_MAX_LINES;
     return step > 0 ? step : 1;
 }
 
