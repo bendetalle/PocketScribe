@@ -5,7 +5,7 @@
 ## 🔥 Active Sprint User Stories (`NOW`)
 
 ### `US-090` — Diagnose & Fix Xteink X4 Physical Hardware Button Responsiveness (`BL-051`)
-- **Initiative:** `RD-028` | **Target KR:** `OKR-03.1` | **Status:** `Todo`
+- **Initiative:** `RD-028` | **Target KR:** `OKR-03.1` | **Status:** `Done` (Auditor `APPROVED`)
 - **Narrative:** As a PocketScribe writer using the Xteink X4 v2 hardware buttons (Power, Up, Down, Left, Right, Confirm, Back), I want physical button presses and 2-second long presses to register reliably, so that I can navigate menus, wake/sleep, and confirm dialogs without a BLE keyboard.
 - **Acceptance Criteria:**
   - **Scenario 1: Reliable Short-Click & Long-Press Detection on X4 v2**
@@ -1122,7 +1122,7 @@
 | **BL-048** | Move "Switch to CrossPoint" to top-level `F1` (`Ctrl+M`) menu | Dual-Boot UX | Medium | Open | `RD-028` | `OKR-03.1` | `MENU_ITEM_DUAL_BOOT_SWITCH` is currently nested inside a submenu instead of the top-level `F1` (`Ctrl+M`) menu. |
 | **BL-049** | Booting from deep sleep opens Homescreen instead of last viewed document | Pocket Writing UX | High | Open | `RD-028` | `OKR-01.2` | Waking from deep sleep drops the writer on Homescreen/file lists instead of reopening the last viewed/edited document. |
 | **BL-050** | Pane viewer / split-view shortcuts appear broken | Pocket Writing UX | High | Open | `RD-028` | `OKR-01.2` | Split-pane and reference-pane keyboard shortcuts (`Ctrl+1..4`, `Ctrl+Tab`, `Alt+P`, `Ctrl+K`) in `editor_ui.cpp` / `keymap.cpp` / `inspector_ui.cpp` need audit and repair. |
-| **BL-051** | Physical Xteink X4 hardware buttons do not respond reliably | Hardware / Input | Critical | Open | `RD-028` | `OKR-03.1` | `main.cpp:59-64` requires `5 × 30 ms = 150 ms` debounce per click and `RD-019` enabled tickless idle/light sleep, causing normal button taps on physical X4 v2 hardware to appear unresponsive. |
+| **BL-051** | Physical Xteink X4 hardware buttons do not respond reliably | Hardware / Input | Critical | Done | `RD-028` | `OKR-03.1` | Resolved in `US-090`: reduced `BTN_POLL_PERIOD_MS` from `30` to `20` and `XTEINK_X4C_DEBOUNCE_SAMPLES` from `5` to `2` (20–40 ms debounce instead of 150 ms; `BTN_LONG_PRESS_TICKS = 100` preserves 2 s hold), and added `gpio_sleep_set_pull_mode(..., GPIO_PULLUP_ONLY)` for all 7 X4 buttons in `xteink_x4_classic_btn_init()` to retain pull-ups during tickless automatic light sleep (`pm.light_sleep_enable = true`). |
 | **BL-052** | Creating a new note returns to file list instead of opening it directly | Pocket Writing UX | Medium | Open | `RD-028` | `OKR-01.2` | After creating a new `.md` file, UI returns to the Binder/Outliner file list instead of opening the new note directly in the editor. |
 | **BL-053** | Add Markdown to-do checklists (`- [ ]` / `- [x]`) with toggle shortcut | Pocket Writing UX | Medium | Open | `RD-029` | `OKR-01.2` | Support `- [ ] ` task-list continuation on `Enter` in `md_editor.cpp` and a keyboard shortcut to toggle `[ ]` ↔ `[x]`. |
 | **BL-054** | Default file sorting should place most recently modified notes at the top | Pocket Writing UX | Medium | Open | `RD-028` | `OKR-01.2` | Binder/file lists should sort by last-modified descending by default so active drafts appear at the top. |

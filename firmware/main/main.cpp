@@ -56,12 +56,13 @@ static void inject_key(uint8_t keycode)
  * Power (GPIO3, deep-sleep wake): short = F1 (Menu), 2 s hold = deep sleep.
  * Up    (GPIO0, BTN_LEFT_PIN):    short = Up,        2 s hold = forget BLE keyboards.
  * Down / Left / Right / Enter / Esc: single-click navigation keys.
- * Debounce: 5 consecutive 30 ms samples to reject EPD boost transients.
+ * Debounce: 2 consecutive 20 ms samples (20-40 ms) to catch normal taps
+ * while rejecting sub-20 ms EPD boost transients.
  */
-#define BTN_POLL_PERIOD_MS         30
-#define BTN_LONG_PRESS_MS          2000
-#define BTN_LONG_PRESS_TICKS       (BTN_LONG_PRESS_MS / BTN_POLL_PERIOD_MS)
-#define XTEINK_X4C_DEBOUNCE_SAMPLES 5
+#define BTN_POLL_PERIOD_MS          20
+#define BTN_LONG_PRESS_MS           2000
+#define BTN_LONG_PRESS_TICKS        (BTN_LONG_PRESS_MS / BTN_POLL_PERIOD_MS)
+#define XTEINK_X4C_DEBOUNCE_SAMPLES 2
 
 typedef struct {
     bool down;
@@ -178,6 +179,17 @@ static void xteink_x4_classic_btn_init(void)
     g.pull_up_en   = GPIO_PULLUP_ENABLE;
     g.pull_down_en = GPIO_PULLDOWN_DISABLE;
     gpio_config(&g);
+
+    /* Retain internal pull-ups during automatic light sleep (tickless idle)
+     * so button lines never float between 20 ms poll ticks. */
+    static const int kBtnPins[] = {
+        WAKEUP_GPIO_NUM, BTN_LEFT_PIN, BTN_RIGHT_PIN,
+        BTN_BOTTOM_LEFT_PIN, BTN_BOTTOM_RIGHT_PIN,
+        BTN_CONFIRM_PIN, BTN_BACK_PIN,
+    };
+    for (int pin : kBtnPins) {
+        gpio_sleep_set_pull_mode((gpio_num_t)pin, GPIO_PULLUP_ONLY);
+    }
 
     esp_timer_create_args_t pargs = {};
     pargs.callback = xteink_x4_classic_power_key_poll_cb;
