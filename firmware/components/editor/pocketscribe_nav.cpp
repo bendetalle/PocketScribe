@@ -508,6 +508,8 @@ NavResult NavController::handle_name_create_key(const NavKey &key)
         return NavResult{NavAction::Redraw, "", "", ""};
     }
     if (key.code == NavKeyCode::Enter) {
+        NavResult open_res;
+        bool open_new = false;
         if (!name_draft_.empty()) {
             if (creating_project_) {
                 if (HomeScreenModel::create_project(sd_root_, name_draft_)) {
@@ -517,9 +519,24 @@ NavResult NavController::handle_name_create_key(const NavKey &key)
             } else if (creating_scene_) {
                 if (outliner_.create_scene(name_draft_)) {
                     outliner_new_row_ = false;
+                    if (const OutlinerItem *sel = outliner_.selected()) {
+                        open_res.action       = NavAction::OpenFile;
+                        open_res.project_name = project_name_;
+                        open_res.rel_path     = sel->rel_path;
+                        open_res.abs_path     = project_root_ + "/" + sel->rel_path;
+                        open_new = true;
+                    }
                 }
             } else if (creating_binder_file_) {
-                binder_.create_file(name_draft_);
+                if (binder_.create_file(name_draft_)) {
+                    if (const BinderRow *sel = binder_.selected(); sel && !sel->is_dir) {
+                        open_res.action       = NavAction::OpenFile;
+                        open_res.project_name = project_name_;
+                        open_res.rel_path     = sel->rel_path;
+                        open_res.abs_path     = project_root_ + "/" + sel->rel_path;
+                        open_new = true;
+                    }
+                }
             } else if (creating_binder_folder_) {
                 binder_.create_folder(name_draft_);
             }
@@ -529,6 +546,10 @@ NavResult NavController::handle_name_create_key(const NavKey &key)
         creating_binder_file_   = false;
         creating_binder_folder_ = false;
         name_draft_.clear();
+        if (open_new) {
+            close();
+            return open_res;
+        }
         return NavResult{NavAction::Redraw, "", "", ""};
     }
     if (key.code == NavKeyCode::Backspace) {

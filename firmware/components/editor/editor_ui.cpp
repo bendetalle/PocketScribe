@@ -5765,6 +5765,29 @@ static void keymap_ensure_loaded(void)
     }
 }
 
+static void remember_last_doc_path(const char *ap)
+{
+    if (!ap || !ap[0] || !sd_card_is_ready()) return;
+    project_name_t dp;
+    if (!project_of_path(ap, dp, sizeof(dp))) return;
+    char pdir[256];
+    project_dir(dp, pdir, sizeof(pdir));
+    size_t pl = strlen(pdir);
+    char rel[256] = "";
+    if (strncmp(ap, pdir, pl) == 0 && ap[pl] == '/') {
+        snprintf(rel, sizeof(rel), "%s", ap + pl + 1);
+    } else if (const char *sl = strrchr(ap, '/')) {
+        snprintf(rel, sizeof(rel), "%s", sl + 1);
+    } else {
+        return;
+    }
+    if (!rel[0]) return;
+    snprintf(s_cur_project, sizeof(s_cur_project), "%s", dp);
+    snprintf(s_last_project, sizeof(s_last_project), "%s", dp);
+    projects_set_last(dp);
+    project_set_last_file(dp, rel);
+}
+
 extern "C" void editor_ui_show_file_browser(void)
 {
     keymap_ensure_loaded();
@@ -5775,15 +5798,31 @@ extern "C" void editor_ui_show_file_browser(void)
     /* The row to highlight: the file the editor had open, or on the
      * first call the last project's last selected file. */
     char select[256] = "";
+    bool wake_restore_candidate = false;
     if (!s_browser_started && sd_card_is_ready()) {
         /* First time: reopen the project the user last worked in. */
         s_browser_started = true;
+        wake_restore_candidate = true;
         projects_get_last(s_last_project, sizeof(s_last_project));
         if (s_last_project[0] && project_exists(s_last_project)) {
             snprintf(s_cur_project, sizeof(s_cur_project), "%s", s_last_project);
             project_get_last_file(s_cur_project, select, sizeof(select));
         } else {
             s_last_project[0] = '\0';
+        }
+    }
+    /* US-093 / BL-049: On wake from deep sleep (or reboot after sleep),
+     * reopen the last active project and document directly into the editor,
+     * falling back cleanly to Homescreen if the file no longer exists. */
+    if (wake_restore_candidate && s_pane_count <= 1 &&
+        s_last_project[0] && select[0]) {
+        char pdir[256];
+        char abs_p[512];
+        project_dir(s_last_project, pdir, sizeof(pdir));
+        if (ps_join_safe_path(pdir, select, abs_p, sizeof(abs_p)) &&
+            sd_card_file_exists(abs_p) &&
+            open_path_in_editor(abs_p)) {
+            return;
         }
     }
     if (s_pane_count > 1) {
@@ -11128,6 +11167,9 @@ extern "C" int editor_ui_save_all_docs(void)
 {
     int failed = 0;
     editor_doc_foreach(save_all_doc_cb, &failed);
+    if (s_panes[0].doc) {
+        remember_last_doc_path(editor_doc_get_path(s_panes[0].doc));
+    }
     if (failed) ESP_LOGE(TAG, "Save all: %d document(s) not saved", failed);
     return failed;
 }
@@ -14887,6 +14929,9 @@ static bool open_path_in_editor(const char *path)
     /* editor_open_file restores the cursor / scroll line from the
      * metadata sidecar; make sure the cursor is on screen before
      * the first refresh in case the saved scroll line is out of date. */
+    if (s_pane_count <= 1 || s_open_target_pane == 0 || s_focus == 0) {
+        remember_last_doc_path(path);
+    }
     ensure_cursor_visible();
     /* If the in-pane (split) selector was driving this open, dismiss
      * the overlay and restore the full-screen list as the active

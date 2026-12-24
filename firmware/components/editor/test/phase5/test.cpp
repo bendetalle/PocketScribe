@@ -152,8 +152,14 @@ static void test_us018_us019_cards_binder_outliner_and_new_scene(const std::stri
     }
     CHECK(found_new_scene);
 
-    /* Press N -> type "Chapter Three" -> Enter creates Manuscript/Chapter Three.md with --- fence. */
-    NavResult r = nav.handle_key(NavKey{NavKeyCode::Char, 'n', false, false});
+    /* Esc from Outliner when opened via Homescreen returns to Homescreen. */
+    NavResult r = nav.handle_key(NavKey{NavKeyCode::Escape, 0, false, false});
+    CHECK(r.action == NavAction::Redraw);
+    CHECK(nav.mode() == NavMode::Homescreen);
+
+    /* Re-enter Binder -> Tab -> Outliner, press N -> type "Chapter Three" -> Enter creates & opens directly. */
+    nav.open_outliner(proj, "Novel_One", "Manuscript", "");
+    r = nav.handle_key(NavKey{NavKeyCode::Char, 'n', false, false});
     CHECK(r.action == NavAction::Redraw);
     CHECK(nav.creating_scene());
     const char *stitle = "Chapter Three";
@@ -161,15 +167,14 @@ static void test_us018_us019_cards_binder_outliner_and_new_scene(const std::stri
         nav.handle_key(NavKey{NavKeyCode::Char, *p, false, false});
     }
     r = nav.handle_key(NavKey{NavKeyCode::Enter, 0, false, false});
-    CHECK(r.action == NavAction::Redraw);
+    CHECK(r.action == NavAction::OpenFile);
+    CHECK(r.project_name == "Novel_One");
+    CHECK(r.rel_path == "Manuscript/Chapter Three.md");
+    CHECK(r.abs_path == proj + "/Manuscript/Chapter Three.md");
     CHECK(!nav.creating_scene());
+    CHECK(!nav.is_open());
     std::string created = read_text(proj + "/Manuscript/Chapter Three.md");
     CHECK(created.find("---\ntitle: Chapter Three\n---\n") == 0);
-
-    /* Esc from Outliner when opened via Homescreen returns to Homescreen. */
-    r = nav.handle_key(NavKey{NavKeyCode::Escape, 0, false, false});
-    CHECK(r.action == NavAction::Redraw);
-    CHECK(nav.mode() == NavMode::Homescreen);
 }
 
 static void test_us021_binder_create_file_and_folder(const std::string &sd_root)
@@ -202,8 +207,12 @@ static void test_us021_binder_create_file_and_folder(const std::string &sd_root)
         nav.handle_key(NavKey{NavKeyCode::Char, *p, false, false});
     }
     r = nav.handle_key(NavKey{NavKeyCode::Enter, 0, false, false});
-    CHECK(r.action == NavAction::Redraw);
+    CHECK(r.action == NavAction::OpenFile);
+    CHECK(r.project_name == "Novel_One");
+    CHECK(r.rel_path == "Manuscript/Research/Characters.md");
+    CHECK(r.abs_path == proj + "/Manuscript/Research/Characters.md");
     CHECK(!nav.creating_binder_file());
+    CHECK(!nav.is_open());
     CHECK(nav.binder().selected() != nullptr);
     CHECK(nav.binder().selected()->rel_path == "Manuscript/Research/Characters.md");
     std::string created = read_text(proj + "/Manuscript/Research/Characters.md");
