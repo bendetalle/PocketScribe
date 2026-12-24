@@ -99,6 +99,7 @@ void BinderModel::scan_dirs(const std::string &abs_dir, const std::string &rel_d
             child.display_name = name + "/";
             child.parent_folder = rel_dir;
             child.is_dir = true;
+            child.mtime = (int64_t)st.st_mtime;
             scan_dirs(abs_child, rel_child, child, depth + 1);
             parent.children.push_back(std::move(child));
         } else if (S_ISREG(st.st_mode)) {
@@ -113,6 +114,7 @@ void BinderModel::scan_dirs(const std::string &abs_dir, const std::string &rel_d
             child.raw_name = name;
             child.parent_folder = rel_dir;
             child.is_dir = false;
+            child.mtime = (int64_t)st.st_mtime;
 
             auto it = index_.entries.find(rel_child);
             child.display_name = strip_md_ext(name);
@@ -180,6 +182,7 @@ void BinderModel::sort_tree(TreeNode &node)
                   size_t rb = get_rank(b);
                   if (ra != rb) return ra < rb;
                   if (a.is_dir != b.is_dir) return a.is_dir;
+                  if (!a.is_dir && a.mtime != b.mtime) return a.mtime > b.mtime;
                   return strcasecmp(a.raw_name.c_str(), b.raw_name.c_str()) < 0;
               });
 

@@ -99,6 +99,7 @@ private:
         std::string           parent_folder;
         bool                  is_dir = false;
         uint64_t              words  = 0;
+        int64_t               mtime  = 0;
         std::string           status;
         std::vector<TreeNode> children;
     };

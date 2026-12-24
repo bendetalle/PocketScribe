@@ -6351,7 +6351,7 @@ static char menu_item_hotkey(menu_item_t id)
     case MENU_ITEM_USB_MSC:     return 'u';  /* "SD card via USB: ..." */
     case MENU_ITEM_FORMAT_SD:   return 'f';  /* "Format SD card..." */
     case MENU_ITEM_ROOT_DOCS:   return 'o';  /* "Files outside projects..." */
-    case MENU_ITEM_DUAL_BOOT_SWITCH: return 's'; /* "Switch to <CrossPoint/Other>" */
+    case MENU_ITEM_DUAL_BOOT_SWITCH: return 'w'; /* "Switch to <CrossPoint/Other>" */
     default:                    return 0;
     }
 }
@@ -6506,6 +6506,14 @@ static void refresh_menu_items(void)
                  ("Help (" + pocketscribe::keymap_global().get_str(pocketscribe::KeyAction::GlobalHelp) + ")").c_str());
         menu_add(MENU_ITEM_SLEEP,
                  ("Sleep now (" + pocketscribe::keymap_global().get_str(pocketscribe::KeyAction::GlobalSleep) + ")").c_str());
+#if defined(ESP_PLATFORM)
+        if (dual_boot_other_app_present()) {
+            char other_name[36];
+            dual_boot_other_app_label(other_name, sizeof(other_name));
+            snprintf(buf, sizeof(buf), "Switch to %s", other_name);
+            menu_add(MENU_ITEM_DUAL_BOOT_SWITCH, buf);
+        }
+#endif
 #if defined(CONFIG_DRAFTLING_HAS_QUIT)
         menu_add(MENU_ITEM_QUIT, "Quit PocketScribe");
 #endif
@@ -6676,14 +6684,6 @@ static void refresh_menu_items(void)
             snprintf(buf, sizeof(buf), "Standby timeout: %s  (Enter to change)", cur_label);
             menu_add(MENU_ITEM_TIMEOUT, buf);
         }
-#if defined(ESP_PLATFORM)
-        if (dual_boot_other_app_present()) {
-            char other_name[36];
-            dual_boot_other_app_label(other_name, sizeof(other_name));
-            snprintf(buf, sizeof(buf), "Switch to %s", other_name);
-            menu_add(MENU_ITEM_DUAL_BOOT_SWITCH, buf);
-        }
-#endif
         menu_add(MENU_ITEM_RESET,
                  s_factory_reset_confirm
                      ? "ENTER again to reset (SD drafts & git.cfg remain)"

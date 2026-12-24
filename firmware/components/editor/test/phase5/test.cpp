@@ -8,6 +8,7 @@
 #include <string>
 #include <sys/stat.h>
 #include <unistd.h>
+#include <utime.h>
 
 using namespace pocketscribe;
 
@@ -662,6 +663,33 @@ static void test_us091_split_and_reference_keymap_dispatch(void)
     CHECK(km.dispatch(KeyContext::Global, KEYMAP_MOD_CTRL, 0x38, 0) == KeyAction::GlobalHelp);
 }
 
+static void test_us094_binder_mtime_sort_desc(const std::string &sd_root)
+{
+    std::string proj = sd_root + "/SortProject";
+    mkdir_p(proj);
+    auto write_with_mtime = [&](const char *name, time_t t) {
+        std::string p = proj + "/" + name;
+        FILE *f = fopen(p.c_str(), "wb");
+        assert(f != nullptr);
+        fprintf(f, "---\ntitle: %s\n---\n\nbody\n", name);
+        fclose(f);
+        struct utimbuf ub{t, t};
+        assert(utime(p.c_str(), &ub) == 0);
+    };
+    write_with_mtime("older.md", 1700001000);
+    write_with_mtime("tie_b.md", 1700002000);
+    write_with_mtime("tie_a.md", 1700002000);
+    write_with_mtime("newer.md", 1700003000);
+
+    BinderModel bm;
+    bm.load(proj, "SortProject", "");
+    CHECK(bm.rows().size() == 4);
+    CHECK(bm.rows()[0].rel_path == "newer.md");
+    CHECK(bm.rows()[1].rel_path == "tie_a.md");
+    CHECK(bm.rows()[2].rel_path == "tie_b.md");
+    CHECK(bm.rows()[3].rel_path == "older.md");
+}
+
 int main(void)
 {
     char tmpl[] = "/tmp/pocketscribe_phase5.XXXXXX";
@@ -679,6 +707,7 @@ int main(void)
     test_us061_action_dispatch_routing(sd_root);
     test_us062_dynamic_footers();
     test_us091_split_and_reference_keymap_dispatch();
+    test_us094_binder_mtime_sort_desc(sd_root);
 
     std::string cmd = "rm -rf '" + sd_root + "'";
     assert(system(cmd.c_str()) == 0);
