@@ -14,6 +14,26 @@ PocketScribe pairs natively with **Obsidian + [Word-Smith](https://github.com/Sa
 
 ---
 
+## Installing Prebuilt Firmware
+
+### Browser Flasher (Recommended — Zero Install)
+1. Open the GitHub Pages **PocketScribe Web Flasher** (`https://bendetalle.github.io/PocketScribe/`) in **Google Chrome** or **Microsoft Edge** (WebSerial required).
+2. Connect your **Xteink X4 v2** over USB-C.
+3. Click **Install PocketScribe**, pick the serial port, and wait ~30 seconds.
+
+### Manual Download & Verification
+Download the latest release assets from [GitHub Releases](https://github.com/bendetalle/PocketScribe/releases):
+- **`pocketscribe-<tag>-xteink_x4_classic-app.bin`** (app-only, flash to `0x10000` / `ota_0`) — **dual-boot safe** when keeping an existing CrossPoint/CrossInk partition table and NVS intact.
+- **`pocketscribe-<tag>-xteink_x4_classic-full.bin`** (merged full-flash, flash to `0x0`) — clean first-time install including `bootloader` (`0x0`), `partition-table` (`0x8000`), `ota_data_initial` (`0xE000`), and `pocketscribe.bin` (`0x10000`). Note: flashing the full image overwrites existing partition data.
+
+Verify integrity before flashing:
+```bash
+shasum -a 256 -c SHA256SUMS.txt
+```
+(On Linux, use `sha256sum -c SHA256SUMS.txt`.)
+
+---
+
 ## Building, Flashing & Testing
 
 ### 1. Xteink X4 v2 Firmware (ESP-IDF v6.1+)

@@ -62,7 +62,7 @@
     - **Then** `Switch to <CrossPoint/Other>` appears directly in the top-level menu (no submenu required) with `0` changes to `editor.cpp`.
 
 ### `US-095` — Tag-Triggered ESP-IDF Firmware Release Workflow (`.github/workflows/release.yml`)
-- **Initiative:** `RD-027` | **Target KR:** `OKR-04.1` | **Status:** `Todo`
+- **Initiative:** `RD-027` | **Target KR:** `OKR-04.1` | **Status:** `Done`
 - **Narrative:** As a PocketScribe writer or maintainer, I want pushing a `v*` SemVer tag to automatically build `xteink_x4_classic` in GitHub Actions and publish a GitHub Release with app-only, merged full-flash, and SHA-256 artifacts, so that anyone can install verified binaries without setting up ESP-IDF locally.
 - **Acceptance Criteria:**
   - **Scenario 1: Automated `v*` Tag Build & Release Publishing**
@@ -71,7 +71,7 @@
     - **Then** the workflow builds `xteink_x4_classic` using ESP-IDF v6.1+, fails if `pocketscribe.bin` exceeds `0x640000` (`6.25 MB`), merges a full-flash `.bin` (`bootloader` @ `0x0`, `partition-table` @ `0x8000`, `ota_data_initial` @ `0xe000`, `pocketscribe.bin` @ `0x10000`), generates `SHA256SUMS.txt`, and publishes a GitHub Release with those assets using only the built-in `GITHUB_TOKEN` (`contents: write`) and zero custom secrets.
 
 ### `US-096` — Expand CI Matrix to All Host ASan/UBSan Test Suites (`.github/workflows/ci.yml`)
-- **Initiative:** `RD-027` | **Target KR:** `OKR-04.1` | **Status:** `Todo`
+- **Initiative:** `RD-027` | **Target KR:** `OKR-04.1` | **Status:** `Done`
 - **Narrative:** As a maintainer reviewing pull requests, I want GitHub Actions CI to run every host test suite under `firmware/components/editor/test/*/run.sh` and `firmware/components/git_sync/test/host/run.sh`, so that regressions in frontmatter, Binder/Outliner, keymap, undo, or `ws-structure.md` are caught automatically before merging.
 - **Acceptance Criteria:**
   - **Scenario 1: Full Host Test Coverage on Push & PR**
@@ -80,7 +80,7 @@
     - **Then** CI runs `python3 -m py_compile linux/tools/gen_sdkconfig.py`, all `firmware/components/editor/test/*/run.sh` runners (`frontmatter`, `host`, `phase2`, `phase3`, `phase4`, `phase5`, `undo`, `ws_structure`), and `firmware/components/git_sync/test/host/run.sh`, failing the check if any suite fails.
 
 ### `US-097` — Zero-Install ESP Web Tools Browser Flasher on GitHub Pages
-- **Initiative:** `RD-027` | **Target KR:** `OKR-04.1` | **Status:** `Todo`
+- **Initiative:** `RD-027` | **Target KR:** `OKR-04.1` | **Status:** `Done`
 - **Narrative:** As a non-technical writer with an Xteink X4 v2, I want to flash PocketScribe directly from Chrome or Edge over USB-C via a GitHub Pages web installer, so that I can install or update firmware in ~30 seconds without Python, `esptool`, or a terminal.
 - **Acceptance Criteria:**
   - **Scenario 1: Static ESP Web Tools Page & Release Manifest**
@@ -89,7 +89,7 @@
     - **Then** ESP Web Tools prompts for the serial port, flashes the verified release binary cleanly, and reports completion, with any vendored third-party assets documented in `THIRD_PARTY_LICENSES.md`.
 
 ### `US-098` — Document Release Tagging, Prebuilt Downloads & Browser Flasher
-- **Initiative:** `RD-027` | **Target KR:** `OKR-04.1` | **Status:** `Todo`
+- **Initiative:** `RD-027` | **Target KR:** `OKR-04.1` | **Status:** `Done`
 - **Narrative:** As a new PocketScribe user or contributor, I want clear documentation for downloading prebuilt releases, verifying SHA-256 checksums, choosing app-only (`ota_0` / dual-boot safe) vs. full-flash installs, and tagging new releases, so that installs and releases are repeatable and safe.
 - **Acceptance Criteria:**
   - **Scenario 1: Complete Install & Release Documentation**

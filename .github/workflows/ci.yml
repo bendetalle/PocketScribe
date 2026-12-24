@@ -30,10 +30,24 @@ jobs:
 
       - name: Run Host Unit Tests (editor & git_sync)
         run: |
-          for runner in firmware/components/editor/test/host/run.sh firmware/components/git_sync/test/host/run.sh; do
-            if [ -f "$runner" ]; then
-              echo "::group::$runner"
-              bash "$runner"
-              echo "::endgroup::"
+          set -euo pipefail
+          RUNNERS=(
+            firmware/components/editor/test/frontmatter/run.sh
+            firmware/components/editor/test/host/run.sh
+            firmware/components/editor/test/phase2/run.sh
+            firmware/components/editor/test/phase3/run.sh
+            firmware/components/editor/test/phase4/run.sh
+            firmware/components/editor/test/phase5/run.sh
+            firmware/components/editor/test/undo/run.sh
+            firmware/components/editor/test/ws_structure/run.sh
+            firmware/components/git_sync/test/host/run.sh
+          )
+          for runner in "${RUNNERS[@]}"; do
+            if [ ! -f "$runner" ]; then
+              echo "::error::Missing expected test runner: $runner"
+              exit 1
             fi
+            echo "::group::$runner"
+            bash "$runner"
+            echo "::endgroup::"
           done

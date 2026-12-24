@@ -2,6 +2,13 @@
 
 > Immutable chronological ledger of shipped SemVer builds (`vMAJOR.MINOR.PATCH`). Pre-commercial builds remain on `v0.x.x`.
 
+## Release Tagging & Automated Publishing
+- Tag release commits with `vMAJOR.MINOR.PATCH` (e.g., `git tag v0.22.1 && git push origin v0.22.1`).
+- Pushing a `v*` tag triggers [`.github/workflows/release.yml`](../.github/workflows/release.yml), which builds `xteink_x4_classic` on ESP-IDF v6.1, enforces the `0x640000` (`6.25 MB`) `ota_0`/`ota_1` budget, merges the full-flash image (`0x0` bootloader, `0x8000` partition table, `0xE000` otadata, `0x10000` app), generates `SHA256SUMS.txt`, publishes a GitHub Release using only the built-in `GITHUB_TOKEN`, and deploys the **ESP Web Tools** browser flasher (`web_flasher/`) to GitHub Pages with same-origin `./firmware/*.bin` assets.
+- **Choosing a binary:** Use `pocketscribe-<tag>-xteink_x4_classic-app.bin` (`0x10000`) to update an existing **CrossPoint / CrossInk dual-boot** device without touching NVS or the other OTA slot; use `pocketscribe-<tag>-xteink_x4_classic-full.bin` (`0x0`) for a fresh 16 MB flash install.
+- **Checksum verification:** Run `shasum -a 256 -c SHA256SUMS.txt` (macOS) or `sha256sum -c SHA256SUMS.txt` (Linux) after downloading.
+- **One-time repo setting:** In GitHub *Settings → Pages*, set **Source** to **GitHub Actions** so `deploy-pages` publishes automatically on tagged releases.
+
 ---
 
 ## `v0.22.0` — Zero-Friction GitHub QR Sign-In (`RD-018`)

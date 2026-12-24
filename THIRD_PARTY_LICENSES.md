@@ -239,6 +239,7 @@ The following projects are distributed under the standard **MIT License** (see f
 - **TinyUSB (`espressif/tinyusb` v0.21.0~6)** — `Copyright (c) 2012-2026, hathach (tinyusb.org)` ([github.com/hathach/tinyusb](https://github.com/hathach/tinyusb)).
 - **miniz (v114)** — `Copyright (c) 2013-2014 RAD Game Tools and Valve Software; Copyright (c) 2010-2014 Rich Geldreich and Tenacious Software LLC` ([github.com/richgel999/miniz](https://github.com/richgel999/miniz)) — MIT License / Public Domain (used in `web_client`, `linux`, and host unit tests).
 - **Linux target X11 / Wayland / FFI libraries** (Linux desktop build only): Wayland / `wayland-protocols`, `libxcb`, `libXau`, `libXdmcp`, and `libffi` (MIT License).
+- **ESP Web Tools** — `Copyright (c) ESPHome` ([github.com/esphome/esp-web-tools](https://github.com/esphome/esp-web-tools)) — MIT License. Loaded at runtime from `unpkg.com` by `web_flasher/index.html` (no code vendored in this repository).
 
 ---
 
