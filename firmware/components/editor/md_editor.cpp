@@ -126,17 +126,16 @@ static bool md_line_is_plain(const char *lt, size_t ll)
     return memchr(lt, '\t', ll) == NULL;
 }
 
-static bool md_enter(bool shift)
+static constexpr size_t MD_MAX_LIST_INDENT = 64;
+
+/* Parse optional leading spaces/tabs + '-', '*', or '+' + ' ' + optional
+ * task-list checkbox ("[ ]", "[x]", or "[X]" followed by ' ' or EOL). */
+static bool md_parse_list_prefix(const char *lt, size_t ll,
+                                 size_t *out_indent, char *out_marker,
+                                 bool *out_is_task, bool *out_checked,
+                                 size_t *out_prefix_len)
 {
-    if (shift) return false;
-
-    int line = 0, col = 0;
-    editor_get_cursor_pos(&line, &col);
-    size_t ll = 0;
-    const char *lt = editor_get_line(line, &ll);
     if (!lt || ll == 0) return false;
-
-    /* Match optional leading spaces/tabs + '-', '*', or '+' followed by ' '. */
     size_t indent = 0;
     while (indent < ll && (lt[indent] == ' ' || lt[indent] == '\t')) indent++;
     if (indent + 1 >= ll) return false;
@@ -146,9 +145,49 @@ static bool md_enter(bool shift)
     }
 
     size_t prefix_len = indent + 2;
+    bool is_task = false;
+    bool checked = false;
+    if (prefix_len + 3 <= ll &&
+        lt[prefix_len] == '[' &&
+        (lt[prefix_len + 1] == ' ' || lt[prefix_len + 1] == 'x' || lt[prefix_len + 1] == 'X') &&
+        lt[prefix_len + 2] == ']') {
+        if (prefix_len + 3 == ll) {
+            is_task = true;
+            checked = (lt[prefix_len + 1] != ' ');
+            prefix_len += 3;
+        } else if (lt[prefix_len + 3] == ' ') {
+            is_task = true;
+            checked = (lt[prefix_len + 1] != ' ');
+            prefix_len += 4;
+        }
+    }
+
+    if (out_indent) *out_indent = indent;
+    if (out_marker) *out_marker = marker;
+    if (out_is_task) *out_is_task = is_task;
+    if (out_checked) *out_checked = checked;
+    if (out_prefix_len) *out_prefix_len = prefix_len;
+    return true;
+}
+
+static bool md_enter(bool shift)
+{
+    if (shift) return false;
+
+    int line = 0, col = 0;
+    editor_get_cursor_pos(&line, &col);
+    size_t ll = 0;
+    const char *lt = editor_get_line(line, &ll);
+    size_t indent = 0, prefix_len = 0;
+    char marker = '-';
+    bool is_task = false, checked = false;
+    if (!md_parse_list_prefix(lt, ll, &indent, &marker, &is_task, &checked, &prefix_len)) {
+        return false;
+    }
+    (void)checked;
     if ((size_t)col < prefix_len) return false;
 
-    /* If the bullet line has no text after the prefix, clear the prefix
+    /* If the list/task line has no text after the prefix, clear the prefix
      * (exit list) on Enter. */
     bool only_ws = true;
     for (size_t i = prefix_len; i < ll; i++) {
@@ -163,15 +202,17 @@ static bool md_enter(bool shift)
     }
 
     /* Copy prefix out of lt BEFORE mutating the editor buffer (lt points
-     * into s_buf and is invalidated by edits). Clamp indent so marker+' '
-     * always remain intact. */
+     * into s_buf and is invalidated by edits). Clamp indent so marker and
+     * optional " [ ] " always remain intact. */
     char prefix[72];
+    const size_t suffix_len = is_task ? 6 : 2; /* "- [ ] " vs "- " */
     size_t copy_indent = indent;
-    if (copy_indent > sizeof(prefix) - 2) copy_indent = sizeof(prefix) - 2;
+    if (copy_indent > sizeof(prefix) - suffix_len) copy_indent = sizeof(prefix) - suffix_len;
     if (copy_indent > 0) memcpy(prefix, lt, copy_indent);
     prefix[copy_indent] = marker;
     prefix[copy_indent + 1] = ' ';
-    size_t out_prefix_len = copy_indent + 2;
+    if (is_task) memcpy(prefix + copy_indent + 2, "[ ] ", 4);
+    size_t out_prefix_len = copy_indent + suffix_len;
 
     editor_delete_selection();
     if (!editor_insert_newline()) return false;
@@ -180,10 +221,84 @@ static bool md_enter(bool shift)
     return true;
 }
 
+static void md_move_cursor_to_offset(size_t target_off)
+{
+    editor_move_home();
+    size_t cur = editor_get_cursor();
+    while (cur < target_off) {
+        size_t prev = cur;
+        editor_move_right();
+        cur = editor_get_cursor();
+        if (cur <= prev) break; /* safety guard at EOF */
+    }
+}
+
+bool md_tab_shift(bool shift, bool append_only)
+{
+    if (append_only || editor_selection_active()) return false;
+
+    int line = 0, col = 0;
+    editor_get_cursor_pos(&line, &col);
+    size_t ll = 0, line_off = 0;
+    const char *lt = editor_get_line_off(line, &ll, &line_off);
+    size_t indent = 0;
+    if (!md_parse_list_prefix(lt, ll, &indent, nullptr, nullptr, nullptr, nullptr)) {
+        return false;
+    }
+
+    size_t orig_off = editor_get_cursor();
+    if (!shift) {
+        if (indent >= MD_MAX_LIST_INDENT) return true;
+        editor_move_home();
+        if (!editor_insert_text("  ", 2)) return true;
+        md_move_cursor_to_offset(orig_off + 2);
+        return true;
+    }
+
+    /* Outdent: remove 1 leading tab or up to 2 leading spaces. */
+    if (indent == 0) return true;
+    size_t remove_n = 0;
+    if (lt[0] == '\t') {
+        remove_n = 1;
+    } else {
+        while (remove_n < 2 && remove_n < indent && lt[remove_n] == ' ') remove_n++;
+    }
+    if (remove_n == 0) return true;
+
+    editor_move_home();
+    for (size_t i = 0; i < remove_n; i++) editor_delete_forward();
+    size_t target_off = (orig_off > line_off + remove_n) ? (orig_off - remove_n) : line_off;
+    md_move_cursor_to_offset(target_off);
+    return true;
+}
+
+bool md_toggle_checkbox(bool append_only)
+{
+    if (append_only) return false;
+
+    int line = 0, col = 0;
+    editor_get_cursor_pos(&line, &col);
+    size_t ll = 0, line_off = 0;
+    const char *lt = editor_get_line_off(line, &ll, &line_off);
+    size_t indent = 0;
+    bool is_task = false, checked = false;
+    if (!md_parse_list_prefix(lt, ll, &indent, nullptr, &is_task, &checked, nullptr) ||
+        !is_task) {
+        return false;
+    }
+
+    size_t orig_off = editor_get_cursor();
+    size_t mark_off = line_off + indent + 3; /* byte inside [ ] */
+    md_move_cursor_to_offset(mark_off);
+    editor_delete_forward();
+    editor_insert_text(checked ? " " : "x", 1);
+    md_move_cursor_to_offset(orig_off);
+    return true;
+}
+
 static bool md_tab(bool append_only)
 {
-    (void)append_only;
-    return false;
+    return md_tab_shift(false, append_only);
 }
 
 static const fmt_help_row_t md_help[] = {
@@ -194,7 +309,8 @@ static const fmt_help_row_t md_help[] = {
     { "***both***",   "Bold italic" },
     { "~~text~~",     "Strikethrough" },
     { "`code`",       "Inline code" },
-    { "- item",       "Bullet list (also * or +); indent to nest" },
+    { "- item",       "Bullet list (Tab / Shift+Tab to nest)" },
+    { "- [ ] task",   "To-do checkbox (Ctrl+D to toggle)" },
     { "1. item",      "Numbered list" },
     { "> text",       "Blockquote" },
     { "```",          "Start / end a code block" },

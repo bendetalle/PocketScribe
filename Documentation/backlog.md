@@ -97,6 +97,32 @@
     - **When** a writer or maintainer follows the install or release instructions
     - **Then** the docs clearly cover the ESP Web Tools browser flasher, `SHA256SUMS.txt` verification (`shasum -a 256 -c`), app-only `ota_0` vs. full-flash CrossPoint dual-boot guidance, and the `vMAJOR.MINOR.PATCH` release tagging process with `0` changes to `editor.cpp`.
 
+### `US-099` — Nested Markdown Bullet `Tab` / `Shift+Tab` Indentation (`BL-045`)
+- **Initiative:** `RD-029` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a PocketScribe writer outlining notes in Markdown, I want to press `Tab` to indent and `Shift+Tab` to outdent bullet and task-list items, so that I can organize nested lists naturally on-device without manually inserting or deleting spaces.
+- **Acceptance Criteria:**
+  - **Scenario 1: Indent & Outdent Nested List Items**
+    - **Given** the cursor sits on a Markdown bullet (`- `, `* `, `+ `) or task-list (`- [ ] `, `- [x] `) line with no selection active and append-only mode off
+    - **When** the writer presses `Tab`
+    - **Then** 2 leading spaces are inserted at the start of the line (capped at 64 leading spaces) and the cursor stays at the same logical character in the line.
+  - **Scenario 2: Outdent List Items & No-Op at Column 0**
+    - **Given** the cursor sits on an indented Markdown bullet or task-list line
+    - **When** the writer presses `Shift+Tab`
+    - **Then** up to 2 leading spaces (or 1 leading tab) are removed from the start of the line while preserving cursor position; at 0 indent or on a non-list line, `Shift+Tab` does not insert spaces, with `0` changes to `editor.cpp`.
+
+### `US-100` — Markdown To-Do Checklists & `Ctrl+D` Toggle (`BL-053`)
+- **Initiative:** `RD-029` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a PocketScribe writer tracking scene revisions and tasks, I want `Enter` to continue `- [ ]` / `- [x]` checklists with a fresh unchecked item and `Ctrl+D` (remappable via `keymap.json`) to toggle `[ ]` ↔ `[x]`, so that I can draft and check off tasks cleanly on-device.
+- **Acceptance Criteria:**
+  - **Scenario 1: Task-List Continuation & Empty Exit on `Enter`**
+    - **Given** the cursor is on a `- [ ] item` or `- [x] item` line (optionally indented)
+    - **When** the writer presses `Enter`
+    - **Then** a new line is inserted with matching indentation and `<marker> [ ] ` (always unchecked); if the task item has only whitespace after the checkbox, the prefix is cleared to exit the list.
+  - **Scenario 2: On-Device Checkbox Toggle (`Ctrl+D`)**
+    - **Given** the cursor is on a task-list line (`- [ ]`, `- [x]`, or `- [X]`)
+    - **When** the writer presses `Ctrl+D` (`KeyAction::EditorToggleCheckbox`)
+    - **Then** the checkbox flips between `[ ]` and `[x]` in place while keeping the cursor at its logical position, with `0` changes to `editor.cpp`.
+
 ---
 
 ## ✅ Completed User Stories (`DONE` — `RD-018`)
@@ -1152,7 +1178,7 @@
 | **BL-042** | Cross-task UI & driver concurrency races (`F-23`, `F-24` + Driver/UI Med/Low) | Firmware Concurrency | High | Done | `RD-026` | `OKR-04.1` | Resolved in `US-082`: spinlock-guarded `s_repeat_*` (`F-23`), lock-free spinlock FIFO for `wifi_state_cb()` (`F-24`) & `git_sync_cb()` drained in `key_drain_cb()`, `fmt_task()` `lv_async_call` marshaling, `wifi_manager_disconnect()` mutex, `ble_keyboard` `s_hidh_lock` + full stack bond removal + `REPORT_FMT_BOOT_EXT` offset fix, `display_xteink_epd.cpp` `on_color_trans_done` SPI-DMA semaphore, `battery.cpp` spinlock `s_adc_lock` init, `lvgl_port.cpp` alloc-before-free & NULL mutex guards, and `sd_card.cpp` `snprintf`/`LONG_MAX`/truncation guards. |
 | **BL-043** | `editor_ui.cpp` / `main.cpp` modularization, runtime/RAM efficiency & Option B1 git history scrub (§5C-2/3, §5D, `P-03` Option B1) | Architecture & Efficiency | Medium | Done | `RD-026` | `OKR-04.1` | Resolved in `US-083`: extracted `power_sleep.{h,cpp}` (`307a6f8`), `text_counts.{h,cpp}`, and `editor_ui_fmt.{h,cpp}` (`98544bc`); added `git_pack.c` binary-search `off_map_get()`, `git_odb.c` FNV-1a open-addressing `git_oidset_has()` (with OOM linear-scan fallback), `git_merge.c` PSRAM `heap_caps_calloc`, `display_xteink_epd.cpp` controller-specific PSRAM buffers (~120 KB SSD1677 / ~48 KB UC8179/UC8279 saved), and allocation-free `QuickPinPickerModel::fuzzy_score()`; executed Option B1 (`git-filter-repo`) history scrub removing historical internal governance/hook files and replacing private repo/project names across all `102` commits (`v0.20.2`, `0` remaining hits, identical `HEAD^{tree}`). |
 | **BL-044** | *(Opt-In / Deferred)* `editor.cpp` non-keystroke save/frontmatter/reload hygiene (`F-33` + low `editor.cpp` edge cases) | Core Editor (Opt-In) | Medium | Open | `Deferred` | `OKR-01.1` | Strictly opt-in to preserve `0` diff in `editor.cpp` unless explicitly approved: zero-copy 3-part `editor_save_file()`, `editor_set_frontmatter()` OOM safety, trailing `invalidate_caches()` cleanup, `meta_path_for(NULL)` guard, `size_t` capacity subtraction, `undo_growth` peak check, and `save_file_as()` rollback (all off the keystroke path). |
-| **BL-045** | Bullet `Tab` / `Shift+Tab` indentation | Pocket Writing UX | Medium | Open | `RD-029` | `OKR-01.2` | `md_editor.cpp` auto-continues bullets on `Enter` (`BL-012`), but writers cannot press `Tab`/`Shift+Tab` to indent/outdent nested Markdown list items. |
+| **BL-045** | Bullet `Tab` / `Shift+Tab` indentation | Pocket Writing UX | Medium | Done | `RD-029` | `OKR-01.2` | Implemented `md_tab_shift(shift, append_only)` in `md_editor.cpp` (+2 spaces capped at 64, outdent 1 tab / up to 2 spaces, cursor preservation, non-list/col-0 no-op) wired on `KB_KEY_TAB` in `editor_ui.cpp` (`US-099`, Auditor `APPROVED`). |
 | **BL-046** | Editor Scroll-mode jumps a whole page at the bottom fold | E-Ink Performance | High | Open | `RD-028` | `OKR-01.1` | Moving past the bottom visible line in default Scroll mode jumps an entire screen page instead of scrolling smoothly by line/small margin; full-page flips belong in `RD-022` Pagination mode. |
 | **BL-047** | `Ctrl+H` Focus Mode hides file titles in 2-pane split view | Pocket Writing UX | Medium | Open | `RD-028` | `OKR-01.2` | Toggling `Ctrl+H` Focus Mode calls `bars_set_hidden(true)`, hiding filenames in both panes so writers cannot tell which document is open in each pane. |
 | **BL-048** | Move "Switch to CrossPoint" to top-level `F1` (`Ctrl+M`) menu | Dual-Boot UX | Medium | Open | `RD-028` | `OKR-03.1` | `MENU_ITEM_DUAL_BOOT_SWITCH` is currently nested inside a submenu instead of the top-level `F1` (`Ctrl+M`) menu. |
@@ -1160,6 +1186,6 @@
 | **BL-050** | Pane viewer / split-view shortcuts appear broken | Pocket Writing UX | High | Open | `RD-028` | `OKR-01.2` | Split-pane and reference-pane keyboard shortcuts (`Ctrl+1..4`, `Ctrl+Tab`, `Alt+P`, `Ctrl+K`) in `editor_ui.cpp` / `keymap.cpp` / `inspector_ui.cpp` need audit and repair. |
 | **BL-051** | Physical Xteink X4 hardware buttons do not respond reliably | Hardware / Input | Critical | Open | `RD-028` | `OKR-03.1` | `main.cpp:59-64` requires `5 × 30 ms = 150 ms` debounce per click and `RD-019` enabled tickless idle/light sleep, causing normal button taps on physical X4 v2 hardware to appear unresponsive. |
 | **BL-052** | Creating a new note returns to file list instead of opening it directly | Pocket Writing UX | Medium | Open | `RD-028` | `OKR-01.2` | After creating a new `.md` file, UI returns to the Binder/Outliner file list instead of opening the new note directly in the editor. |
-| **BL-053** | Add Markdown to-do checklists (`- [ ]` / `- [x]`) with toggle shortcut | Pocket Writing UX | Medium | Open | `RD-029` | `OKR-01.2` | Support `- [ ] ` task-list continuation on `Enter` in `md_editor.cpp` and a keyboard shortcut to toggle `[ ]` ↔ `[x]`. |
+| **BL-053** | Add Markdown to-do checklists (`- [ ]` / `- [x]`) with toggle shortcut | Pocket Writing UX | Medium | Done | `RD-029` | `OKR-01.2` | Implemented task-list continuation (`<indent><marker> [ ] `) and empty exit in `md_enter()`, `md_toggle_checkbox()` (`[ ]` ↔ `[x]`/`[X]`), and `KeyAction::EditorToggleCheckbox` (`Ctrl+D`) in `keymap.{h,cpp}` + `editor_ui.cpp` (`US-100`, Auditor `APPROVED`). |
 | **BL-054** | Default file sorting should place most recently modified notes at the top | Pocket Writing UX | Medium | Open | `RD-028` | `OKR-01.2` | Binder/file lists should sort by last-modified descending by default so active drafts appear at the top. |
 | **BL-055** | Move a note across folders and projects (changing its Git repository) | Obsidian Sync & UX | Medium | Open | `RD-030` | `OKR-02.1` | Allow moving a note from one folder/project (and its Git repo) to another on-device with atomic `ws-structure.md` and `.pocketscribe/index.json` updates. |

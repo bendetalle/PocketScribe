@@ -14255,6 +14255,12 @@ static void handle_editor_key_main(const kb_event_t *ev)
         save_current_layout_to_nvs();
         bars_flash_request();
         return;
+    case pocketscribe::KeyAction::EditorToggleCheckbox:
+        if (md_toggle_checkbox(s_append_only)) {
+            ensure_cursor_visible();
+            editor_ui_refresh();
+        }
+        return;
     default:
         break;
     }
@@ -14531,8 +14537,12 @@ static void handle_editor_key_main(const kb_event_t *ev)
             editor_ui_set_status("Buffer full -- increase editor size in menuconfig");
         break;
     case KB_KEY_TAB:
+        if (md_tab_shift(shift, s_append_only)) {
+            content_changed = true;
+            break;
+        }
+        if (shift) break;
         content_changed = true;
-        if (editor_format_active()->handle_tab(s_append_only)) break;
         if (s_append_only) {
             editor_clear_selection();
             if (!cursor_at_doc_end()) editor_move_doc_end();

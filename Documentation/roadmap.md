@@ -32,6 +32,17 @@
   - `US-097`: Zero-install ESP Web Tools browser flasher on GitHub Pages
   - `US-098`: Document `v*` tagging, SHA-256 verification, dual-boot vs. full-flash installs, and browser flasher
 
+### `RD-029` — Markdown Lists, Indentation & To-Do Checklists
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: `0` changes to `editor.cpp`; zero added keystroke latency)*
+- **Domain:** Pocket Writing UX | **Priority:** Medium | **Value / Effort:** Medium / Small
+- **Traceability:** `BL-045`, `BL-053`
+- **Problem:** Writers can auto-continue Markdown bullets on `Enter` (`BL-012`), but cannot `Tab`/`Shift+Tab` to indent/outdent nested list items or create and toggle Markdown to-do checkboxes (`- [ ]` / `- [x]`).
+- **Outcome:** Writers can indent/outdent Markdown bullets smoothly with `Tab`/`Shift+Tab` and draft/toggle `- [ ]` to-do checklists on-device.
+- **Candidate Solution / Hypothesis:** Extend `md_editor.cpp` and `editor_ui.cpp` list handling to support nested `Tab`/`Shift+Tab` indentation and `- [ ] ` / `- [x] ` continuation + `Ctrl+D` toggle shortcut.
+- **Scope (`US-099`–`US-100`):**
+  - `US-099`: Nested Markdown bullet `Tab` / `Shift+Tab` indent and outdent (`BL-045`)
+  - `US-100`: Task-list `- [ ] ` / `- [x] ` continuation on `Enter` & `Ctrl+D` checkbox toggle (`BL-053`)
+
 ---
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
@@ -73,19 +84,6 @@
   - Deferred idle word-checking engine running strictly outside `editor.cpp` to preserve `≤ 100 ms` latency
   - On-demand correction suggestion overlay (`Ctrl+J`) with keyboard selection and atomic in-place replacement
   - Per-project custom fiction & worldbuilding glossary stored under `.pocketscribe/`
-
-### `RD-029` — Markdown Lists, Indentation & To-Do Checklists
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: `0` changes to `editor.cpp`; zero added keystroke latency)*
-- **Domain:** Pocket Writing UX | **Priority:** Medium | **Value / Effort:** Medium / Small
-- **Traceability:** `BL-045`, `BL-053`
-- **Problem:** Writers can auto-continue Markdown bullets on `Enter` (`BL-012`), but cannot `Tab`/`Shift+Tab` to indent/outdent nested list items or create and toggle Markdown to-do checkboxes (`- [ ]` / `- [x]`).
-- **Outcome:** Writers can indent/outdent Markdown bullets smoothly with `Tab`/`Shift+Tab` and draft/toggle `- [ ]` to-do checklists on-device.
-- **Candidate Solution / Hypothesis:** Extend `md_editor.cpp` and `editor_ui.cpp` list handling to support nested `Tab`/`Shift+Tab` indentation and `- [ ] ` / `- [x] ` continuation + toggle shortcut.
-- **Scope:**
-  - Nested Markdown bullet `Tab` / `Shift+Tab` indent and outdent handling in `md_editor.cpp` (`BL-045`)
-  - Task-list continuation (`- [ ] ` / `- [x] `) on `Enter` in `md_editor.cpp` (`BL-053`)
-  - On-device keyboard shortcut to toggle checkbox state (`[ ]` ↔ `[x]`) on the current line
-  - Host unit tests covering nested bullets, indentation bounds, and checklist toggling with `0` changes to `editor.cpp`
 
 ---
 

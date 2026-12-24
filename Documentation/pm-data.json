@@ -665,11 +665,11 @@
       "title": "Bullet Tab / Shift+Tab indentation",
       "category": "Pocket Writing UX",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "linkedInitiative": "RD-029",
       "targetOKR": "OKR-01.2",
       "impact": "md_editor.cpp auto-continues bullets on Enter (BL-012), but writers cannot press Tab/Shift+Tab to indent/outdent nested Markdown list items.",
-      "resolution": "",
+      "resolution": "Implemented md_tab_shift(shift, append_only) in md_editor.cpp wired on KB_KEY_TAB in editor_ui.cpp (US-099, Auditor APPROVED).",
       "evidenceDataUrl": null,
       "evidenceFileName": null,
       "evidenceFileSize": null,
@@ -785,11 +785,11 @@
       "title": "Add Markdown to-do checklists (- [ ] / - [x]) with toggle shortcut",
       "category": "Pocket Writing UX",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "linkedInitiative": "RD-029",
       "targetOKR": "OKR-01.2",
       "impact": "Support - [ ] task-list continuation on Enter in md_editor.cpp and a keyboard shortcut to toggle [ ] <-> [x].",
-      "resolution": "",
+      "resolution": "Implemented task-list Enter continuation/exit, md_toggle_checkbox(), and KeyAction::EditorToggleCheckbox (Ctrl+D) (US-100, Auditor APPROVED).",
       "evidenceDataUrl": null,
       "evidenceFileName": null,
       "evidenceFileSize": null,
@@ -2354,7 +2354,7 @@
     {
       "id": "RD-029",
       "title": "Markdown Lists, Indentation & To-Do Checklists",
-      "horizon": "next",
+      "horizon": "now",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.2",
       "domain": "Pocket Writing UX",
@@ -2373,7 +2373,10 @@
         "Markdown To-Do Checklists (- [ ] / - [x])",
         "On-Device Task Toggle Shortcut"
       ],
-      "userStories": [],
+      "userStories": [
+        "US-099",
+        "US-100"
+      ],
       "backlogIds": [
         "BL-045",
         "BL-053"
@@ -3801,6 +3804,26 @@
       "persona": "new PocketScribe user or contributor",
       "want": "clear documentation for downloading prebuilt releases, verifying SHA-256 checksums, choosing app-only vs. full-flash installs, and tagging new releases",
       "soThat": "installs and releases are repeatable and safe"
+    },
+    {
+      "id": "US-099",
+      "initiativeId": "RD-029",
+      "targetOKR": "OKR-01.2",
+      "status": "Done",
+      "title": "Nested Markdown Bullet Tab / Shift+Tab Indentation (BL-045)",
+      "persona": "PocketScribe writer outlining notes in Markdown",
+      "want": "to press Tab to indent and Shift+Tab to outdent bullet and task-list items",
+      "soThat": "I can organize nested lists naturally on-device without manually inserting or deleting spaces"
+    },
+    {
+      "id": "US-100",
+      "initiativeId": "RD-029",
+      "targetOKR": "OKR-01.2",
+      "status": "Done",
+      "title": "Markdown To-Do Checklists & Ctrl+D Toggle (BL-053)",
+      "persona": "PocketScribe writer tracking scene revisions and tasks",
+      "want": "Enter to continue - [ ] / - [x] checklists with a fresh unchecked item and Ctrl+D to toggle [ ] <-> [x]",
+      "soThat": "I can draft and check off tasks cleanly on-device"
     }
   ],
   "strategy": [

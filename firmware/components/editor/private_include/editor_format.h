@@ -117,6 +117,12 @@ typedef struct {
 
 extern const editor_format_t md_editor_format;
 
+/* Markdown list helpers (RD-029): Shift+Tab/Tab indent & outdent, and
+ * Ctrl+D task-list checkbox toggle ([ ] <-> [x]). Return true when the
+ * key was handled. */
+bool md_tab_shift(bool shift, bool append_only);
+bool md_toggle_checkbox(bool append_only);
+
 /* The format of the active document (Markdown-only in PocketScribe). */
 static inline const editor_format_t *editor_format_active(void)
 {
