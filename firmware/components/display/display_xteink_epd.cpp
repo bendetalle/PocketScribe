@@ -52,6 +52,7 @@
 #include <esp_log.h>
 #include <esp_rom_sys.h>
 #include <esp_timer.h>
+#include <nvs.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/semphr.h>
 #include <freertos/task.h>
@@ -64,10 +65,15 @@
 #include "epd_fb.h"
 #include "display_margins.h"
 #include "display_refresh_mode.h"
+#include "key_latency.h"
 #include "epd_ssd1677_quick.h"
 #include "epd_uc8179_quick.h"
 
 static const char *TAG = "DisplayXteink";
+
+#if defined(CONFIG_DRAFTLING_KEY_LATENCY_PROFILER) && defined(ESP_PLATFORM)
+extern "C" int64_t g_ps_key_lat_slots[3] = { 0, 0, 0 };
+#endif
 
 /* ---- Panel geometry ---- */
 #define PANEL_WIDTH         800
@@ -194,6 +200,30 @@ static xteink_ctrl_t s_ctrl = XTEINK_CTRL_SSD1677;
 static bool       s_uc81xx_screen_on = false;
 static bool       s_uc8279_settle_pending = false;
 static uint32_t   s_uc8279_last_ms = 0;
+static bool       s_clean_mode = false;
+static epd_timing_preset_t s_timing_preset = EPD_PRESET_BALANCED;
+
+static void epd_prefs_load(void)
+{
+    nvs_handle_t h;
+    if (nvs_open("epdrefresh", NVS_READONLY, &h) != ESP_OK) return;
+    uint8_t v = 0;
+    if (nvs_get_u8(h, "clean", &v) == ESP_OK) s_clean_mode = (v != 0);
+    if (nvs_get_u8(h, "preset", &v) == ESP_OK && v < EPD_PRESET_COUNT) {
+        s_timing_preset = (epd_timing_preset_t)v;
+    }
+    nvs_close(h);
+}
+
+static void epd_prefs_save_u8(const char *key, uint8_t val)
+{
+    nvs_handle_t h;
+    if (nvs_open("epdrefresh", NVS_READWRITE, &h) == ESP_OK) {
+        nvs_set_u8(h, key, val);
+        nvs_commit(h);
+        nvs_close(h);
+    }
+}
 static lv_timer_t *s_uc8279_timer = NULL;
 
 static uint32_t uc8279_now_ms(void)
@@ -705,7 +735,9 @@ static void uc8279_display_full(const uint8_t *fb)
      * MTP defaults) and right before the refresh command. */
     epd_cmd(0x00); epd_data1(0x17); epd_data1(0x4D); /* REG cleared -> OTP */
     epd_cmd(0x12); /* DISPLAY_REFRESH */
+    key_latency_mark_spi_done();
     epd_wait_busy_uc_idle_high();
+    key_latency_mark_busy_done(TAG, 1);
 
     uc8279_stream_plane(0x10, fb); /* sync OLD <- just-shown frame */
     s_uc8279_settle_pending = false;
@@ -750,7 +782,9 @@ static void uc8279_timer_cb(lv_timer_t *t)
     (void)t;
     if (!s_initialized || s_ctrl != XTEINK_CTRL_UC8279) return;
     const uint32_t since = uc8279_now_ms() - s_uc8279_last_ms;
-    if (s_uc8279_settle_pending && since >= 600) {
+    uint32_t settle_ms = 600;
+    epd_preset_params(s_timing_preset, &settle_ms, nullptr);
+    if (s_uc8279_settle_pending && settle_ms > 0 && since >= settle_ms) {
         s_uc8279_settle_pending = false;
         uc8279_settle_pass();
         s_uc8279_last_ms = uc8279_now_ms();
@@ -791,11 +825,15 @@ static void uc8279_display_fast(const uint8_t *fb, int x0, int y0, int x1, int y
 
     epd_cmd(0x00); epd_data1(0x17); epd_data1(0x4D); /* PSR rewrite after PON + window */
     epd_cmd(0x12); /* DISPLAY_REFRESH */
+    key_latency_mark_spi_done();
     epd_wait_busy_uc_idle_high();
+    key_latency_mark_busy_done(TAG, 0);
     epd_cmd(0x92); /* PARTIAL_OUT */
 
     uc8279_stream_plane(0x10, fb); /* sync OLD <- just-shown frame */
-    s_uc8279_settle_pending = true;
+    uint32_t settle_ms = 600;
+    epd_preset_params(s_timing_preset, &settle_ms, nullptr);
+    s_uc8279_settle_pending = (settle_ms > 0);
     s_uc8279_last_ms = uc8279_now_ms();
 }
 
@@ -1026,6 +1064,7 @@ extern "C" void display_init(int, int, int, int, int, int, int width, int height
     s_needs_initial_full = true;
     s_force_full = true;
     s_partial_count = 0;
+    epd_prefs_load();
     epd_fb_clear_dirty(&s_epdfb);
     s_initialized = true;
 
@@ -1097,6 +1136,7 @@ extern "C" void display_flush(void)
 {
     if (!s_initialized || !s_fb) return;
     if (s_dirty_x0 < 0) return;
+    key_latency_mark_draw_done();
 
 #if defined(CONFIG_DRAFTLING_EPD_SSD1677_QUICK)
     if (s_quick) {
@@ -1104,7 +1144,9 @@ extern "C" void display_flush(void)
          * dirty box and the typing clip are not needed. */
         epd_fb_clear_dirty(&s_epdfb);
         s_clip_x0 = s_clip_y0 = s_clip_x1 = s_clip_y1 = -1;
-        epd_quick_show(s_fb, s_force_full);
+        bool full = s_force_full || s_clean_mode;
+        epd_quick_show(s_fb, full);
+        key_latency_mark_busy_done(TAG, full ? 1 : 0);
         s_force_full = false;
         return;
     }
@@ -1113,7 +1155,9 @@ extern "C" void display_flush(void)
     if (s_uc_quick) {
         epd_fb_clear_dirty(&s_epdfb);
         s_clip_x0 = s_clip_y0 = s_clip_x1 = s_clip_y1 = -1;
-        epd_uc8179_quick_show(s_fb, s_force_full);
+        bool full = s_force_full || s_clean_mode;
+        epd_uc8179_quick_show(s_fb, full);
+        key_latency_mark_busy_done(TAG, full ? 1 : 0);
         s_force_full = false;
         return;
     }
@@ -1139,8 +1183,10 @@ extern "C" void display_flush(void)
     long dirty_area = (long)(x1 - x0 + 1) * (y1 - y0 + 1);
     bool huge = (s_ctrl != XTEINK_CTRL_UC8279) &&
                 (dirty_area * 4 > (long)s_width * s_height * 3);
-    bool do_full = s_needs_initial_full || s_force_full || huge ||
-                   s_partial_count >= XTEINK_FULL_REFRESH_INTERVAL;
+    int full_interval = XTEINK_FULL_REFRESH_INTERVAL;
+    epd_preset_params(s_timing_preset, nullptr, &full_interval);
+    bool do_full = s_needs_initial_full || s_force_full || s_clean_mode || huge ||
+                   s_partial_count >= full_interval;
 
     if (do_full) {
         ctrl_display_full(s_fb);
@@ -1232,6 +1278,40 @@ const char *display_controller_name(void)
     case XTEINK_CTRL_UC8179: return "UC8179";
     case XTEINK_CTRL_UC8279: return "UC8279";
     default:                 return "SSD1677";
+    }
+}
+
+extern "C" void display_set_clean_mode(bool clean)
+{
+    s_clean_mode = clean;
+    epd_prefs_save_u8("clean", clean ? 1 : 0);
+}
+
+extern "C" bool display_get_clean_mode(void)
+{
+    return s_clean_mode;
+}
+
+extern "C" void display_set_timing_preset(epd_timing_preset_t preset)
+{
+    if ((int)preset < 0 || preset >= EPD_PRESET_COUNT) preset = EPD_PRESET_BALANCED;
+    s_timing_preset = preset;
+    epd_prefs_save_u8("preset", (uint8_t)preset);
+}
+
+extern "C" epd_timing_preset_t display_get_timing_preset(void)
+{
+    return s_timing_preset;
+}
+
+extern "C" const char *display_timing_preset_name(epd_timing_preset_t preset)
+{
+    switch (preset) {
+    case EPD_PRESET_FAST_1:   return "Fast 1";
+    case EPD_PRESET_FAST_2:   return "Fast 2";
+    case EPD_PRESET_FAST_3:   return "Fast 3";
+    case EPD_PRESET_BALANCED:
+    default:                  return "Balanced";
     }
 }
 

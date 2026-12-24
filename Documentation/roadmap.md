@@ -32,6 +32,18 @@
   - `US-097`: Zero-install ESP Web Tools browser flasher on GitHub Pages
   - `US-098`: Document `v*` tagging, SHA-256 verification, dual-boot vs. full-flash installs, and browser flasher
 
+### `RD-021` — Adaptive E-Ink Refresh Controls, Multi-Panel Tuning & Latency Profiler
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(Quality Guardrail: zero added overhead in release builds; `editor.cpp` keystroke path untouched)*
+- **Domain:** E-Ink Performance | **Priority:** Medium | **Value / Effort:** Medium / Medium
+- **Traceability:** `BL-026`, `BL-027`
+- **Problem:** Writers lack an on-demand Clean vs. Fast E-Ink toggle for proofreading contrast, broader X4 owners face an untuned panel lottery (`SSD1677`/`UC8179`/`UC8279`), and developers lack an automated on-device millisecond latency profiler.
+- **Outcome:** Writers toggle Clean vs. Fast refresh on demand (`Ctrl+Shift+R` — avoiding collision with `Ctrl+E` Folder Binder), untuned X4 batches self-tune via Beta timing presets (`Balanced`, `Fast 1/2/3`) without custom firmware builds, and debug builds log exact key-to-ink latency breakdowns.
+- **Candidate Solution / Hypothesis:** Expose runtime Clean/Fast mode switching and Beta timing presets in `display_xteink_epd.cpp` (persisted in NVS), plus a compile-gated `key_latency.h` profiler (`CONFIG_DRAFTLING_KEY_LATENCY_PROFILER`, `default n`).
+- **Scope (`US-101`–`US-103`):**
+  - `US-101`: Live `Ctrl+Shift+R` Clean vs. Fast E-Ink refresh mode toggle (`BL-027`) with NVS persistence
+  - `US-102`: Beta panel timing presets (`Balanced`, `Fast 1/2/3`) in `display_xteink_epd.cpp`
+  - `US-103`: Compile-gated debug key-to-ink latency profiler (`BL-026`, `default n`)
+
 ---
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
@@ -48,19 +60,6 @@
   - Two-tap in-app UI to install or update companion e-readers (`CrossPoint` / `CrossInk`) without a USB cable
   - Automatic non-sensitive NVS / device-preference / Wi-Fi & paired-keyboard metadata backup to `.pocketscribe/device_backup.json` (`BL-025`) with auto-restore on empty NVS boot
   - Host unit tests for backup JSON schema, atomic write, and power-loss-safe manifest validation
-
-### `RD-021` — Adaptive E-Ink Refresh Controls, Multi-Panel Tuning & Latency Profiler
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(Quality Guardrail: zero added overhead in release builds; `editor.cpp` keystroke path untouched)*
-- **Domain:** E-Ink Performance | **Priority:** Medium | **Value / Effort:** Medium / Medium
-- **Traceability:** `BL-026`, `BL-027`
-- **Problem:** Writers lack an on-demand Clean vs. Fast E-Ink toggle (`Ctrl+E`) for proofreading contrast, broader X4 owners face an untuned panel lottery (`SSD1677`/`UC8179`/`UC8279`), and developers lack an automated on-device millisecond latency profiler.
-- **Outcome:** Writers toggle Clean vs. Fast refresh on demand, untuned X4 batches self-tune via Beta timing presets without custom firmware builds, and debug builds log exact key-to-ink latency breakdowns.
-- **Candidate Solution / Hypothesis:** Expose Clean/Fast refresh mode switching, Beta panel timing presets (`Fast 1/2/3`), and a compile-gated debug latency profiler inside the display driver.
-- **Scope:**
-  - Explicit `Ctrl+E` Clean vs. Fast E-Ink refresh mode toggle (`BL-027`) with status feedback and NVS persistence
-  - Beta panel timing presets (`Fast 1/2/3`) for `SSD1677` / `UC8179` / `UC8279` panels in `display_xteink_epd.cpp`
-  - Compile-gated debug key-to-ink latency profiler (`BL-026`) logging `BLE arrival -> draw -> SPI push -> EPD BUSY` with zero release-build overhead
-  - Keymap entry for `Ctrl+E` with `0` changes to `editor.cpp`
 
 ### `RD-017` — Offline Spelling Check & Gentle Typo Suggestions
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: zero added keystroke latency on `editor.cpp`; if porting code or bundling a word list such as `en_words.dat` from MicroSlate or another upstream source, verify license compatibility first and add attribution to `THIRD_PARTY_LICENSES.md`)*

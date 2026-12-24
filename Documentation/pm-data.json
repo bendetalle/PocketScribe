@@ -380,11 +380,11 @@
       "title": "Debug-only key-to-ink latency profiler (BLE arrival -> draw -> SPI push -> EPD BUSY)",
       "category": "E-Ink Performance",
       "severity": "Low",
-      "status": "Open",
+      "status": "Done",
       "linkedInitiative": "RD-021",
       "targetOKR": "OKR-01.1",
       "impact": "Modeled on MicroSlate v3 key_latency.h: compile-gated debug timestamps logging exact millisecond breakdowns per keystroke/flush on real X4 hardware to provide automated empirical proof that future features keep typing <= 100 ms with zero overhead in release builds.",
-      "resolution": "",
+      "resolution": "Added compile-gated key_latency.h (CONFIG_DRAFTLING_KEY_LATENCY_PROFILER, default n) with shared g_ps_key_lat_slots[3] linkage and display_xteink_epd.cpp / editor_ui.cpp hooks (US-103, Auditor APPROVED).",
       "evidenceDataUrl": null,
       "evidenceFileName": null,
       "evidenceFileSize": null,
@@ -395,11 +395,11 @@
       "title": "Explicit Ctrl+E Clean vs. Fast E-Ink refresh mode toggle",
       "category": "E-Ink Performance",
       "severity": "Low",
-      "status": "Open",
+      "status": "Done",
       "linkedInitiative": "RD-021",
       "targetOKR": "OKR-01.1",
       "impact": "PocketScribe UC8279 driver runs fast 0x90 PARTIAL_WINDOW + 600 ms Settle with Ctrl+R manual full clear (display_xteink_epd.cpp:694-777). Exposing an explicit Ctrl+E toggle between Fast (drafting) and Clean (razor-sharp proofreading) lets writers choose contrast vs. speed on demand.",
-      "resolution": "",
+      "resolution": "Implemented live Clean/Fast toggle (Ctrl+Shift+R, avoiding collision with Ctrl+E Folder Binder) with NVS persistence and Beta timing presets Balanced / Fast 1-3 (US-101, US-102, Auditor APPROVED).",
       "evidenceDataUrl": null,
       "evidenceFileName": null,
       "evidenceFileSize": null,
@@ -2194,7 +2194,7 @@
     {
       "id": "RD-021",
       "title": "Adaptive E-Ink Refresh Controls, Multi-Panel Tuning & Latency Profiler",
-      "horizon": "next",
+      "horizon": "now",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.1",
       "domain": "E-Ink Performance",
@@ -2202,7 +2202,11 @@
       "problem": "While PocketScribe is verified at <= 100 ms on tuned UC8279 X4 v2 hardware, writers lack an on-demand Clean vs. Fast toggle (Ctrl+E), broader X4 owners face a panel lottery (SSD1677 / UC8179 / untuned UC8279) without Beta timing presets (Fast 1/2/3), and developers lack an automated on-device millisecond profiler to guard latency regressions.",
       "outcome": "Writers can toggle Clean vs. Fast E-Ink refresh on demand (Ctrl+E), owners of untuned X4 panel batches can self-tune Fast 1/2/3 timing and refresh-aware cursor styles without flashing custom builds, and debug builds log exact key-to-ink millisecond breakdowns automatically.",
       "hypothesis": "Expose an explicit Ctrl+E Clean/Fast refresh mode switcher in display_xteink_epd.cpp (with Fast 1/2/3 beta timing presets for untuned panels and optional solid-block vs. thin-bar cursor pairing), plus a compile-gated debug latency profiler (key_latency.h pattern) timestamping BLE arrival -> LVGL draw -> SPI push -> EPD BUSY.",
-      "userStories": [],
+      "userStories": [
+        "US-101",
+        "US-102",
+        "US-103"
+      ],
       "backlogIds": [
         "BL-026",
         "BL-027"
@@ -3801,6 +3805,36 @@
       "persona": "new PocketScribe user or contributor",
       "want": "clear documentation for downloading prebuilt releases, verifying SHA-256 checksums, choosing app-only vs. full-flash installs, and tagging new releases",
       "soThat": "installs and releases are repeatable and safe"
+    },
+    {
+      "id": "US-101",
+      "initiativeId": "RD-021",
+      "targetOKR": "OKR-01.1",
+      "status": "Done",
+      "title": "Live Clean vs. Fast E-Ink Refresh Mode Toggle (BL-027)",
+      "persona": "PocketScribe writer proofreading a chapter on the Xteink X4 v2",
+      "want": "a single remappable shortcut (Ctrl+Shift+R) to toggle between Fast and Clean E-Ink modes with NVS persistence",
+      "soThat": "I can trade speed for razor-sharp contrast on demand"
+    },
+    {
+      "id": "US-102",
+      "initiativeId": "RD-021",
+      "targetOKR": "OKR-01.1",
+      "status": "Done",
+      "title": "Beta Panel Timing Presets (Balanced, Fast 1 / 2 / 3)",
+      "persona": "Xteink X4 v2 owner with a different panel batch",
+      "want": "selectable runtime timing presets (Balanced, Fast 1, Fast 2, Fast 3) persisted in NVS",
+      "soThat": "I can tune settle delay and full-refresh cadence without rebuilding firmware"
+    },
+    {
+      "id": "US-103",
+      "initiativeId": "RD-021",
+      "targetOKR": "OKR-01.1",
+      "status": "Done",
+      "title": "Compile-Gated Debug Key-to-Ink Latency Profiler (BL-026)",
+      "persona": "PocketScribe developer verifying keystroke latency on hardware",
+      "want": "a compile-gated profiler (CONFIG_DRAFTLING_KEY_LATENCY_PROFILER, default n) logging millisecond breakdowns (input -> draw -> SPI -> BUSY)",
+      "soThat": "release builds incur zero overhead while debug builds produce empirical timing data"
     }
   ],
   "strategy": [

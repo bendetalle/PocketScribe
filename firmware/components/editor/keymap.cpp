@@ -72,7 +72,8 @@ static const KeyActionMeta kActionTable[] = {
     { KeyAction::EditorSplitCycle,   KeyContext::Editor,    "editor.split_cycle",   "Split 2/3 <-> 1/3",     "Ctrl+3" },
     { KeyAction::EditorSplitSwap,    KeyContext::Editor,    "editor.split_swap",    "Swap Panes",            "Ctrl+4" },
     { KeyAction::EditorSwitchPane,   KeyContext::Editor,    "editor.switch_pane",   "Switch Pane",           "Ctrl+Tab" },
-    { KeyAction::EditorCycleLayout,  KeyContext::Editor,    "editor.cycle_layout",  "Cycle Keyboard Layout", "Ctrl+L" },
+    { KeyAction::EditorCycleLayout,       KeyContext::Editor,    "editor.cycle_layout",         "Cycle Keyboard Layout",  "Ctrl+L" },
+    { KeyAction::EditorToggleRefreshMode, KeyContext::Editor,    "editor.toggle_refresh_mode",  "Clean / Fast Refresh",   "Ctrl+Shift+R" },
 
     /* Nav */
     { KeyAction::NavNewFile,         KeyContext::Nav,       "nav.new_file",         "New File / Beat",       "N" },

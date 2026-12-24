@@ -4,6 +4,7 @@
 extern "C" {
 #endif
 
+#include <stdbool.h>
 #include <stdint.h>
 
 /*
@@ -452,6 +453,42 @@ void display_set_shared_i2c_bus(void *bus_handle);
  * returns NULL.
  */
 const char *display_controller_name(void);
+
+/*
+ * Runtime Clean vs. Fast E-Ink refresh mode toggle & beta panel timing
+ * presets (RD-021 / BL-027). Clean mode forces full refreshes for
+ * proofreading contrast; Fast mode uses fast partial-window updates.
+ */
+typedef enum {
+    EPD_PRESET_BALANCED = 0, /* 600 ms settle, 30 partials (default) */
+    EPD_PRESET_FAST_1   = 1, /* 450 ms settle, 45 partials */
+    EPD_PRESET_FAST_2   = 2, /* 300 ms settle, 60 partials */
+    EPD_PRESET_FAST_3   = 3, /* settle disabled, 90 partials */
+    EPD_PRESET_COUNT    = 4,
+} epd_timing_preset_t;
+
+void display_set_clean_mode(bool clean);
+bool display_get_clean_mode(void);
+void display_set_timing_preset(epd_timing_preset_t preset);
+epd_timing_preset_t display_get_timing_preset(void);
+const char *display_timing_preset_name(epd_timing_preset_t preset);
+
+static inline void epd_preset_params(epd_timing_preset_t preset,
+                                     uint32_t *out_settle_ms,
+                                     int *out_full_interval)
+{
+    uint32_t settle_ms = 600;
+    int full_interval = 30;
+    switch (preset) {
+    case EPD_PRESET_FAST_1: settle_ms = 450; full_interval = 45; break;
+    case EPD_PRESET_FAST_2: settle_ms = 300; full_interval = 60; break;
+    case EPD_PRESET_FAST_3: settle_ms = 0;   full_interval = 90; break;
+    case EPD_PRESET_BALANCED:
+    default:                settle_ms = 600; full_interval = 30; break;
+    }
+    if (out_settle_ms) *out_settle_ms = settle_ms;
+    if (out_full_interval) *out_full_interval = full_interval;
+}
 
 #ifdef __cplusplus
 }

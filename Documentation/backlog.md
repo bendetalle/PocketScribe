@@ -97,6 +97,33 @@
     - **When** a writer or maintainer follows the install or release instructions
     - **Then** the docs clearly cover the ESP Web Tools browser flasher, `SHA256SUMS.txt` verification (`shasum -a 256 -c`), app-only `ota_0` vs. full-flash CrossPoint dual-boot guidance, and the `vMAJOR.MINOR.PATCH` release tagging process with `0` changes to `editor.cpp`.
 
+### `US-101` — Live Clean vs. Fast E-Ink Refresh Mode Toggle (`BL-027`)
+- **Initiative:** `RD-021` | **Target KR:** `OKR-01.1` | **Status:** `Done`
+- **Narrative:** As a PocketScribe writer proofreading a chapter on the Xteink X4 v2, I want a single remappable shortcut (`Ctrl+Shift+R`, avoiding collision with `Ctrl+E` Folder Binder) to toggle between **Fast** (drafting) and **Clean** (full-refresh proofreading) E-Ink modes with NVS persistence, so that I can trade speed for razor-sharp contrast on demand.
+- **Acceptance Criteria:**
+  - **Scenario 1: Live Toggle & NVS Persistence**
+    - **Given** the writer is in the editor
+    - **When** the writer presses `Ctrl+Shift+R` (`KeyAction::EditorToggleRefreshMode`)
+    - **Then** `display_set_clean_mode(!clean)` toggles live between Fast and Clean mode, persists the setting in NVS (`epdrefresh`/`clean`), updates the status bar (`"Refresh: Clean (proofreading)"` / `"Refresh: Fast (drafting)"`), and promotes refreshes to full clears while Clean mode is active, with `0` changes to `editor.cpp`.
+
+### `US-102` — Beta Panel Timing Presets (`Balanced`, `Fast 1 / 2 / 3`)
+- **Initiative:** `RD-021` | **Target KR:** `OKR-01.1` | **Status:** `Done`
+- **Narrative:** As an Xteink X4 v2 owner with a different panel batch, I want selectable runtime timing presets (`Balanced`, `Fast 1`, `Fast 2`, `Fast 3`) persisted in NVS, so that I can tune settle delay and full-refresh cadence without rebuilding firmware.
+- **Acceptance Criteria:**
+  - **Scenario 1: Preset Parameter Mapping & NVS Persistence**
+    - **Given** `epd_timing_preset_t` (`Balanced`: `600 ms` / `30`, `Fast 1`: `450 ms` / `45`, `Fast 2`: `300 ms` / `60`, `Fast 3`: settle disabled / `90`)
+    - **When** `display_set_timing_preset()` is called
+    - **Then** the UC8279 settle timer and full-refresh interval immediately use the preset parameters and persist across reboots in NVS (`epdrefresh`/`preset`), with `0` changes to `editor.cpp`.
+
+### `US-103` — Compile-Gated Debug Key-to-Ink Latency Profiler (`BL-026`)
+- **Initiative:** `RD-021` | **Target KR:** `OKR-01.1` | **Status:** `Done`
+- **Narrative:** As a PocketScribe developer verifying keystroke latency on hardware, I want a compile-gated profiler (`CONFIG_DRAFTLING_KEY_LATENCY_PROFILER`, `default n`) logging millisecond breakdowns (`input -> draw -> SPI -> BUSY`), so that release builds incur zero overhead while debug builds produce empirical timing data.
+- **Acceptance Criteria:**
+  - **Scenario 1: Zero Release Overhead & Complete Stage Logging**
+    - **Given** `firmware/components/display/include/key_latency.h` and `CONFIG_DRAFTLING_KEY_LATENCY_PROFILER` (`default n`)
+    - **When** the flag is disabled (default release build)
+    - **Then** every profiler call compiles to an empty inline no-op; when enabled, `display_xteink_epd.cpp` and `editor_ui.cpp` log `total`, `draw`, `spi`, and `busy` durations in milliseconds via `ESP_LOGI`, with `0` changes to `editor.cpp`.
+
 ---
 
 ## ✅ Completed User Stories (`DONE` — `RD-018`)
@@ -1133,8 +1160,8 @@
 | **BL-023** | Add Typewriter (centered active line) and Pagination (page-flip) writing modes alongside Scroll & Focus | Pocket Writing UX | Medium | Open | `RD-022` | `OKR-01.2` | PocketScribe currently supports Scroll (default) and Focus (`Ctrl+H`) modes. Adding MicroSlate-style **Typewriter** (single active line centered vertically for distraction-free flow) and **Pagination** (full-page flips eliminating per-line scroll E-Ink refreshes) would give long-form drafters more focused E-Ink writing modes with zero keystroke-path overhead. |
 | **BL-024** | Fast BLE keyboard wake-to-type via cached GATT handles (avoid reconnect discovery delay) | Hardware / BLE | Medium | Done | `RD-019` | `OKR-04.2` | Resolved in `US-086`: enabled `CONFIG_BT_GATTC_CACHE_NVS_FLASH=y` in `sdkconfig.defaults.xteink_x4_classic`, added `esp_ble_gattc_cache_clean()` invalidation on `ble_keyboard_forget_all()` (immediate + `s_forget_stack_pending`) and on failed `esp_hidh_dev_open()` after `s_link_up` for clean full-discovery fallback. |
 | **BL-025** | Automatic SD-card backup & restore of device preferences, Wi-Fi & paired keyboard metadata | Hardware / Reliability | Medium | Open | `RD-020` | `OKR-03.1` | Currently device prefs, Wi-Fi credentials, and paired keyboard lists live solely in internal NVS flash and are lost on full flash erases or hardware swaps. Mirror non-sensitive prefs/config into `.pocketscribe/device_backup.json` (`sd_backup.h` pattern) and auto-restore on boot when NVS is empty. |
-| **BL-026** | Debug-only key-to-ink latency profiler (`BLE arrival -> draw -> SPI push -> EPD BUSY`) | E-Ink Performance | Low | Open | `RD-021` | `OKR-01.1` | Modeled on MicroSlate v3's `key_latency.h`: compile-gated debug timestamps logging exact millisecond breakdowns per keystroke/flush on real X4 hardware to provide automated empirical proof that future features keep typing `≤ 100 ms` with zero overhead in release builds. |
-| **BL-027** | Explicit `Ctrl+E` Clean vs. Fast E-Ink refresh mode toggle | E-Ink Performance | Low | Open | `RD-021` | `OKR-01.1` | PocketScribe's `UC8279` driver runs fast `0x90 PARTIAL_WINDOW` + `600 ms` `Settle` with `Ctrl+R` manual full clear (`display_xteink_epd.cpp:694-777`). Exposing an explicit `Ctrl+E` toggle between **Fast** (drafting) and **Clean** (razor-sharp proofreading) lets writers choose contrast vs. speed on demand. |
+| **BL-026** | Debug-only key-to-ink latency profiler (`BLE arrival -> draw -> SPI push -> EPD BUSY`) | E-Ink Performance | Low | Done | `RD-021` | `OKR-01.1` | Added compile-gated `key_latency.h` (`CONFIG_DRAFTLING_KEY_LATENCY_PROFILER`, `default n`) with shared `g_ps_key_lat_slots[3]` external linkage, zero-cost inline no-ops when disabled, and `display_xteink_epd.cpp` / `editor_ui.cpp` instrumentation (`US-103`, Auditor `APPROVED`). |
+| **BL-027** | Explicit `Ctrl+E` Clean vs. Fast E-Ink refresh mode toggle | E-Ink Performance | Low | Done | `RD-021` | `OKR-01.1` | Implemented live Clean/Fast toggle (`Ctrl+Shift+R`, avoiding collision with `Ctrl+E` Folder Binder) with NVS persistence (`epdrefresh`/`clean`), `KeyAction::EditorToggleRefreshMode`, and Beta timing presets `Balanced` / `Fast 1–3` (`US-101`, `US-102`, Auditor `APPROVED`). |
 | **BL-028** | Active battery optimization audit: Tickless Idle, BLE Modem Sleep & configurable BLE TX power | Hardware / Power | High | Done | `RD-019` | `OKR-04.2` | Resolved in `US-084` & `US-085`: enabled `CONFIG_PM_ENABLE`, `CONFIG_FREERTOS_USE_TICKLESS_IDLE`, `CONFIG_BT_CTRL_MODEM_SLEEP` (`MAIN_XTAL`), `light_sleep_enable=true`, and `usb_msc` `ESP_PM_NO_LIGHT_SLEEP` lock; added `ble_tx_power_t` (`-9 dBm` default via `CONFIG_BT_CTRL_DFT_TX_POWER_LEVEL_N9` + `esp_ble_tx_power_set()`) with NVS persistence and `Connectivity` UI selector. |
 | **BL-029** | Prune dormant upstream components, dead `editor_ui.cpp` features, multi-script bloat & non-X4 boards (`F-01`, `F-07`, `F-17`, `F-26`, §5A–5C) | Firmware & Codebase Hygiene | Critical | Done | `RD-023` | `OKR-04.1` | Removed `fw_update` (`F-01`, `F-07`, FWU UI bugs), `wifi_file_server`/`kermit` (`F-17`), `draftbox`, `usb_kbd` (Med race), dead EPUB/Fountain/`newfmt` (`F-26`), multi-script fonts/`harfbuzz`/`ime`/LVGL widgets, and ~25 non-X4 boards (`v0.17.0`, `-18.80 MB` repo, `~760 KB` flash, provenance logged in `docs/ARCHITECTURE.md` §10). |
 | **BL-030** | Missing SIL OFL 1.1 notices (Lexend Deca / Montserrat) & incomplete third-party attribution (`P-01`, `P-02`) | Open-Source Licensing | Critical | Done | `RD-024` | `OKR-04.1` | Added root `THIRD_PARTY_LICENSES.md` (verbatim SIL OFL 1.1 for Lexend Deca, Montserrat, Noto Sans Mono; Bitstream Vera + MIT for Hack; MIT/ISC/Apache-2.0 for all retained libs) and `NOTICE` (linked from `LICENSE` & `README.md`), updated `linux/packaging/deb/copyright` to post-`RD-023` paths, and added XType MIT attribution header to `dual_boot.cpp` (`US-069`, Auditor `APPROVED`). |

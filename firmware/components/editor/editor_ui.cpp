@@ -70,6 +70,7 @@
 #include "display_orientation.h"
 #include "display_flip.h"
 #include "display_refresh_mode.h"
+#include "key_latency.h"
 #include "display_scale.h"
 #if defined(CONFIG_DRAFTLING_DISPLAY_SWITCHABLE)
 #include "display_type.h"
@@ -14188,6 +14189,7 @@ static void handle_editor_key_main(const kb_event_t *ev)
     }
 
     /* Remaining customizable Editor actions (editing / search / focus / layout) */
+    key_latency_mark_input();
     switch (ed_act) {
     case pocketscribe::KeyAction::EditorUndo:
         editor_undo_redo(false);
@@ -14255,6 +14257,19 @@ static void handle_editor_key_main(const kb_event_t *ev)
         save_current_layout_to_nvs();
         bars_flash_request();
         return;
+    case pocketscribe::KeyAction::EditorToggleRefreshMode: {
+#if defined(CONFIG_DRAFTLING_DISPLAY_XTEINK_EPD)
+        bool next_clean = !display_get_clean_mode();
+        display_set_clean_mode(next_clean);
+        editor_ui_set_status(next_clean
+            ? "Refresh: Clean (proofreading)"
+            : "Refresh: Fast (drafting)");
+        if (next_clean) display_full_refresh();
+#else
+        editor_ui_set_status("Refresh mode: X4 E-Ink only");
+#endif
+        return;
+    }
     default:
         break;
     }

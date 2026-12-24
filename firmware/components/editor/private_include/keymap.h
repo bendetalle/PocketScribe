@@ -70,6 +70,7 @@ enum class KeyAction : uint16_t {
     EditorSplitSwap,
     EditorSwitchPane,
     EditorCycleLayout,
+    EditorToggleRefreshMode,
 
     /* Navigation modal actions (Homescreen / Binder / Outliner) */
     NavNewFile,

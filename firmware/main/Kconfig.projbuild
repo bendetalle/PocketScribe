@@ -1388,6 +1388,15 @@ config DRAFTLING_EPD_FAST_REFRESH_DEFAULT
     default y if DRAFTLING_EPD_UC8179_QUICK
     default n
 
+config DRAFTLING_KEY_LATENCY_PROFILER
+    bool "Enable debug key-to-ink latency profiler (BL-026)"
+    default n
+    help
+      When enabled, key_latency.h records esp_timer_get_time() timestamps
+      across input -> LVGL draw -> SPI push -> EPD BUSY wait and logs
+      millisecond breakdowns via ESP_LOGI. Disabled by default so release
+      builds incur zero overhead.
+
 # DRAFTLING_DISPLAY_M5_PAPERMONO selects the from-scratch SPI e-paper
 # backend for the M5Stack PaperMono / PaperMono-Lite
 # (components/display/display_m5_papermono.cpp): the same single
