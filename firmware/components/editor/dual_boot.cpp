@@ -208,6 +208,83 @@ bool dual_boot_apply_switch_mem(uint8_t otadata_buf[kOtaDataTotalSize],
     return true;
 }
 
+bool ota_verify_sha256_hex(const char *hex)
+{
+    if (!hex) return false;
+    size_t len = strlen(hex);
+    if (len != 64u) return false;
+    for (size_t i = 0; i < 64u; ++i) {
+        char c = hex[i];
+        bool ok = (c >= '0' && c <= '9') || (c >= 'a' && c <= 'f');
+        if (!ok) return false;
+    }
+    return true;
+}
+
+static bool ota_url_safe_https(const char *url)
+{
+    if (!url || strncmp(url, "https://", 8) != 0) return false;
+    const char *authority = url + 8;
+    const char *slash = strchr(authority, '/');
+    size_t auth_len = slash ? (size_t)(slash - authority) : strlen(authority);
+    if (auth_len == 0u) return false;
+    /* Reject embedded credentials (https://user:pass@host/...). */
+    if (memchr(authority, '@', auth_len) != nullptr) return false;
+    for (const char *p = url; *p; ++p) {
+        unsigned char c = (unsigned char)*p;
+        if (c <= 0x20u || c == 0x7Fu) return false;
+    }
+    return true;
+}
+
+bool ota_validate_manifest(const OtaImageManifest &manifest,
+                           uint32_t running_slot,
+                           const char **err_out)
+{
+    if (running_slot > 1u || manifest.dest_slot > 1u) {
+        if (err_out) *err_out = "invalid OTA slot index";
+        return false;
+    }
+    if (manifest.dest_slot == running_slot) {
+        if (err_out) *err_out = "cannot overwrite active running OTA slot";
+        return false;
+    }
+    if (!ota_url_safe_https(manifest.url)) {
+        if (err_out) *err_out = "URL must be https:// without embedded credentials";
+        return false;
+    }
+    if (!ota_verify_sha256_hex(manifest.sha256_hex)) {
+        if (err_out) *err_out = "sha256_hex must be 64 lowercase hex chars";
+        return false;
+    }
+    if (manifest.size_bytes <= kOtaHeaderHoldBytes ||
+        manifest.size_bytes > kOtaAppSlotMaxBytes) {
+        if (err_out) *err_out = "image size out of range (257..0x640000)";
+        return false;
+    }
+    return true;
+}
+
+bool ota_plan_header_last_write(const OtaImageManifest &manifest,
+                                uint32_t running_slot,
+                                OtaWritePlan *out_plan,
+                                const char **err_out)
+{
+    if (!out_plan) {
+        if (err_out) *err_out = "null out_plan";
+        return false;
+    }
+    if (!ota_validate_manifest(manifest, running_slot, err_out)) {
+        return false;
+    }
+    out_plan->dest_slot     = manifest.dest_slot;
+    out_plan->body_offset   = kOtaHeaderHoldBytes;
+    out_plan->body_len      = manifest.size_bytes - kOtaHeaderHoldBytes;
+    out_plan->header_offset = 0u;
+    out_plan->header_len    = kOtaHeaderHoldBytes;
+    return true;
+}
+
 } /* namespace pocketscribe */
 
 #if defined(ESP_PLATFORM)

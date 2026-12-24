@@ -365,11 +365,11 @@
       "title": "Automatic SD-card backup & restore of device preferences, Wi-Fi & paired keyboard metadata",
       "category": "Hardware / Reliability",
       "severity": "Medium",
-      "status": "Open",
+      "status": "Done",
       "linkedInitiative": "RD-020",
       "targetOKR": "OKR-03.1",
       "impact": "Currently device prefs, Wi-Fi credentials, and paired keyboard lists live solely in internal NVS flash and are lost on full flash erases or hardware swaps. Mirror non-sensitive prefs/config into .pocketscribe/device_backup.json (sd_backup.h pattern) and auto-restore on boot when NVS is empty.",
-      "resolution": "",
+      "resolution": "Implemented atomic zero-secret device_backup.{h,cpp} model using ps_fs::write_atomic() and ps_json with schema validation, clamping, and saw_close guard (US-104, Auditor APPROVED).",
       "evidenceDataUrl": null,
       "evidenceFileName": null,
       "evidenceFileSize": null,
@@ -2223,7 +2223,7 @@
     {
       "id": "RD-020",
       "title": "Cable-Free Wi-Fi Dual-Boot Reader Installer & Device Settings Backup",
-      "horizon": "next",
+      "horizon": "now",
       "parentObjective": "OKR-03",
       "targetKR": "OKR-03.1",
       "domain": "Hardware & Dual-Boot",
@@ -2231,7 +2231,10 @@
       "problem": "Installing or updating a companion e-reader (CrossPoint or CrossInk) in PocketScribe alternate 6.25 MB OTA slot currently requires a computer, USB cable, esptool.py or Web Serial, and manual hex offsets. Furthermore, full firmware flashes or hardware swaps can wipe internal NVS flash, losing Wi-Fi credentials, paired keyboards, and device preferences.",
       "outcome": "Writers can install, switch, or update unmodified CrossPoint or CrossInk directly from Settings over Wi-Fi in two taps—and device preferences, Wi-Fi networks, and paired keyboard metadata automatically survive flash wipes via SD-card backup/restore.",
       "hypothesis": "Reuse PocketScribe existing Wi-Fi stack, dual_boot.cpp BootRecord switcher (which already boots stock unmodified images without custom MSSWITCH forks), and fw_update HTTPS downloader for power-loss-safe inactive-slot flashing (4 KB header last), and mirror NVS prefs/config to .pocketscribe/device_backup.json for silent boot-time recovery.",
-      "userStories": [],
+      "userStories": [
+        "US-104",
+        "US-105"
+      ],
       "backlogIds": [
         "BL-025"
       ],
@@ -3801,6 +3804,26 @@
       "persona": "new PocketScribe user or contributor",
       "want": "clear documentation for downloading prebuilt releases, verifying SHA-256 checksums, choosing app-only vs. full-flash installs, and tagging new releases",
       "soThat": "installs and releases are repeatable and safe"
+    },
+    {
+      "id": "US-104",
+      "initiativeId": "RD-020",
+      "targetOKR": "OKR-03.1",
+      "status": "Done",
+      "title": "Zero-Secret SD-Card Device Backup & Restore (BL-025)",
+      "persona": "PocketScribe writer flashing a new firmware or swapping hardware",
+      "want": "non-sensitive device preferences, Wi-Fi SSID metadata, and paired keyboard labels backed up atomically to .pocketscribe/device_backup.json with zero secrets",
+      "soThat": "my setup survives full flash wipes cleanly"
+    },
+    {
+      "id": "US-105",
+      "initiativeId": "RD-020",
+      "targetOKR": "OKR-03.1",
+      "status": "Done",
+      "title": "Power-Loss-Safe Dual-Boot OTA Manifest Validation & Header-Last Planner",
+      "persona": "PocketScribe user preparing to install or update a companion e-reader in the inactive 6.25 MB OTA slot",
+      "want": "strict HTTPS/SHA-256/slot-budget manifest validation and header-last write planning in dual_boot.{h,cpp}",
+      "soThat": "a bad download or power loss can never overwrite the active PocketScribe slot or brick boot"
     }
   ],
   "strategy": [

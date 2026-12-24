@@ -84,6 +84,40 @@ bool dual_boot_apply_switch_mem(uint8_t otadata_buf[kOtaDataTotalSize],
                                 uint32_t dest_slot,
                                 DualBootPlan *out_plan);
 
+/* ---- Power-loss-safe dual-boot OTA manifest & header-last planner (RD-020) ---- */
+static constexpr uint32_t kOtaAppSlotMaxBytes = 0x640000u; /* 6.25 MB */
+static constexpr uint32_t kOtaHeaderHoldBytes = 0x100u;    /* 256 B header written last */
+
+struct OtaImageManifest {
+    const char *url;        /* must be https:// with no embedded credentials */
+    const char *sha256_hex; /* exact 64-char lowercase hex SHA-256 digest */
+    uint32_t    size_bytes; /* 257..0x640000 (CrossPoint-compatible OTA slot) */
+    uint32_t    dest_slot;  /* 0 (ota_0) or 1 (ota_1); must != running_slot */
+};
+
+struct OtaWritePlan {
+    uint32_t dest_slot;
+    uint32_t body_offset;   /* kOtaHeaderHoldBytes (0x100) */
+    uint32_t body_len;      /* size_bytes - kOtaHeaderHoldBytes */
+    uint32_t header_offset; /* 0x0 (committed strictly AFTER full SHA-256 verify) */
+    uint32_t header_len;    /* kOtaHeaderHoldBytes (0x100) */
+};
+
+/* True when hex is exactly 64 lowercase hexadecimal characters. */
+bool ota_verify_sha256_hex(const char *hex);
+
+/* Validate HTTPS URL (no embedded user:pass@), SHA-256 digest, OTA slot size
+ * budget (<= 0x640000), and inactive-slot invariant (dest_slot != running_slot). */
+bool ota_validate_manifest(const OtaImageManifest &manifest,
+                           uint32_t running_slot,
+                           const char **err_out = nullptr);
+
+/* Plan power-loss-safe header-last write into the inactive OTA slot. */
+bool ota_plan_header_last_write(const OtaImageManifest &manifest,
+                                uint32_t running_slot,
+                                OtaWritePlan *out_plan,
+                                const char **err_out = nullptr);
+
 } /* namespace pocketscribe */
 #endif /* __cplusplus */
 

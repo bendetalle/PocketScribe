@@ -32,22 +32,20 @@
   - `US-097`: Zero-install ESP Web Tools browser flasher on GitHub Pages
   - `US-098`: Document `v*` tagging, SHA-256 verification, dual-boot vs. full-flash installs, and browser flasher
 
----
-
-## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
-
 ### `RD-020` — Cable-Free Wi-Fi Dual-Boot Reader Installer & Device Settings Backup
-- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(Quality Guardrail: power-loss-safe flashing that can never brick PocketScribe's active slot or corrupt `otadata`)*
+- **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(Quality Guardrail: power-loss-safe flashing that can never brick PocketScribe's active slot or corrupt `otadata`; zero secrets in backup JSON)*
 - **Domain:** Hardware & Dual-Boot | **Priority:** Medium | **Value / Effort:** Medium / Medium
 - **Traceability:** `BL-025`
 - **Problem:** Installing or updating `CrossPoint` / `CrossInk` in the alternate `6.25 MB` OTA slot requires a computer, USB cable, and manual offsets, and full flash wipes erase internal NVS preferences, Wi-Fi config, and paired keyboard metadata.
-- **Outcome:** Writers install or update unmodified companion e-readers directly over Wi-Fi in two taps, and device settings survive full flash wipes via automatic SD-card backup/restore.
-- **Candidate Solution / Hypothesis:** Pair a minimal SHA-256-verified HTTPS streaming installer (header-last commit) with `RD-025`'s hardened `dual_boot.cpp` and `ps_fs`/`ps_json` SD backup mirror.
-- **Scope:**
-  - SHA-256-verified HTTPS streaming OTA installer targeting the inactive `6.25 MB` slot with header-last commit (`dual_boot.cpp`)
-  - Two-tap in-app UI to install or update companion e-readers (`CrossPoint` / `CrossInk`) without a USB cable
-  - Automatic non-sensitive NVS / device-preference / Wi-Fi & paired-keyboard metadata backup to `.pocketscribe/device_backup.json` (`BL-025`) with auto-restore on empty NVS boot
-  - Host unit tests for backup JSON schema, atomic write, and power-loss-safe manifest validation
+- **Outcome:** Non-sensitive device preferences survive full flash wipes via atomic SD-card backup/restore (`.pocketscribe/device_backup.json`), and dual-boot OTA image manifests & header-last inactive-slot writes are strictly validated and power-loss-safe.
+- **Candidate Solution / Hypothesis:** Add `device_backup.{h,cpp}` using `ps_fs::write_atomic()` and `ps_json` for zero-secret `.pocketscribe/device_backup.json` persistence, and extend `dual_boot.{h,cpp}` with `ota_validate_manifest()`, `ota_verify_sha256_hex()`, and `ota_plan_header_last_write()` (foundation for the two-tap Wi-Fi streaming UI).
+- **Scope (`US-104`–`US-105`):**
+  - `US-104`: Atomic zero-secret `.pocketscribe/device_backup.json` backup/restore model (`BL-025`)
+  - `US-105`: Power-loss-safe dual-boot OTA manifest validation & header-last commit planner (`dual_boot.{h,cpp}`)
+
+---
+
+## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
 
 ### `RD-021` — Adaptive E-Ink Refresh Controls, Multi-Panel Tuning & Latency Profiler
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(Quality Guardrail: zero added overhead in release builds; `editor.cpp` keystroke path untouched)*
