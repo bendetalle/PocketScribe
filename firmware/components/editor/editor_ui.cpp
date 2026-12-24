@@ -32,6 +32,7 @@
 
 #include "editor_ui.h"
 #include "editor_ui_fmt.h"
+#include "spellcheck.h"
 #include "text_counts.h"
 #include "ps_path.h"
 #include "editor.h"
@@ -14255,6 +14256,50 @@ static void handle_editor_key_main(const kb_event_t *ev)
         save_current_layout_to_nvs();
         bars_flash_request();
         return;
+    case pocketscribe::KeyAction::EditorSpellcheck: {
+        int line = 0, col = 0;
+        editor_get_cursor_pos(&line, &col);
+        size_t ll = 0;
+        const char *lt = editor_get_line(line, &ll);
+        std::string word = pocketscribe::spellcheck_word_at(lt, ll, col);
+        if (word.empty()) {
+            editor_ui_set_status("Spell: no word at cursor");
+            return;
+        }
+        pocketscribe::SpellGlossary glossary;
+        if (s_cur_project[0]) {
+            char pdir[128];
+            project_dir(s_cur_project, pdir, sizeof(pdir));
+            glossary.load(pdir);
+        } else {
+            const char *fp = editor_get_file_path();
+            if (fp && fp[0]) {
+                std::string p(fp);
+                size_t sl = p.find_last_of('/');
+                if (sl != std::string::npos) glossary.load(p.substr(0, sl));
+            }
+        }
+        if (pocketscribe::spellcheck_is_correct(word, &glossary)) {
+            char msg[96];
+            snprintf(msg, sizeof(msg), "Spell: '%s' OK", word.c_str());
+            editor_ui_set_status(msg);
+            return;
+        }
+        auto sugg = pocketscribe::spellcheck_suggest(word, &glossary);
+        if (sugg.empty()) {
+            char msg[96];
+            snprintf(msg, sizeof(msg), "Spell: '%s' (no suggestions)", word.c_str());
+            editor_ui_set_status(msg);
+            return;
+        }
+        std::string msg = "Spell '" + word + "': ";
+        for (size_t i = 0; i < sugg.size(); i++) {
+            if (i > 0) msg += ", ";
+            msg += sugg[i];
+        }
+        editor_ui_set_status(msg.c_str());
+        return;
+    }
     default:
         break;
     }

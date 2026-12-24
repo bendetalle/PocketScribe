@@ -73,6 +73,7 @@ static const KeyActionMeta kActionTable[] = {
     { KeyAction::EditorSplitSwap,    KeyContext::Editor,    "editor.split_swap",    "Swap Panes",            "Ctrl+4" },
     { KeyAction::EditorSwitchPane,   KeyContext::Editor,    "editor.switch_pane",   "Switch Pane",           "Ctrl+Tab" },
     { KeyAction::EditorCycleLayout,  KeyContext::Editor,    "editor.cycle_layout",  "Cycle Keyboard Layout", "Ctrl+L" },
+    { KeyAction::EditorSpellcheck,   KeyContext::Editor,    "editor.spellcheck",    "Spellcheck Word",       "Ctrl+J" },
 
     /* Nav */
     { KeyAction::NavNewFile,         KeyContext::Nav,       "nav.new_file",         "New File / Beat",       "N" },

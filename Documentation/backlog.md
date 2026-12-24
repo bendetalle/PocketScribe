@@ -97,6 +97,24 @@
     - **When** a writer or maintainer follows the install or release instructions
     - **Then** the docs clearly cover the ESP Web Tools browser flasher, `SHA256SUMS.txt` verification (`shasum -a 256 -c`), app-only `ota_0` vs. full-flash CrossPoint dual-boot guidance, and the `vMAJOR.MINOR.PATCH` release tagging process with `0` changes to `editor.cpp`.
 
+### `US-106` — Zero-PSRAM Flash Spellcheck Engine & Custom Glossary (`spellcheck.{h,cpp}`)
+- **Initiative:** `RD-017` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a PocketScribe fiction writer drafting offline, I want a zero-PSRAM, license-clean spellcheck engine with binary search lookup, edit-distance suggestion ranking, and per-project `.pocketscribe/dictionary.txt` custom words, so that I can check spelling and keep worldbuilding terms cleanly without burning RAM or adding third-party license risk.
+- **Acceptance Criteria:**
+  - **Scenario 1: Dictionary Lookup, Suggestions & Atomic Custom Glossary**
+    - **Given** `firmware/components/editor/spellcheck.{h,cpp}` with a sorted flash-resident `.rodata` core word list
+    - **When** checking words, requesting suggestions, or adding/loading custom words from `<project>/.pocketscribe/dictionary.txt`
+    - **Then** binary search lookup is case-insensitive, short tokens/numbers are ignored, typos return ranked suggestions (up to 5), and custom words persist atomically via `ps_fs::write_atomic()`, with `0` changes to `editor.cpp`.
+
+### `US-107` — On-Demand `Ctrl+J` Spellcheck in Editor (`editor_ui.cpp`)
+- **Initiative:** `RD-017` | **Target KR:** `OKR-01.2` | **Status:** `Done`
+- **Narrative:** As a PocketScribe writer reviewing a sentence, I want to press `Ctrl+J` (remappable via `keymap.json`) to check the word under the cursor strictly on demand, so that keystroke-to-glass typing latency remains completely untouched while typos surface suggestions immediately.
+- **Acceptance Criteria:**
+  - **Scenario 1: On-Demand Word Check & Status Feedback**
+    - **Given** `KeyAction::EditorSpellcheck` bound to `Ctrl+J` in `keymap.{h,cpp}` and wired in `editor_ui.cpp`
+    - **When** the writer presses `Ctrl+J` with the cursor on or adjacent to a word
+    - **Then** `editor_ui.cpp` extracts the word strictly on demand (never on the typing hot path), reports OK or displays up to 5 ranked suggestions in the status bar, with `0` changes to `editor.cpp`.
+
 ---
 
 ## ✅ Completed User Stories (`DONE` — `RD-018`)

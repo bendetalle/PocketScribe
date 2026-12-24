@@ -32,6 +32,16 @@
   - `US-097`: Zero-install ESP Web Tools browser flasher on GitHub Pages
   - `US-098`: Document `v*` tagging, SHA-256 verification, dual-boot vs. full-flash installs, and browser flasher
 
+### `RD-017` — Offline Spelling Check & Gentle Typo Suggestions
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: zero added keystroke latency on `editor.cpp`; zero unverified third-party word lists bundled)*
+- **Domain:** Pocket Writing UX | **Priority:** Medium | **Value / Effort:** High / Medium
+- **Problem:** Writers drafting long chapters offline on the Xteink X4 have no quick way to catch or fix typos without waiting until they sync back to desktop Obsidian, while naive spellcheckers burn PSRAM and slow down typing.
+- **Outcome:** Writers can run zero-PSRAM offline spellchecking on demand (`Ctrl+J`), receive ranked typo suggestions, and persist per-project custom fiction/worldbuilding words under `.pocketscribe/dictionary.txt` while preserving `≤ 100 ms` typing speed.
+- **Candidate Solution / Hypothesis:** Add a self-contained flash `.rodata` sorted core dictionary (`spellcheck.{h,cpp}`, `0` bytes PSRAM, binary search + edit-distance suggestion ranker), atomic `.pocketscribe/dictionary.txt` glossary persistence, and `KeyAction::EditorSpellcheck` (`Ctrl+J`) strictly outside `editor.cpp`.
+- **Scope (`US-106`–`US-107`):**
+  - `US-106`: Zero-PSRAM flash-resident spellcheck engine & custom `.pocketscribe/dictionary.txt` glossary
+  - `US-107`: On-demand `Ctrl+J` word spellcheck & suggestion lookup in `editor_ui.cpp`
+
 ---
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
@@ -61,18 +71,6 @@
   - Beta panel timing presets (`Fast 1/2/3`) for `SSD1677` / `UC8179` / `UC8279` panels in `display_xteink_epd.cpp`
   - Compile-gated debug key-to-ink latency profiler (`BL-026`) logging `BLE arrival -> draw -> SPI push -> EPD BUSY` with zero release-build overhead
   - Keymap entry for `Ctrl+E` with `0` changes to `editor.cpp`
-
-### `RD-017` — Offline Spelling Check & Gentle Typo Suggestions
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: zero added keystroke latency on `editor.cpp`; if porting code or bundling a word list such as `en_words.dat` from MicroSlate or another upstream source, verify license compatibility first and add attribution to `THIRD_PARTY_LICENSES.md`)*
-- **Domain:** Pocket Writing UX | **Priority:** Medium | **Value / Effort:** High / Medium
-- **Problem:** Writers drafting long chapters offline on the Xteink X4 have no quick way to catch or fix typos without waiting until they sync back to desktop Obsidian, while naive spellcheckers burn PSRAM and slow down typing.
-- **Outcome:** Writers can optionally enable subtle offline US/UK English spellchecking and on-demand correction suggestions (`Ctrl+J`) while preserving `≤ 100 ms` typing speed and PSRAM headroom.
-- **Candidate Solution / Hypothesis:** Embed a compact flash-mapped sorted English word list (`0` bytes PSRAM, fitting cleanly inside the `52%`-free `6.25 MB` OTA slot), evaluate strictly on deferred idle outside `editor.cpp`, and store custom fiction words under `.pocketscribe/`.
-- **Scope:**
-  - License-verified compact flash-mapped sorted English word list (US/UK, `0` bytes PSRAM) with `THIRD_PARTY_LICENSES.md` attribution
-  - Deferred idle word-checking engine running strictly outside `editor.cpp` to preserve `≤ 100 ms` latency
-  - On-demand correction suggestion overlay (`Ctrl+J`) with keyboard selection and atomic in-place replacement
-  - Per-project custom fiction & worldbuilding glossary stored under `.pocketscribe/`
 
 ### `RD-029` — Markdown Lists, Indentation & To-Do Checklists
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: `0` changes to `editor.cpp`; zero added keystroke latency)*

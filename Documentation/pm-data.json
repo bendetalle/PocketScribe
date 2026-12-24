@@ -2251,7 +2251,7 @@
     {
       "id": "RD-017",
       "title": "Offline Spelling Check & Gentle Typo Suggestions",
-      "horizon": "next",
+      "horizon": "now",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.2",
       "domain": "Pocket Writing UX",
@@ -2259,7 +2259,10 @@
       "problem": "Writers drafting long chapters offline on the Xteink X4 have no quick way to catch or fix spelling mistakes without waiting until they sync back to desktop Obsidian. Traditional spellcheckers burn RAM and slow down typing if they run on every keypress.",
       "outcome": "Writers can optionally enable subtle offline US/UK English spellchecking and on-demand correction suggestions (Ctrl+J) during drafting while preserving PocketScribe sub-100 ms keystroke-to-glass speed and PSRAM headroom.",
       "hypothesis": "Embed a compact, pre-sorted English word list (en_words.dat, flash-mapped binary search with 0 bytes of PSRAM) inside the 52%-free 6.25 MB OTA slot, run checks strictly on deferred idle outside editor.cpp, and persist custom fiction/worldbuilding words in .pocketscribe/. License guardrail: if porting code or bundling a word list such as en_words.dat from MicroSlate or another upstream source, verify license compatibility first and add attribution to THIRD_PARTY_LICENSES.md.",
-      "userStories": [],
+      "userStories": [
+        "US-106",
+        "US-107"
+      ],
       "backlogIds": [],
       "release": null,
       "scope": [
@@ -3801,6 +3804,26 @@
       "persona": "new PocketScribe user or contributor",
       "want": "clear documentation for downloading prebuilt releases, verifying SHA-256 checksums, choosing app-only vs. full-flash installs, and tagging new releases",
       "soThat": "installs and releases are repeatable and safe"
+    },
+    {
+      "id": "US-106",
+      "initiativeId": "RD-017",
+      "targetOKR": "OKR-01.2",
+      "status": "Done",
+      "title": "Zero-PSRAM Flash Spellcheck Engine & Custom Glossary (spellcheck.{h,cpp})",
+      "persona": "PocketScribe fiction writer drafting offline",
+      "want": "a zero-PSRAM, license-clean spellcheck engine with binary search lookup, edit-distance suggestion ranking, and per-project .pocketscribe/dictionary.txt custom words",
+      "soThat": "I can check spelling and keep worldbuilding terms cleanly without burning RAM or adding third-party license risk"
+    },
+    {
+      "id": "US-107",
+      "initiativeId": "RD-017",
+      "targetOKR": "OKR-01.2",
+      "status": "Done",
+      "title": "On-Demand Ctrl+J Spellcheck in Editor (editor_ui.cpp)",
+      "persona": "PocketScribe writer reviewing a sentence",
+      "want": "to press Ctrl+J (remappable via keymap.json) to check the word under the cursor strictly on demand",
+      "soThat": "keystroke-to-glass typing latency remains completely untouched while typos surface suggestions immediately"
     }
   ],
   "strategy": [
