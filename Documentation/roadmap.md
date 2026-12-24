@@ -20,26 +20,21 @@
   - `US-093`: Wake from deep sleep to last viewed document & open newly created notes directly (`BL-049`, `BL-052`)
   - `US-094`: Default last-modified file sorting & top-level `F1` "Switch to CrossPoint" (`BL-054`, `BL-048`)
 
+### `RD-027` — Git Tagging, Prebuilt GitHub Releases & Automated Firmware CI
+- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(Quality Guardrail: published binaries remain under the `6.25 MB` `ota_0`/`ota_1` budget with matching SHA-256 checksums and zero secrets in CI)*
+- **Domain:** Release Engineering | **Priority:** High | **Value / Effort:** High / Small
+- **Problem:** PocketScribe has no `v*` git tags or GitHub Releases yet, so writers who want to try it on an Xteink X4 v2 must install ESP-IDF v6.1+, clone the repository, and compile `pocketscribe.bin` locally. Meanwhile, `.github/workflows/ci.yml` only runs 2 of the 9 host test suites.
+- **Outcome:** Users can download verified, ready-to-flash `pocketscribe.bin` binaries directly from a permanent GitHub Release URL or flash straight from Chrome/Edge over USB-C in ~30 seconds with zero installs — while every PR runs the full host ASan/UBSan test suite.
+- **Candidate Solution / Hypothesis:** Add a tag-triggered `.github/workflows/release.yml` building `xteink_x4_classic` app-only + merged full-flash `.bin` + `SHA256SUMS.txt`, expand `ci.yml` to all host test runners, publish an ESP Web Tools GitHub Pages flasher, and document tagging & install flows.
+- **Scope (`US-095`–`US-098`):**
+  - `US-095`: Tag-triggered ESP-IDF firmware release workflow (`.github/workflows/release.yml`)
+  - `US-096`: Expand `.github/workflows/ci.yml` to run all host ASan/UBSan test suites
+  - `US-097`: Zero-install ESP Web Tools browser flasher on GitHub Pages
+  - `US-098`: Document `v*` tagging, SHA-256 verification, dual-boot vs. full-flash installs, and browser flasher
+
 ---
 
 ## ⚡ NEXT (60–80% Certainty — Upcoming Cycles)
-
-> None currently queued — promote the next initiative from **🔭 LATER** (e.g. `RD-019` or `RD-018`) to begin the next cycle.
-
----
-
-## 🔭 LATER (20–40% Certainty — Future)
-
-> Ordered by promotion priority once the `RD-024`–`RD-026` hardening train lands. Per the Granularity Funnel, `LATER` cards carry strategic **`Themes`** only (no granular scope lists or user stories; detailed engineering context stays in `BL-023`–`BL-027`).
-
-### `RD-021` — Adaptive E-Ink Refresh Controls, Multi-Panel Tuning & Latency Profiler
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(Quality Guardrail: zero added overhead in release builds; `editor.cpp` keystroke path untouched)*
-- **Domain:** E-Ink Performance | **Priority:** Medium | **Value / Effort:** Medium / Medium
-- **Traceability:** `BL-026`, `BL-027`
-- **Problem:** Writers lack an on-demand Clean vs. Fast E-Ink toggle (`Ctrl+E`) for proofreading contrast, broader X4 owners face an untuned panel lottery (`SSD1677`/`UC8179`/`UC8279`), and developers lack an automated on-device millisecond latency profiler.
-- **Outcome:** Writers toggle Clean vs. Fast refresh on demand, untuned X4 batches self-tune via Beta timing presets without custom firmware builds, and debug builds log exact key-to-ink latency breakdowns.
-- **Candidate Solution / Hypothesis:** Expose Clean/Fast refresh mode switching, Beta panel timing presets (`Fast 1/2/3`), and a compile-gated debug latency profiler inside the display driver.
-- **Themes:** On-Demand Proofreading Contrast (`Ctrl+E`) · X4 Panel-Lottery Self-Tuning · Zero-Overhead Debug Latency Profiling
 
 ### `RD-020` — Cable-Free Wi-Fi Dual-Boot Reader Installer & Device Settings Backup
 - **Parent Objective / Target KR:** `OKR-03` ➔ `OKR-03.1` *(Quality Guardrail: power-loss-safe flashing that can never brick PocketScribe's active slot or corrupt `otadata`)*
@@ -48,7 +43,24 @@
 - **Problem:** Installing or updating `CrossPoint` / `CrossInk` in the alternate `6.25 MB` OTA slot requires a computer, USB cable, and manual offsets, and full flash wipes erase internal NVS preferences, Wi-Fi config, and paired keyboard metadata.
 - **Outcome:** Writers install or update unmodified companion e-readers directly over Wi-Fi in two taps, and device settings survive full flash wipes via automatic SD-card backup/restore.
 - **Candidate Solution / Hypothesis:** Pair a minimal SHA-256-verified HTTPS streaming installer (header-last commit) with `RD-025`'s hardened `dual_boot.cpp` and `ps_fs`/`ps_json` SD backup mirror.
-- **Themes:** Cable-Free Companion E-Reader OTA · Power-Loss-Safe Slot Flashing · Automatic SD-Card NVS Recovery
+- **Scope:**
+  - SHA-256-verified HTTPS streaming OTA installer targeting the inactive `6.25 MB` slot with header-last commit (`dual_boot.cpp`)
+  - Two-tap in-app UI to install or update companion e-readers (`CrossPoint` / `CrossInk`) without a USB cable
+  - Automatic non-sensitive NVS / device-preference / Wi-Fi & paired-keyboard metadata backup to `.pocketscribe/device_backup.json` (`BL-025`) with auto-restore on empty NVS boot
+  - Host unit tests for backup JSON schema, atomic write, and power-loss-safe manifest validation
+
+### `RD-021` — Adaptive E-Ink Refresh Controls, Multi-Panel Tuning & Latency Profiler
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(Quality Guardrail: zero added overhead in release builds; `editor.cpp` keystroke path untouched)*
+- **Domain:** E-Ink Performance | **Priority:** Medium | **Value / Effort:** Medium / Medium
+- **Traceability:** `BL-026`, `BL-027`
+- **Problem:** Writers lack an on-demand Clean vs. Fast E-Ink toggle (`Ctrl+E`) for proofreading contrast, broader X4 owners face an untuned panel lottery (`SSD1677`/`UC8179`/`UC8279`), and developers lack an automated on-device millisecond latency profiler.
+- **Outcome:** Writers toggle Clean vs. Fast refresh on demand, untuned X4 batches self-tune via Beta timing presets without custom firmware builds, and debug builds log exact key-to-ink latency breakdowns.
+- **Candidate Solution / Hypothesis:** Expose Clean/Fast refresh mode switching, Beta panel timing presets (`Fast 1/2/3`), and a compile-gated debug latency profiler inside the display driver.
+- **Scope:**
+  - Explicit `Ctrl+E` Clean vs. Fast E-Ink refresh mode toggle (`BL-027`) with status feedback and NVS persistence
+  - Beta panel timing presets (`Fast 1/2/3`) for `SSD1677` / `UC8179` / `UC8279` panels in `display_xteink_epd.cpp`
+  - Compile-gated debug key-to-ink latency profiler (`BL-026`) logging `BLE arrival -> draw -> SPI push -> EPD BUSY` with zero release-build overhead
+  - Keymap entry for `Ctrl+E` with `0` changes to `editor.cpp`
 
 ### `RD-017` — Offline Spelling Check & Gentle Typo Suggestions
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: zero added keystroke latency on `editor.cpp`; if porting code or bundling a word list such as `en_words.dat` from MicroSlate or another upstream source, verify license compatibility first and add attribution to `THIRD_PARTY_LICENSES.md`)*
@@ -56,7 +68,30 @@
 - **Problem:** Writers drafting long chapters offline on the Xteink X4 have no quick way to catch or fix typos without waiting until they sync back to desktop Obsidian, while naive spellcheckers burn PSRAM and slow down typing.
 - **Outcome:** Writers can optionally enable subtle offline US/UK English spellchecking and on-demand correction suggestions (`Ctrl+J`) while preserving `≤ 100 ms` typing speed and PSRAM headroom.
 - **Candidate Solution / Hypothesis:** Embed a compact flash-mapped sorted English word list (`0` bytes PSRAM, fitting cleanly inside the `52%`-free `6.25 MB` OTA slot), evaluate strictly on deferred idle outside `editor.cpp`, and store custom fiction words under `.pocketscribe/`.
-- **Themes:** Zero-PSRAM Flash Dictionary · Deferred Idle Checking (`Ctrl+J`) · Custom Fiction & Worldbuilding Glossary
+- **Scope:**
+  - License-verified compact flash-mapped sorted English word list (US/UK, `0` bytes PSRAM) with `THIRD_PARTY_LICENSES.md` attribution
+  - Deferred idle word-checking engine running strictly outside `editor.cpp` to preserve `≤ 100 ms` latency
+  - On-demand correction suggestion overlay (`Ctrl+J`) with keyboard selection and atomic in-place replacement
+  - Per-project custom fiction & worldbuilding glossary stored under `.pocketscribe/`
+
+### `RD-029` — Markdown Lists, Indentation & To-Do Checklists
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: `0` changes to `editor.cpp`; zero added keystroke latency)*
+- **Domain:** Pocket Writing UX | **Priority:** Medium | **Value / Effort:** Medium / Small
+- **Traceability:** `BL-045`, `BL-053`
+- **Problem:** Writers can auto-continue Markdown bullets on `Enter` (`BL-012`), but cannot `Tab`/`Shift+Tab` to indent/outdent nested list items or create and toggle Markdown to-do checkboxes (`- [ ]` / `- [x]`).
+- **Outcome:** Writers can indent/outdent Markdown bullets smoothly with `Tab`/`Shift+Tab` and draft/toggle `- [ ]` to-do checklists on-device.
+- **Candidate Solution / Hypothesis:** Extend `md_editor.cpp` and `editor_ui.cpp` list handling to support nested `Tab`/`Shift+Tab` indentation and `- [ ] ` / `- [x] ` continuation + toggle shortcut.
+- **Scope:**
+  - Nested Markdown bullet `Tab` / `Shift+Tab` indent and outdent handling in `md_editor.cpp` (`BL-045`)
+  - Task-list continuation (`- [ ] ` / `- [x] `) on `Enter` in `md_editor.cpp` (`BL-053`)
+  - On-device keyboard shortcut to toggle checkbox state (`[ ]` ↔ `[x]`) on the current line
+  - Host unit tests covering nested bullets, indentation bounds, and checklist toggling with `0` changes to `editor.cpp`
+
+---
+
+## 🔭 LATER (20–40% Certainty — Future)
+
+> Ordered by promotion priority. Per the Granularity Funnel, `LATER` cards carry strategic **`Themes`** only (no granular scope lists or user stories).
 
 ### `RD-022` — Distraction-Free Drafting Modes (Typewriter & Pagination)
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: `0` changes to `editor.cpp`'s gap buffer; zero added keystroke latency)*
@@ -66,23 +101,6 @@
 - **Outcome:** Writers can cycle smoothly between Scroll, Typewriter (centered active line), and Pagination (clean full-page flips) alongside Focus Mode (`Ctrl+H`).
 - **Candidate Solution / Hypothesis:** Implement Typewriter and Pagination strictly in the modularized LVGL viewport layer (after `RD-026`) with zero changes to `editor.cpp`.
 - **Themes:** Centered Typewriter Flow · E-Ink Full-Page Flip Pagination · Composable Focus Mode (`Ctrl+H`)
-
-### `RD-027` — Git Tagging, Prebuilt GitHub Releases & Automated Firmware CI
-- **Parent Objective / Target KR:** `OKR-04` ➔ `OKR-04.1` *(Quality Guardrail: published binaries remain under the `6.25 MB` `ota_0`/`ota_1` budget with matching SHA-256 checksums and zero secrets in CI)*
-- **Domain:** Release Engineering | **Priority:** Low | **Value / Effort:** Medium / Small
-- **Problem:** PocketScribe has no `v*` git tags or GitHub Releases yet, so writers who want to try it on an Xteink X4 v2 must install ESP-IDF v6.1+, clone the repository, and compile `pocketscribe.bin` locally.
-- **Outcome:** Users can download verified, ready-to-flash `pocketscribe.bin` binaries directly from a permanent GitHub Release URL (e.g., `v0.20.2` or the next tagged release) or flash straight from Chrome/Edge over USB-C in ~30 seconds with zero installs — no ESP-IDF, Python, `esptool`, or terminal required.
-- **Candidate Solution / Hypothesis:** Tag release commits with `vMAJOR.MINOR.PATCH`, publish GitHub Releases with prebuilt `pocketscribe.bin` (app-only for `ota_0`/dual-boot) + merged full-flash `.bin` + SHA-256 checksums and release notes, optionally automate builds via GitHub Actions on `v*` tag pushes, and host a tiny static GitHub Pages installer using **ESP Web Tools** with a `manifest.json` referencing the release `.bin`s so writers plug in via USB-C, click **Install PocketScribe**, pick the serial port, and finish in ~30 seconds.
-- **Themes:** SemVer Git Tagging (`v*`) · Prebuilt `pocketscribe.bin` GitHub Releases · Automated Tag-Triggered CI Builds · Zero-Install Browser Flasher (ESP Web Tools on GitHub Pages)
-
-### `RD-029` — Markdown Lists, Indentation & To-Do Checklists
-- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: `0` changes to `editor.cpp`; zero added keystroke latency)*
-- **Domain:** Pocket Writing UX | **Priority:** Medium | **Value / Effort:** Medium / Small
-- **Traceability:** `BL-045`, `BL-053`
-- **Problem:** Writers can auto-continue Markdown bullets on `Enter` (`BL-012`), but cannot `Tab`/`Shift+Tab` to indent/outdent nested list items or create and toggle Markdown to-do checkboxes (`- [ ]` / `- [x]`).
-- **Outcome:** Writers can indent/outdent Markdown bullets smoothly with `Tab`/`Shift+Tab` and draft/toggle `- [ ]` to-do checklists on-device.
-- **Candidate Solution / Hypothesis:** Extend `md_editor.cpp` and `editor_ui.cpp` list handling to support nested `Tab`/`Shift+Tab` indentation and `- [ ] ` / `- [x] ` continuation + toggle shortcut.
-- **Themes:** `Tab` / `Shift+Tab` List Indentation · Markdown To-Do Checklists (`- [ ]` / `- [x]`) · On-Device Task Toggle Shortcut
 
 ### `RD-030` — Cross-Folder & Cross-Repo Note Moving
 - **Parent Objective / Target KR:** `OKR-02` ➔ `OKR-02.1` *(Quality Guardrail: atomic file move + `ws-structure.md` and `.pocketscribe/index.json` consistency across source and target repositories)*

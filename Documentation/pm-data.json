@@ -2194,7 +2194,7 @@
     {
       "id": "RD-021",
       "title": "Adaptive E-Ink Refresh Controls, Multi-Panel Tuning & Latency Profiler",
-      "horizon": "later",
+      "horizon": "next",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.1",
       "domain": "E-Ink Performance",
@@ -2208,6 +2208,12 @@
         "BL-027"
       ],
       "release": null,
+      "scope": [
+        "Explicit Ctrl+E Clean vs. Fast E-Ink refresh mode toggle (BL-027) with status feedback and NVS persistence",
+        "Beta panel timing presets (Fast 1/2/3) for SSD1677 / UC8179 / UC8279 panels in display_xteink_epd.cpp",
+        "Compile-gated debug key-to-ink latency profiler (BL-026) logging BLE arrival -> draw -> SPI push -> EPD BUSY with zero release-build overhead",
+        "Keymap entry for Ctrl+E with 0 changes to editor.cpp"
+      ],
       "themes": [
         "On-Demand Proofreading Contrast (Ctrl+E)",
         "X4 Panel-Lottery Self-Tuning",
@@ -2217,7 +2223,7 @@
     {
       "id": "RD-020",
       "title": "Cable-Free Wi-Fi Dual-Boot Reader Installer & Device Settings Backup",
-      "horizon": "later",
+      "horizon": "next",
       "parentObjective": "OKR-03",
       "targetKR": "OKR-03.1",
       "domain": "Hardware & Dual-Boot",
@@ -2230,6 +2236,12 @@
         "BL-025"
       ],
       "release": null,
+      "scope": [
+        "SHA-256-verified HTTPS streaming OTA installer targeting the inactive 6.25 MB slot with header-last commit (dual_boot.cpp)",
+        "Two-tap in-app UI to install or update companion e-readers (CrossPoint / CrossInk) without a USB cable",
+        "Automatic non-sensitive NVS / device-preference / Wi-Fi & paired-keyboard metadata backup to .pocketscribe/device_backup.json (BL-025) with auto-restore on empty NVS boot",
+        "Host unit tests for backup JSON schema, atomic write, and power-loss-safe manifest validation"
+      ],
       "themes": [
         "Cable-Free Companion E-Reader OTA",
         "Power-Loss-Safe Slot Flashing",
@@ -2239,7 +2251,7 @@
     {
       "id": "RD-017",
       "title": "Offline Spelling Check & Gentle Typo Suggestions",
-      "horizon": "later",
+      "horizon": "next",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.2",
       "domain": "Pocket Writing UX",
@@ -2250,6 +2262,12 @@
       "userStories": [],
       "backlogIds": [],
       "release": null,
+      "scope": [
+        "License-verified compact flash-mapped sorted English word list (US/UK, 0 bytes PSRAM) with THIRD_PARTY_LICENSES.md attribution",
+        "Deferred idle word-checking engine running strictly outside editor.cpp to preserve <= 100 ms latency",
+        "On-demand correction suggestion overlay (Ctrl+J) with keyboard selection and atomic in-place replacement",
+        "Per-project custom fiction & worldbuilding glossary stored under .pocketscribe/"
+      ],
       "themes": [
         "Zero-PSRAM Flash Dictionary",
         "Deferred Idle Checking (Ctrl+J)",
@@ -2281,15 +2299,20 @@
     {
       "id": "RD-027",
       "title": "Git Tagging, Prebuilt GitHub Releases & Automated Firmware CI",
-      "horizon": "later",
+      "horizon": "now",
       "parentObjective": "OKR-04",
       "targetKR": "OKR-04.1",
       "domain": "Release Engineering",
-      "priority": "Low",
-      "problem": "PocketScribe has no v* git tags or GitHub Releases yet, so writers who want to try it on an Xteink X4 v2 must install ESP-IDF v6.1+, clone the repository, and compile pocketscribe.bin locally.",
-      "outcome": "Users can download verified, ready-to-flash pocketscribe.bin binaries directly from a permanent GitHub Release URL (e.g. v0.20.2 or the next tagged release) or flash straight from Chrome/Edge over USB-C in ~30 seconds with zero installs — no ESP-IDF, Python, esptool, or terminal required.",
-      "hypothesis": "Tag release commits with vMAJOR.MINOR.PATCH, publish GitHub Releases with prebuilt pocketscribe.bin (app-only for ota_0/dual-boot) + merged full-flash .bin + SHA-256 checksums and release notes, optionally automate builds via GitHub Actions on v* tag pushes, and host a tiny static GitHub Pages installer using ESP Web Tools with a manifest.json referencing the release .bins so writers plug in via USB-C, click Install PocketScribe, pick the serial port, and finish in ~30 seconds.",
-      "userStories": [],
+      "priority": "High",
+      "problem": "PocketScribe has no v* git tags or GitHub Releases yet, so writers who want to try it on an Xteink X4 v2 must install ESP-IDF v6.1+, clone the repository, and compile pocketscribe.bin locally. Meanwhile, .github/workflows/ci.yml only runs 2 of the 9 host test suites.",
+      "outcome": "Users can download verified, ready-to-flash pocketscribe.bin binaries directly from a permanent GitHub Release URL or flash straight from Chrome/Edge over USB-C in ~30 seconds with zero installs — while every PR runs the full host ASan/UBSan test suite.",
+      "hypothesis": "Add a tag-triggered .github/workflows/release.yml building xteink_x4_classic app-only + merged full-flash .bin + SHA256SUMS.txt, expand ci.yml to all host test runners, publish an ESP Web Tools GitHub Pages flasher, and document tagging & install flows.",
+      "userStories": [
+        "US-095",
+        "US-096",
+        "US-097",
+        "US-098"
+      ],
       "backlogIds": [],
       "release": null,
       "themes": [
@@ -2331,7 +2354,7 @@
     {
       "id": "RD-029",
       "title": "Markdown Lists, Indentation & To-Do Checklists",
-      "horizon": "later",
+      "horizon": "next",
       "parentObjective": "OKR-01",
       "targetKR": "OKR-01.2",
       "domain": "Pocket Writing UX",
@@ -2339,11 +2362,18 @@
       "problem": "Writers can auto-continue Markdown bullets on Enter (BL-012), but cannot Tab/Shift+Tab to indent/outdent nested list items or create and toggle Markdown to-do checkboxes (- [ ] / - [x]).",
       "outcome": "Writers can indent/outdent Markdown bullets smoothly with Tab/Shift+Tab and draft/toggle - [ ] to-do checklists on-device.",
       "hypothesis": "Extend md_editor.cpp and editor_ui.cpp list handling to support nested Tab/Shift+Tab indentation and - [ ] / - [x] continuation + toggle shortcut.",
+      "scope": [
+        "Nested Markdown bullet Tab / Shift+Tab indent and outdent handling in md_editor.cpp (BL-045)",
+        "Task-list continuation (- [ ] / - [x]) on Enter in md_editor.cpp (BL-053)",
+        "On-device keyboard shortcut to toggle checkbox state ([ ] <-> [x]) on the current line",
+        "Host unit tests covering nested bullets, indentation bounds, and checklist toggling with 0 changes to editor.cpp"
+      ],
       "themes": [
         "Tab / Shift+Tab List Indentation",
         "Markdown To-Do Checklists (- [ ] / - [x])",
         "On-Device Task Toggle Shortcut"
       ],
+      "userStories": [],
       "backlogIds": [
         "BL-045",
         "BL-053"
@@ -3731,6 +3761,46 @@
       "persona": "writer switching between active notes and companion e-reading",
       "want": "files sorted with the most recently modified note at the top by default and Switch to CrossPoint placed in the top-level F1 (Ctrl+M) menu",
       "soThat": "my latest draft and dual-boot toggle are each one step away"
+    },
+    {
+      "id": "US-095",
+      "initiativeId": "RD-027",
+      "targetOKR": "OKR-04.1",
+      "status": "Todo",
+      "title": "Tag-Triggered ESP-IDF Firmware Release Workflow (.github/workflows/release.yml)",
+      "persona": "PocketScribe writer or maintainer",
+      "want": "pushing a v* SemVer tag to automatically build xteink_x4_classic in GitHub Actions and publish a GitHub Release with app-only, merged full-flash, and SHA-256 artifacts",
+      "soThat": "anyone can install verified binaries without setting up ESP-IDF locally"
+    },
+    {
+      "id": "US-096",
+      "initiativeId": "RD-027",
+      "targetOKR": "OKR-04.1",
+      "status": "Todo",
+      "title": "Expand CI Matrix to All Host ASan/UBSan Test Suites (.github/workflows/ci.yml)",
+      "persona": "maintainer reviewing pull requests",
+      "want": "GitHub Actions CI to run every host test suite under firmware/components/editor/test/*/run.sh and firmware/components/git_sync/test/host/run.sh",
+      "soThat": "regressions in frontmatter, Binder/Outliner, keymap, undo, or ws-structure.md are caught automatically before merging"
+    },
+    {
+      "id": "US-097",
+      "initiativeId": "RD-027",
+      "targetOKR": "OKR-04.1",
+      "status": "Todo",
+      "title": "Zero-Install ESP Web Tools Browser Flasher on GitHub Pages",
+      "persona": "non-technical writer with an Xteink X4 v2",
+      "want": "to flash PocketScribe directly from Chrome or Edge over USB-C via a GitHub Pages web installer",
+      "soThat": "I can install or update firmware in ~30 seconds without Python, esptool, or a terminal"
+    },
+    {
+      "id": "US-098",
+      "initiativeId": "RD-027",
+      "targetOKR": "OKR-04.1",
+      "status": "Todo",
+      "title": "Document Release Tagging, Prebuilt Downloads & Browser Flasher",
+      "persona": "new PocketScribe user or contributor",
+      "want": "clear documentation for downloading prebuilt releases, verifying SHA-256 checksums, choosing app-only vs. full-flash installs, and tagging new releases",
+      "soThat": "installs and releases are repeatable and safe"
     }
   ],
   "strategy": [
