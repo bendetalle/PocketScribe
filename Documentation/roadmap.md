@@ -52,12 +52,13 @@
 ### `RD-021` — Adaptive E-Ink Refresh Controls, Multi-Panel Tuning & Latency Profiler
 - **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.1` *(Quality Guardrail: zero added overhead in release builds; `editor.cpp` keystroke path untouched)*
 - **Domain:** E-Ink Performance | **Priority:** Medium | **Value / Effort:** Medium / Medium
-- **Traceability:** `BL-026`, `BL-027`
-- **Problem:** Writers lack an on-demand Clean vs. Fast E-Ink toggle (`Ctrl+E`) for proofreading contrast, broader X4 owners face an untuned panel lottery (`SSD1677`/`UC8179`/`UC8279`), and developers lack an automated on-device millisecond latency profiler.
-- **Outcome:** Writers toggle Clean vs. Fast refresh on demand, untuned X4 batches self-tune via Beta timing presets without custom firmware builds, and debug builds log exact key-to-ink latency breakdowns.
-- **Candidate Solution / Hypothesis:** Expose Clean/Fast refresh mode switching, Beta panel timing presets (`Fast 1/2/3`), and a compile-gated debug latency profiler inside the display driver.
+- **Traceability:** `BL-026`, `BL-027`, `BL-058`
+- **Problem:** Writers lack an on-demand Clean vs. Fast E-Ink toggle (`Ctrl+E`) for proofreading contrast, broader X4 owners face an untuned panel lottery (`SSD1677`/`UC8179`/`UC8279`), the right vertical strip of the screen exhibits ghosting especially when the right pane is active (`BL-058`), and developers lack an automated on-device millisecond latency profiler.
+- **Outcome:** Writers toggle Clean vs. Fast refresh on demand, right-edge vertical ghosting is eliminated during split-pane drafting, untuned X4 batches self-tune via Beta timing presets without custom firmware builds, and debug builds log exact key-to-ink latency breakdowns.
+- **Candidate Solution / Hypothesis:** Expose Clean/Fast refresh mode switching, Beta panel timing presets (`Fast 1/2/3`), diagnose/fix right-edge partial-window/settle ghosting inside the display/pane refresh path, and add a compile-gated debug latency profiler inside the display driver.
 - **Scope:**
   - Explicit `Ctrl+E` Clean vs. Fast E-Ink refresh mode toggle (`BL-027`) with status feedback and NVS persistence
+  - Diagnose and fix right-edge vertical E-Ink ghosting bug especially visible when the right pane is active (`BL-058`)
   - Beta panel timing presets (`Fast 1/2/3`) for `SSD1677` / `UC8179` / `UC8279` panels in `display_xteink_epd.cpp`
   - Compile-gated debug key-to-ink latency profiler (`BL-026`) logging `BLE arrival -> draw -> SPI push -> EPD BUSY` with zero release-build overhead
   - Keymap entry for `Ctrl+E` with `0` changes to `editor.cpp`
@@ -110,6 +111,15 @@
 - **Outcome:** Writers can move notes cleanly across folders and projects/Git repos on-device without orphaned `ws-structure.md` entries or broken sync state.
 - **Candidate Solution / Hypothesis:** Extend the Move Picker and `ps_fs` atomic move helpers to support cross-project targets, updating source/destination `ws-structure.md` and `.pocketscribe/index.json` cleanly.
 - **Themes:** Cross-Folder Note Move · Cross-Repo Move & Git Cleanup · Atomic `ws-structure.md` Sync
+
+### `RD-031` — Linked Document Outline & Binder Sort Controls
+- **Parent Objective / Target KR:** `OKR-01` ➔ `OKR-01.2` *(Quality Guardrail: `0` changes to `editor.cpp`; zero added keystroke latency on the typing path)*
+- **Domain:** Pocket Writing UX | **Priority:** Low | **Value / Effort:** Medium / Small
+- **Traceability:** `BL-056`, `BL-057`
+- **Problem:** Writers viewing the unpinned right-hand Linked Frontmatter Inspector only see YAML properties without a structural outline of the active left-pane file (`BL-057`), and cannot toggle Binder/file sorting between alphabetical and last-opened order (`BL-056`).
+- **Outcome:** Writers can scan a file's Markdown heading outline alongside its frontmatter in the right pane and switch file lists between alphabetical and last-opened sorting on demand.
+- **Candidate Solution / Hypothesis:** Extend `inspector_ui.cpp` to parse and render Markdown headings alongside frontmatter in unpinned Linked Inspector mode, and add a persisted sort-mode toggle (alphabetical vs. last-opened) in `binder_ui.cpp`.
+- **Themes:** Right-Pane Markdown Heading Outline · Combined Frontmatter + Outline Inspector · User-Selectable Binder Sort Mode
 
 ---
 
